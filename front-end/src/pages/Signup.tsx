@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
-import api from '../lib/api';
+import { isAxiosError } from 'axios';
+import api, { type ApiErrorBody } from '../lib/api';
 import { Button, Card, Input, Label, Spinner } from '@heroui/react';
 import { toast } from 'sonner';
 import ThemeToggle from '../components/auth/ThemeToggle';
@@ -60,18 +61,19 @@ const Signup: React.FC = () => {
     });
   };
 
-  const getErrorMessage = (error: any, fallback: string) => {
+  const getErrorMessage = (error: unknown, fallback: string) => {
     let msg = fallback;
-    if (error.response?.data) {
-      if (typeof error.response.data === 'string') {
-        msg = `Server Error: ${error.response.status}`;
-      } else if (error.response.data.detail) {
-        msg = error.response.data.detail;
+    const response = isAxiosError<ApiErrorBody>(error) ? error.response : undefined;
+    if (response?.data) {
+      if (typeof response.data === 'string') {
+        msg = `Server Error: ${response.status}`;
+      } else if (response.data.detail) {
+        msg = response.data.detail;
       } else {
         const errors: string[] = [];
-        for (const [key, value] of Object.entries(error.response.data)) {
+        for (const [key, value] of Object.entries(response.data)) {
           if (typeof value === 'object' && value !== null) {
-            for (const [subKey, subValue] of Object.entries(value as object)) {
+            for (const [subKey, subValue] of Object.entries(value)) {
               errors.push(`${key} -> ${subKey}: ${subValue}`);
             }
           } else {
@@ -150,7 +152,7 @@ const Signup: React.FC = () => {
         if (!loggedIn) {
           try {
             await autoLoginAndRedirect('dentist');
-          } catch (loginError: any) {
+          } catch (loginError) {
             console.error(loginError);
             toast.warning('Account created, but auto-login failed. Please login manually.');
             navigate('/login', { replace: true });
@@ -174,14 +176,14 @@ const Signup: React.FC = () => {
         if (!loggedIn) {
           try {
             await autoLoginAndRedirect('patient');
-          } catch (loginError: any) {
+          } catch (loginError) {
             console.error(loginError);
             toast.warning('Account created, but auto-login failed. Please login manually.');
             navigate('/login', { replace: true });
           }
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
       toast.error(getErrorMessage(error, 'Registration failed. Please check your inputs.'));
     } finally {
