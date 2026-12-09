@@ -62,12 +62,6 @@ const Icon = ({ name }: { name: string }) => icons[name] || <span>{name}</span>;
 
 type InboxTab = 'new-uploads' | 'needs-review' | 'finalized';
 
-const inboxTabLabels: Record<InboxTab, string> = {
-  'new-uploads': 'New Uploads',
-  'needs-review': 'Needs Review',
-  finalized: 'Finalized / Sent',
-};
-
 const mapBackendStatusToInboxTab = (status: AIJobDto['status']): InboxTab => {
   switch (status) {
     case 'queued':
@@ -141,8 +135,8 @@ const DentistDashboard = () => {
   const currentDentistId = user?.id ?? '';
   const currentDentistName = user?.name ?? '';
   const [activeView, setActiveView] = useState('dentist-dashboard');
-  const [activeInboxTab, setActiveInboxTab] = useState<InboxTab>('new-uploads');
-  const [dashboardInboxExpanded, setDashboardInboxExpanded] = useState(false);
+  // Nothing switches this tab any more: its only switcher was the unused renderPatientsHub view.
+  const [activeInboxTab] = useState<InboxTab>('new-uploads');
   const [reviewingJob, setReviewingJob] = useState<AIJobDto | null>(null);
   const [reviewNotes, setReviewNotes] = useState('');
   const [jobActionLoading, setJobActionLoading] = useState(false);
@@ -724,11 +718,6 @@ const DentistDashboard = () => {
     }
   };
 
-  const handleInboxIndicatorClick = (tab: InboxTab) => {
-    setActiveInboxTab(tab);
-    setDashboardInboxExpanded(prev => (prev && activeInboxTab === tab ? false : true));
-  };
-
   const renderInboxJobs = ({ showRefresh = false, compact = false }: { showRefresh?: boolean; compact?: boolean } = {}) => {
     const jobs = getCurrentTabJobs();
     const minCardWidth = compact ? 300 : 360;
@@ -848,119 +837,6 @@ const DentistDashboard = () => {
       </>
     );
   };
-
-  const renderPatientsHub = () => (
-    <>
-      <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Patients</h2>
-
-      <div className="dashboard-overview-row">
-        <div className="card dashboard-overview-card dashboard-overview-card--pending">
-          <div className="card-header">
-            <h3 className="card-title">Pending Patients</h3>
-            <span className="dashboard-count-chip dashboard-count-chip--warning">{pendingRequestsState.length}</span>
-          </div>
-          <div className="dashboard-pending-count">{pendingRequestsState.length}</div>
-          <p className="dashboard-muted">
-            {pendingRequestsState.length === 0 ? 'No pending requests right now.' : 'Requests waiting for approval.'}
-          </p>
-          <button className="btn btn--outline btn--sm btn--full" onClick={() => setActiveView('dentist-pending')}>
-            Review Requests
-          </button>
-        </div>
-
-        <div className="card dashboard-overview-card dashboard-overview-card--patients">
-          <div className="card-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
-              <h3 className="card-title">My Patients</h3>
-              <span className="dashboard-count-chip">{activePatients.length}</span>
-            </div>
-            <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-patients-list')}>
-              View All
-            </button>
-          </div>
-          {activePatients.length > 0 ? (
-            <div className="dashboard-patients-list">
-              {activePatients.slice(0, 4).map(patient => (
-                <div className="dashboard-patient-row" key={patient.id}>
-                  <div className="dashboard-patient-avatar">
-                    {patient.patient_name.split(' ').map((n: string) => n[0]).join('')}
-                  </div>
-                  <div className="dashboard-patient-info">
-                    <div className="dashboard-patient-name">{patient.patient_name}</div>
-                    <div className="dashboard-patient-meta">{patient.patient_email}</div>
-                  </div>
-                  <div className="dashboard-patient-date">{formatDate(patient.connected_at)}</div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="dashboard-empty">
-              <p className="dashboard-muted">No active patients yet.</p>
-              <button className="btn btn--primary btn--sm" onClick={() => setActiveView('dentist-pending')}>
-                Review Requests
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="card dashboard-overview-card dashboard-overview-card--inbox">
-          <div className="card-header">
-            <h3 className="card-title">Case Inbox</h3>
-            <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-patients')}>
-              Open Inbox
-            </button>
-          </div>
-          <div className="dashboard-inbox-indicators">
-            <button
-              className={`dashboard-inbox-indicator ${activeInboxTab === 'new-uploads' ? 'is-active' : ''}`}
-              data-variant="new"
-              onClick={() => handleInboxIndicatorClick('new-uploads')}
-              aria-expanded={dashboardInboxExpanded && activeInboxTab === 'new-uploads'}
-            >
-              <span className="dashboard-inbox-indicator__label">{inboxTabLabels['new-uploads']}</span>
-              <span className="dashboard-inbox-indicator__count">{backendJobsLoading ? '…' : backendNewUploads.length}</span>
-            </button>
-            <button
-              className={`dashboard-inbox-indicator ${activeInboxTab === 'needs-review' ? 'is-active' : ''}`}
-              data-variant="review"
-              onClick={() => handleInboxIndicatorClick('needs-review')}
-              aria-expanded={dashboardInboxExpanded && activeInboxTab === 'needs-review'}
-            >
-              <span className="dashboard-inbox-indicator__label">{inboxTabLabels['needs-review']}</span>
-              <span className="dashboard-inbox-indicator__count">{backendJobsLoading ? '…' : backendNeedsReview.length}</span>
-            </button>
-            <button
-              className={`dashboard-inbox-indicator ${activeInboxTab === 'finalized' ? 'is-active' : ''}`}
-              data-variant="final"
-              onClick={() => handleInboxIndicatorClick('finalized')}
-              aria-expanded={dashboardInboxExpanded && activeInboxTab === 'finalized'}
-            >
-              <span className="dashboard-inbox-indicator__label">{inboxTabLabels.finalized}</span>
-              <span className="dashboard-inbox-indicator__count">{backendJobsLoading ? '…' : backendFinalized.length}</span>
-            </button>
-          </div>
-          <p className="dashboard-inbox-hint">Select a status to open the inbox details below.</p>
-        </div>
-      </div>
-
-      <div className={`dashboard-inbox-details ${dashboardInboxExpanded ? 'is-open' : ''}`}>
-        <div className="card dashboard-inbox-details-card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">Case Inbox · {inboxTabLabels[activeInboxTab]}</h3>
-              <div className="dashboard-inbox-details-meta">
-                {backendJobsLoading ? 'Loading cases…' : `${getCurrentTabJobs().length} case${getCurrentTabJobs().length === 1 ? '' : 's'}`}
-              </div>
-            </div>
-            <button className="btn btn--outline btn--sm" onClick={() => setDashboardInboxExpanded(false)}>
-              Hide Details
-            </button>
-          </div>
-          {renderInboxJobs({ showRefresh: true, compact: true })}
-        </div>
-      </div>
-    </>
-  );
 
   // Pending request handlers
   const handleAcceptPatient = async (requestId: string) => {
