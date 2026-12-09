@@ -6,11 +6,12 @@ export { default as EmptyState } from './EmptyState';
 export { default as Toggle } from './Toggle';
 export { default as Dropdown } from './Dropdown';
 export { default as Avatar } from './AvatarCustom';
-export { ToastProvider, useToast } from './Toast';
+export { ToastProvider } from './Toast';
+export { useToast } from './toastContext';
 
 // Re-export shadcn components (named exports)
-export { Badge, badgeVariants } from './badge';
-export { Button, buttonVariants } from './button';
+export { Badge } from './badge';
+export { Button } from './button';
 export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from './card';
 export { Input } from './input';
 export { Avatar as ShadcnAvatar, AvatarImage, AvatarFallback } from './avatar';

@@ -1,5 +1,7 @@
 # PCDent — AI-Powered Dental Assistance System
 
+[![CI](https://github.com/Amine-Fathallah0/Dentalyze/actions/workflows/ci.yml/badge.svg)](https://github.com/Amine-Fathallah0/Dentalyze/actions/workflows/ci.yml)
+
 PCDent is a full-stack platform that helps dentists analyse **panoramic dental radiographs** and manage their clinical workflow. The web application is branded **Dentalyze**.
 
 It combines a role-based clinic workflow app (patients, dentists, administrators) with an AI pipeline that detects and segments dental findings, drafts a structured radiograph report, and hands it to the dentist for review. The platform follows a **dentist-in-the-loop** approach: AI outputs are decision-support information, and the final interpretation and validation always stay with the dentist.
@@ -23,6 +25,7 @@ It combines a role-based clinic workflow app (patients, dentists, administrators
 - [API Reference](#api-reference)
 - [Local Development Setup](#local-development-setup)
 - [Running the Project](#running-the-project)
+- [Run with Docker](#run-with-docker)
 - [Testing](#testing)
 - [Security and Privacy Notes](#security-and-privacy-notes)
 - [Notebooks](#notebooks)
@@ -257,6 +260,7 @@ dentist-created appointments start as confirmed
 
 ```text
 pcdent/
+├── .github/workflows/             # CI: ci.yml, backend.yml, frontend.yml
 ├── docs/
 │   ├── images/                    # README screenshots and figures (from the final report)
 │   └── ...                        # Design notes
@@ -290,7 +294,8 @@ pcdent/
 │   └── manage.py
 ├── Report Generation/             # Standalone report-generator prototype
 ├── postman/                       # Postman collection
-├── docker-compose.yml             # Redis service
+├── docker-compose.yml             # Full stack: Postgres, Redis, backend, worker, frontend
+├── requirements-base.txt
 ├── requirements.txt
 └── README.md
 ```
@@ -555,12 +560,47 @@ If the AI pipeline fails, check the OpenRouter key, the YOLO weights path, Redis
 
 ---
 
+## Run with Docker
+
+The whole stack (PostgreSQL, Redis, Django/Daphne, the Celery worker and the frontend) runs with Docker Compose.
+
+1. Create `pcdental/.env` from `pcdental/.env.example` and set at least `SECRET_KEY` and `API_KEY`. Compose sets the database, Redis and HTTPS settings itself. Put `SECRET_KEY` in single quotes (`SECRET_KEY='...'`): Compose expands `$` in `.env` values, and generated keys can contain it.
+2. Put the YOLO weights at `pcdental/models/yolov8m-seg.pt`. They are mounted into the worker and never copied into an image.
+3. Start everything:
+
+   ```bash
+   docker compose up --build          # build the images locally
+   # or use the images published by CI:
+   docker compose pull && docker compose up
+   ```
+
+The frontend is on http://localhost:5173 and the API on http://localhost:8000. Data lives in the `postgres-data` and `media` volumes; `docker compose down -v` deletes them.
+
+`docker compose pull` needs the images to be published and readable: GHCR packages start private, so either make them public in the package settings or run `docker login ghcr.io` first. The optional `env_file` entry needs Docker Compose 2.24 or newer.
+
+---
+
 ## Testing
 
+Every pull request and push to `main` runs the CI workflow (`.github/workflows/ci.yml`): backend checks and tests, frontend lint and build, and Docker image builds. Only the parts that changed are checked; the `CI summary` job reports the overall result.
+
+To run the same checks locally:
+
 ```bash
+# Backend (needs PostgreSQL and Redis running, and SECRET_KEY / DB_* set)
 cd pcdental
+python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test dentapp
+
+# Frontend
+cd ../front-end
+npm ci
+npm run lint
+npm run build
 ```
+
+CI installs `requirements-base.txt`, which leaves out the YOLO/PyTorch stack; the tests mock the model.
 
 ---
 

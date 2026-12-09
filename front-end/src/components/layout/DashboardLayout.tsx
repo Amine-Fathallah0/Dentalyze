@@ -5,7 +5,7 @@ import NotificationCenter from '../notifications/NotificationCenter';
 import ReminderCenter, { type ReminderEntry } from '../notifications/ReminderCenter';
 import api from '../../lib/api';
 import ThemeToggle from '../auth/ThemeToggle';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import type { NotificationDto } from '../../lib/backendApi';
 
 interface DashboardLayoutProps {

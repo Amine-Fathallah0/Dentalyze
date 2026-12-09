@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.decide.outputs.backend }}
+      frontend: ${{ steps.decide.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Filter paths
+        id: filter
+        if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            backend:
+              - 'pcdental/**'
+              - 'requirements*.txt'
+              - '.dockerignore'
+              - '.github/workflows/backend.yml'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'front-end/**'
+              - '.github/workflows/frontend.yml'
+              - '.github/workflows/ci.yml'
+      - name: Decide what to run
+        id: decide
+        env:
+          RUN_ALL: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+          BACKEND: ${{ steps.filter.outputs.backend }}
+          FRONTEND: ${{ steps.filter.outputs.frontend }}
+        run: |
+          if [ "$RUN_ALL" = "true" ]; then BACKEND=true; FRONTEND=true; fi
+          echo "backend=${BACKEND:-false}" >> "$GITHUB_OUTPUT"
+          echo "frontend=${FRONTEND:-false}" >> "$GITHUB_OUTPUT"
+          echo "backend=${BACKEND:-false} frontend=${FRONTEND:-false}"
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/backend.yml
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/frontend.yml
+
+  summary:
+    name: CI summary
+    if: always()
+    needs: [changes, backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show job results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS"
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

@@ -7,6 +7,9 @@ interface AuthenticatedFileUrlState {
   error: boolean;
 }
 
+const IDLE: AuthenticatedFileUrlState = { objectUrl: null, loading: false, error: false };
+const LOADING: AuthenticatedFileUrlState = { objectUrl: null, loading: true, error: false };
+
 /**
  * Fetches a private file (e.g. a CT scan) through the authenticated axios
  * client and exposes it as a `blob:` object URL safe to drop into <img src>.
@@ -17,35 +20,32 @@ interface AuthenticatedFileUrlState {
  * token; the resulting blob is wrapped in a temporary object URL.
  */
 export function useAuthenticatedFileUrl(src: string | null | undefined): AuthenticatedFileUrlState {
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [state, setState] = useState<AuthenticatedFileUrlState>(src ? LOADING : IDLE);
+  const [prevSrc, setPrevSrc] = useState(src);
+
+  // Reset during render when src changes (React's pattern for adjusting state to a new prop),
+  // so callers never see the previous file's URL, which the effect cleanup has revoked.
+  if (src !== prevSrc) {
+    setPrevSrc(src);
+    setState(src ? LOADING : IDLE);
+  }
 
   useEffect(() => {
-    if (!src) {
-      setObjectUrl(null);
-      setLoading(false);
-      setError(false);
-      return;
-    }
+    if (!src) return;
 
     let cancelled = false;
     let createdUrl: string | null = null;
-    setLoading(true);
-    setError(false);
 
     api
       .get<Blob>(src, { responseType: 'blob' })
       .then((response) => {
         if (cancelled) return;
         createdUrl = URL.createObjectURL(response.data);
-        setObjectUrl(createdUrl);
-        setLoading(false);
+        setState({ objectUrl: createdUrl, loading: false, error: false });
       })
       .catch(() => {
         if (cancelled) return;
-        setError(true);
-        setLoading(false);
+        setState({ objectUrl: null, loading: false, error: true });
       });
 
     return () => {
@@ -56,5 +56,5 @@ export function useAuthenticatedFileUrl(src: string | null | undefined): Authent
     };
   }, [src]);
 
-  return { objectUrl, loading, error };
+  return state;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { AppointmentDto, CounterProposePayload } from '../../lib/backendApi';
 import { parseBackendDateTime, toLocalDateInputValue, toLocalTimeInputValue } from '../../lib/dateTime';
 
@@ -45,13 +45,15 @@ const PendingRequestsWidget = ({
   const needsResponse = pending.filter((appt) => appt.status === needsResponseStatus);
   const waiting = pending.filter((appt) => appt.status === waitingStatus);
 
-  const prevNeedsResponseCount = useRef(needsResponse.length);
-  useEffect(() => {
-    if (needsResponse.length > prevNeedsResponseCount.current) {
+  // Jump to the "needs response" tab when a new request arrives. This adjusts state during
+  // render instead of in an effect, React's recommended pattern for reacting to a changed value.
+  const [prevNeedsResponseCount, setPrevNeedsResponseCount] = useState(needsResponse.length);
+  if (needsResponse.length !== prevNeedsResponseCount) {
+    setPrevNeedsResponseCount(needsResponse.length);
+    if (needsResponse.length > prevNeedsResponseCount) {
       setActiveTab('needs-response');
     }
-    prevNeedsResponseCount.current = needsResponse.length;
-  }, [needsResponse.length]);
+  }
 
   const openCounterForm = (appt: AppointmentDto) => {
     const date = parseBackendDateTime(appt.appointment_date);

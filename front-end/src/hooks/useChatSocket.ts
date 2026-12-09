@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import type { NotificationDto } from '../lib/backendApi';
 
@@ -45,8 +45,7 @@ const wsUrlFromHttp = (httpBase: string, path: string, token: string) => {
  * lifetime of the authenticated session. Reconnects with backoff on drop.
  */
 export function useChatSocket({ enabled, onEvent }: Options) {
-  const handlerRef = useRef(onEvent);
-  handlerRef.current = onEvent;
+  const handleEvent = useEffectEvent(onEvent);
 
   useEffect(() => {
     if (!enabled) return;
@@ -74,7 +73,7 @@ export function useChatSocket({ enabled, onEvent }: Options) {
       socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data) as ChatSocketEvent;
-          handlerRef.current(data);
+          handleEvent(data);
         } catch {
           // Ignore malformed payloads.
         }

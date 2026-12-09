@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { Button, Card, Input, Label, Spinner } from '@heroui/react';
 
+import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
+import type { ApiErrorBody } from '../lib/api';
 import ThemeToggle from '../components/auth/ThemeToggle';
 import FloatingImageBackground from '../components/auth/FloatingImageBackground';
 import { getFloatingAssetsByTheme } from '../components/auth/floatingImageAssets';
@@ -41,12 +43,12 @@ const Login: React.FC = () => {
     }
   }, [isAuthenticated, isValidating, navigate, user?.role]);
 
-  const getErrorMessage = (error: any, fallback: string) => {
-    const data = error?.response?.data;
+  const getErrorMessage = (error: unknown, fallback: string) => {
+    const data = isAxiosError<ApiErrorBody>(error) ? error.response?.data : undefined;
     if (!data) return fallback;
     if (typeof data === 'string') return data;
     if (data.detail) return data.detail;
-    if (data.username && Array.isArray(data.username)) return data.username.join(', ');
+    if (Array.isArray(data.username)) return data.username.join(', ');
     return fallback;
   };
 

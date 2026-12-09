@@ -4,7 +4,6 @@ import {
   type ReactNode,
   type UIEvent,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from 'react';
@@ -75,7 +74,6 @@ const AnimatedList = ({
 }: AnimatedListProps) => {
   const listRef = useRef<HTMLDivElement>(null);
   const [selectedIndex, setSelectedIndex] = useState<number>(initialSelectedIndex);
-  const [keyboardNav, setKeyboardNav] = useState<boolean>(false);
   const [topGradientOpacity, setTopGradientOpacity] = useState<number>(0);
   const [bottomGradientOpacity, setBottomGradientOpacity] = useState<number>(1);
 
@@ -101,6 +99,29 @@ const AnimatedList = ({
     setBottomGradientOpacity(scrollHeight <= clientHeight ? 0 : Math.min(bottomDistance / 50, 1));
   }, []);
 
+  const scrollIndexIntoView = useCallback((index: number) => {
+    const container = listRef.current;
+    const selectedItem = container?.querySelector<HTMLElement>(`[data-index="${index}"]`);
+    if (!container || !selectedItem) {
+      return;
+    }
+
+    const extraMargin = 50;
+    const containerScrollTop = container.scrollTop;
+    const containerHeight = container.clientHeight;
+    const itemTop = selectedItem.offsetTop;
+    const itemBottom = itemTop + selectedItem.offsetHeight;
+
+    if (itemTop < containerScrollTop + extraMargin) {
+      container.scrollTo({ top: itemTop - extraMargin, behavior: 'smooth' });
+    } else if (itemBottom > containerScrollTop + containerHeight - extraMargin) {
+      container.scrollTo({
+        top: itemBottom - containerHeight + extraMargin,
+        behavior: 'smooth',
+      });
+    }
+  }, []);
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
       if (!enableArrowNavigation || items.length === 0) {
@@ -109,12 +130,14 @@ const AnimatedList = ({
 
       if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
         e.preventDefault();
-        setKeyboardNav(true);
-        setSelectedIndex((prev) => Math.min(prev + 1, items.length - 1));
+        const nextIndex = Math.min(selectedIndex + 1, items.length - 1);
+        setSelectedIndex(nextIndex);
+        scrollIndexIntoView(nextIndex);
       } else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
         e.preventDefault();
-        setKeyboardNav(true);
-        setSelectedIndex((prev) => Math.max(prev - 1, 0));
+        const nextIndex = Math.max(selectedIndex - 1, 0);
+        setSelectedIndex(nextIndex);
+        scrollIndexIntoView(nextIndex);
       } else if (e.key === 'Enter') {
         if (selectedIndex >= 0 && selectedIndex < items.length) {
           e.preventDefault();
@@ -124,36 +147,8 @@ const AnimatedList = ({
         }
       }
     },
-    [enableArrowNavigation, items, onItemSelect, selectedIndex]
+    [enableArrowNavigation, items, onItemSelect, scrollIndexIntoView, selectedIndex]
   );
-
-  useEffect(() => {
-    if (!keyboardNav || selectedIndex < 0 || !listRef.current) {
-      return;
-    }
-
-    const container = listRef.current;
-    const selectedItem = container.querySelector(`[data-index="${selectedIndex}"]`) as HTMLElement | null;
-
-    if (selectedItem) {
-      const extraMargin = 50;
-      const containerScrollTop = container.scrollTop;
-      const containerHeight = container.clientHeight;
-      const itemTop = selectedItem.offsetTop;
-      const itemBottom = itemTop + selectedItem.offsetHeight;
-
-      if (itemTop < containerScrollTop + extraMargin) {
-        container.scrollTo({ top: itemTop - extraMargin, behavior: 'smooth' });
-      } else if (itemBottom > containerScrollTop + containerHeight - extraMargin) {
-        container.scrollTo({
-          top: itemBottom - containerHeight + extraMargin,
-          behavior: 'smooth',
-        });
-      }
-    }
-
-    setKeyboardNav(false);
-  }, [selectedIndex, keyboardNav]);
 
   return (
     <div className={`rb-scroll-list-container ${className}`}>
