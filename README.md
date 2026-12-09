@@ -1,123 +1,237 @@
 # PCDent — AI-Powered Dental Assistance System
 
-PCDent is a full-stack AI-powered dental assistance platform designed to support dentists in the analysis of panoramic dental radiographs and the management of clinical workflows.
+PCDent is a full-stack platform that helps dentists analyse **panoramic dental radiographs** and manage their clinical workflow. The web application is branded **Dentalyze**.
 
-The system combines a secure dental workflow web application with an AI-assisted radiographic analysis pipeline. It supports patient and dentist registration, role-based access, patient-dentist relationships, appointment management, dental scan upload, AI job tracking, real-time messaging, AI-assisted report generation, and dentist validation of generated findings.
+It combines a role-based clinic workflow app (patients, dentists, administrators) with an AI pipeline that detects and segments dental findings, drafts a structured radiograph report, and hands it to the dentist for review. The platform follows a **dentist-in-the-loop** approach: AI outputs are decision-support information, and the final interpretation and validation always stay with the dentist.
 
-The platform follows a **dentist-in-the-loop** philosophy: AI outputs are used as decision-support information, while the final interpretation and validation remain under the responsibility of the dentist.
+![Dentalyze landing page](docs/images/landing-page.jpg)
+
+> Project ID **PCD/26/26**: Design and Development Project (PCD), National School of Computer Science (ENSI), University of Manouba, 2025/2026.
 
 ---
 
-## Project Overview
+## Table of Contents
 
-This project was developed as part of a Design and Development Project at ENSI.
+- [Screenshots](#screenshots)
+- [Main Features](#main-features)
+- [System Architecture](#system-architecture)
+- [AI Component](#ai-component)
+- [AI Workflow and Status Flows](#ai-workflow-and-status-flows)
+- [Tech Stack](#tech-stack)
+- [Repository Structure](#repository-structure)
+- [Core Domain Models](#core-domain-models)
+- [API Reference](#api-reference)
+- [Local Development Setup](#local-development-setup)
+- [Running the Project](#running-the-project)
+- [Testing](#testing)
+- [Security and Privacy Notes](#security-and-privacy-notes)
+- [Notebooks](#notebooks)
+- [Contributors](#contributors)
+- [Disclaimer](#disclaimer)
 
-The main objective is to provide an end-to-end dental assistance system that connects:
+---
 
-- dental clinic workflow management,
-- panoramic dental image upload and storage,
-- AI-based dental detection and segmentation,
-- AI-assisted report generation,
-- real-time dentist-patient communication,
-- dentist review and final validation.
+## Screenshots
 
-The implemented platform uses **YOLOv8m-seg** as the practical production model for dental detection and segmentation. In parallel, the project also explores **D-MODE** — Dental Mask-aware Object Detection Engine — as a research-oriented transformer-based architecture combining **DINOv2**, **RT-DETR**, and a mask prediction head.
+### Authentication
+
+| Login | Registration |
+|---|---|
+| ![Login interface](docs/images/login.jpg) | ![Registration interface](docs/images/register.jpg) |
+
+Users sign in with a username or email. New users pick a **patient** or **dentist** account at registration.
+
+### AI-assisted report review
+
+![AI-assisted report review page](docs/images/ai-report-review.jpg)
+
+The dentist review page shows the panoramic radiograph with class-coloured segmentation overlays (which can be hidden) next to the AI draft report. The draft groups findings by region (upper jaw / lower jaw) and states each finding's confidence. The dentist edits the draft if needed, then confirms it.
+
+### Real-time messaging
+
+![Real-time messaging interface](docs/images/messaging.jpg)
+
+Each linked dentist and patient share a conversation. Messages are stored in PostgreSQL and pushed live over WebSockets, with unread counts and read receipts.
 
 ---
 
 ## Main Features
 
-### User Management
+### User management
+- Dentist and patient registration, login and logout
+- JWT authentication with refresh-token rotation and blacklisting
+- Role-based access control (patient / dentist / administrator)
+- Profile management
 
-- Dentist and patient registration
-- Secure login and logout
-- JWT authentication with refresh-token rotation
-- Role-based access control
-- User profile management
+### Patient-dentist relationships
+- Each dentist has a unique dentist code. A patient uses it to send a link request.
+- Dentists approve or reject pending link requests.
+- The active link controls access to appointments, scans, reports and conversations.
 
-### Patient-Dentist Workflow
+### Appointments and availability
+- Patients request appointments, and dentists accept, decline or counter-propose a new time.
+- Dentist-created appointments are confirmed immediately.
+- Appointments can be cancelled, completed, or marked as no-show.
+- Dentists set a weekly working schedule plus date-specific availability overrides.
+- Bookable slots are computed from the schedule, the overrides and existing appointments.
+- In-app notifications cover appointment requests, counter-proposals, acceptances, declines, cancellations and changes.
 
-- Dentist-patient relationship management
-- Unique connection code system
-- Patient list and linked patient access
-- Appointment creation, consultation, update, and soft deletion
+### Dental scan management
+- Upload panoramic radiographs (`.jpg`, `.jpeg`, `.png` are analysed; `.dcm`, `.nii`, `.nrrd` are accepted for storage).
+- Each scan is attached to a dentist-patient link.
+- Files are served only through authenticated endpoints. `/media/` is not exposed publicly.
+- An AI processing job is created automatically on upload.
 
-### Dental Scan Management
+> Some backend model and route names still use `CTScan` and `/ct-scans/` for compatibility. In the final project they represent uploaded panoramic dental scans.
 
-- Upload of dental radiographic images
-- Association of scans with a patient-dentist relationship
-- Secure storage and authenticated file access
-- AI processing job creation after scan upload
+### AI-assisted analysis and reporting
+- YOLOv8m-seg inference on the uploaded radiograph, run as an asynchronous Celery task
+- Detections with class labels, bounding boxes, confidence scores, instance masks and annotated overlays
+- Report draft generated from the structured detections through an LLM (OpenRouter), with confidence tiers (low / medium / high) to avoid overclaiming
+- Report sections: patient information, examination context, regional findings, summary, recommendations and an AI disclaimer
+- The dentist edits and confirms the report. Confirmed reports can't be edited again.
 
-> Note: some backend model and route names still use `CTScan` and `/ct-scans/` for implementation compatibility. In the context of the final project, these represent uploaded dental panoramic scan files.
+### Real-time messaging
+- One conversation per dentist-patient link
+- WebSocket push for new messages and read status (Django Channels + Redis channel layer)
+- Unread tracking and persistent message history
 
-### AI-Assisted Dental Analysis
+### Administration
+- Admin dashboard with platform statistics
+- Dentist verification and suspension
+- Patient listing
 
-- YOLOv8m-seg inference on uploaded dental radiographs
-- Detection of dental findings
-- Instance segmentation masks
-- Confidence scores
-- Annotated scan overlays
-- AI job status tracking
+---
 
-### AI-Assisted Report Generation
+## System Architecture
 
-- Structured report draft generation from AI detections
-- Report editing by the dentist
-- Dentist review workflow
-- Final report validation
-- Confirmed reports become immutable
+![Physical architecture](docs/images/physical-architecture.png)
 
-### Real-Time Messaging
+The platform is organised into four logical layers:
 
-- Dentist-patient conversations
-- WebSocket-based real-time updates
-- Unread message tracking
-- Read status synchronization
-- Persistent message storage in PostgreSQL
+| Layer | Responsibility |
+|---|---|
+| **Presentation** | Role-based React web interface for patients, dentists and administrators |
+| **Application** | Django REST backend: authentication, profiles, links, appointments, scans, AI jobs, reports, messaging, permissions |
+| **AI processing** | Celery worker running YOLOv8m-seg detection/segmentation, overlay and mask generation, and LLM report drafting |
+| **Data** | PostgreSQL for relational data, local media storage for scans and AI outputs, Redis for the task queue and channel layer |
 
-### Research and Evaluation
-
-- YOLOv8m-seg production stream
-- D-MODE research stream
-- COCO-style evaluation
-- Per-class analysis
-- Threshold sweep and calibration analysis
-- Qualitative comparison of AI outputs
+At runtime the browser talks to the Vite/React frontend, which calls the Django REST API over HTTP and opens a WebSocket for chat. Heavy AI work is pushed to a Celery worker through Redis, so the web app never blocks on inference.
 
 ---
 
 ## AI Component
 
-The AI work is organized into two complementary streams.
+The AI work follows two streams that are evaluated on the **same validation split, class list and COCO-style protocol**.
 
-### 1. Production Stream — YOLOv8m-seg
+### Dataset and benchmark
 
-YOLOv8m-seg is integrated into the platform as the practical AI model used for inference. It produces:
+The benchmark started from nearly **25,000 panoramic radiographs** from three sources:
 
-- detected dental findings,
-- class labels,
-- confidence scores,
-- bounding boxes,
-- segmentation masks,
-- annotated image overlays,
-- structured outputs for report generation.
+| Source | Size | Notes |
+|---|---|---|
+| DENTEX (MICCAI 2023) | 1,005 images | Highest annotation quality, the benchmark's foundation |
+| Dental X-Ray Panoramic Dataset (Roboflow) | ~13.8k images, 31 classes | Needed heavy cleaning: duplicates, low quality, inconsistent labels |
+| DentalFull (Roboflow) | ~9.4k images, 12 classes | Unnamed numeric labels that had to be interpreted and harmonised |
 
-This model is used in the dentist-facing workflow because it provided the strongest practical behavior during final evaluation.
+A professional dentist helped validate images, review and correct annotations, and add anonymised clinical cases for under-represented classes. The data was converted to COCO format, cleaned and reduced to **10 classes**:
 
-### 2. Research Stream — D-MODE
+`Bone level resorption` · `Dental crown` · `Dental filling` · `Dental implant` · `Mandibular nerve` · `Maxillary sinus` · `Periodontal infection` · `Root canal treatment` · `Tooth decay` · `Wisdom tooth`
 
-D-MODE stands for:
+Dental impaction was merged into wisdom tooth. Orthodontic treatment, temporary tooth, absent tooth and unfavourable prognosis were dropped (too rare, ambiguous or not visually segmentable).
 
-**Dental Mask-aware Object Detection Engine**
+The validation split has **1,400 images and 13,468 annotated objects**. Images are resized to **672×672**, and masks to 168×168 for mask evaluation.
 
-It is a transformer-based experimental architecture designed for dental detection and instance segmentation. It combines:
+### Production stream: YOLOv8m-seg
 
-- **DINOv2** as a self-supervised visual backbone,
-- **RT-DETR** as a query-based object detector,
-- a **mask prediction head** for instance-level segmentation.
+YOLOv8m-seg is the model integrated into the platform. It produces boxes, instance masks, class labels and confidence scores, which become the overlays and structured findings the dentist reviews. It was chosen because it gave the strongest practical results in the final evaluation.
 
-D-MODE is documented and evaluated as a research contribution. It is not the production model used in the deployed web workflow, but it provides a foundation for future improvements in dental image analysis.
+### Research stream: D-MODE
+
+**D-MODE** (Dental Mask-aware Object Detection Engine) is the project's experimental transformer-based architecture:
+
+- **DINOv2-Small** self-supervised backbone (early blocks frozen, blocks 8–11 fine-tuned)
+- a **multi-scale bridge** that turns ViT tokens into spatial feature maps
+- an **RT-DETR** query-based detector (no NMS)
+- a **mask prediction head** for instance segmentation
+
+Training used AdamW with separate backbone/head learning rates, gradient accumulation, mixed precision, class-aware sampling and class-weighted losses. D-MODE is documented at its evaluated checkpoint and isn't used in the deployed workflow.
+
+### Results
+
+Overall COCO-style performance on the shared validation split:
+
+| Model | Output | AP | AP50 | AP75 | AR@100 |
+|---|---|---|---|---|---|
+| D-MODE | BBox | 0.309 | 0.562 | 0.306 | 0.443 |
+| D-MODE | Mask | 0.118 | 0.347 | 0.041 | 0.173 |
+| **YOLOv8m-seg** (production) | BBox | **0.434** | **0.681** | **0.446** | **0.541** |
+| **YOLOv8m-seg** (production) | Mask | **0.285** | **0.610** | **0.222** | **0.386** |
+
+![D-MODE vs YOLOv8m-seg performance](docs/images/model-comparison.png)
+
+*In the chart, "Custom" refers to D-MODE.*
+
+Per-class bbox AP50:
+
+| Class | D-MODE | YOLOv8m-seg |
+|---|---|---|
+| Maxillary sinus | **0.922** | 0.859 |
+| Mandibular nerve | **0.920** | 0.896 |
+| Wisdom tooth | **0.920** | 0.907 |
+| Dental implant | 0.959 | **0.980** |
+| Dental crown | 0.866 | **0.883** |
+| Dental filling | 0.635 | **0.756** |
+| Root canal treatment | 0.153 | **0.476** |
+| Tooth decay | 0.124 | **0.616** |
+| Bone level resorption | **0.063** | 0.010 |
+| Periodontal infection | 0.057 | **0.432** |
+
+**Takeaways**
+- YOLOv8m-seg is stronger overall and much better on clinically important pathology classes (tooth decay, periodontal infection, root canal treatment), so it is the production model.
+- D-MODE is competitive on anatomical and object-like classes (maxillary sinus, mandibular nerve, wisdom tooth) but is under-confident. Its best F1 is 0.469 at a 0.05 threshold, against 0.760 for YOLOv8m-seg at 0.25. Its mask quality is also still limited.
+- For context, top DENTEX systems report diagnosis AP around 30–40%, so panoramic dental detection stays a hard benchmark.
+
+Planned D-MODE work: longer multi-GPU training, stronger mask supervision (Dice/Focal losses), confidence calibration (temperature scaling, label smoothing), and targeted augmentation for weak classes. Because the platform is decoupled, a new model can be swapped into the Celery worker without touching the UI or the API.
+
+---
+
+## AI Workflow and Status Flows
+
+![AI job status workflow](docs/images/ai-job-workflow.png)
+
+When a dentist uploads a scan:
+
+1. A scan record and an `AIProcessingJob` are created, and a Celery task is queued.
+2. The worker runs YOLOv8m-seg and saves the detections, the mask, the label map and an `AnnotatedScan` overlay.
+3. The report service builds a draft from the detections (OpenRouter LLM) and stores it as a `DentalReport`.
+4. The dentist reviews, edits and finalises the report.
+
+### AI job status
+
+```text
+queued → segmentation_pending → draft_ready → dentist_reviewed → finalized
+                     ↘ failed  (re-run with POST /jobs/<job_id>/generate-draft/)
+```
+
+`report_requested` also exists as a reserved intermediate state.
+
+### Report status
+
+```text
+auto_generated → edited → confirmed        (confirmed reports are immutable)
+error   = generation failed
+deleted = soft-deleted
+```
+
+### Appointment status
+
+```text
+patient request  → pending_dentist ─┐
+dentist counter  → pending_patient ─┼─ accept → confirmed → completed | no_show
+                                    └─ decline / cancel → cancelled
+dentist-created appointments start as confirmed
+```
 
 ---
 
@@ -125,18 +239,17 @@ D-MODE is documented and evaluated as a research contribution. It is not the pro
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React, TypeScript, Vite |
-| UI / Styling | Tailwind CSS, HeroUI, Radix UI, Lucide React |
+| Frontend | React 19, TypeScript, Vite, React Router |
+| UI / Styling | Tailwind CSS, HeroUI, Radix UI, Lucide React, Motion, GSAP |
 | Backend | Django 5.2.1, Django REST Framework |
-| Authentication | SimpleJWT |
-| Realtime | Django Channels, WebSockets, Daphne |
-| Async Processing | Celery |
-| Broker / Channel Layer | Redis |
-| Database | PostgreSQL |
-| AI / Computer Vision | Ultralytics YOLO, PyTorch, OpenCV |
-| Report Generation | OpenRouter LLM API |
-| API Testing | Postman |
-| Development Tools | Docker, Git, GitHub, VS Code, Kaggle Notebooks |
+| Authentication | SimpleJWT (rotation + blacklist) |
+| Realtime | Django Channels, channels-redis, Daphne (ASGI) |
+| Async processing | Celery |
+| Broker / channel layer | Redis (Docker Compose) |
+| Database | PostgreSQL (psycopg3) |
+| AI / Computer vision | Ultralytics YOLO, PyTorch, OpenCV, Transformers, TorchMetrics, pycocotools |
+| Report generation | OpenRouter LLM API (NVIDIA Nemotron) |
+| Tooling | Docker, Git, GitHub, VS Code, Postman, Kaggle notebooks |
 
 ---
 
@@ -144,103 +257,43 @@ D-MODE is documented and evaluated as a research contribution. It is not the pro
 
 ```text
 pcdent/
-├── .postman/                         # Postman-related files
-├── Report Generation/                # Report generation module/material
-├── docs/                             # Project documentation and design notes
-├── front-end/                        # React + TypeScript frontend
+├── docs/
+│   ├── images/                    # README screenshots and figures (from the final report)
+│   └── ...                        # Design notes
+├── front-end/                     # React + TypeScript frontend (Vite)
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── hooks/
-│   │   └── lib/
-│   ├── public/
-│   └── package.json
-├── notebooks/                        # AI experimentation notebooks
-│   ├── d-mode_results.ipynb
-│   └── yolo_results (1).ipynb
-├── pcdental/                         # Django backend
-│   ├── dentapp/                      # Main Django application
+│   │   ├── components/            # Messaging, appointments, availability, case views, notifications
+│   │   ├── pages/                 # Landing, login, signup, patient / dentist / admin dashboards
+│   │   ├── hooks/                 # Incl. useChatSocket (WebSocket client)
+│   │   ├── context/               # AuthContext
+│   │   └── lib/                   # API clients and helpers
+│   └── public/
+├── notebooks/                     # AI evaluation notebooks (YOLOv8m-seg, D-MODE)
+├── pcdental/                      # Django backend
+│   ├── dentapp/                   # Main Django app
 │   │   ├── migrations/
-│   │   ├── services/                 # AI and report service wrappers
-│   │   ├── tasks/                    # Celery tasks
-│   │   ├── models.py                 # Domain models
+│   │   ├── services/              # yolo_service.py, report_service.py
+│   │   ├── tasks/                 # Celery analysis task
+│   │   ├── models.py
 │   │   ├── serializers.py
 │   │   ├── views.py
 │   │   ├── urls.py
-│   │   ├── consumers.py              # WebSocket consumer
-│   │   ├── routing.py                # WebSocket routing
-│   │   ├── ws_auth.py                # JWT middleware for WebSockets
-│   │   └── signals.py                # Signals for conversations and AI jobs
-│   ├── mysite/                       # Django project configuration
-│   │   ├── settings.py
-│   │   ├── urls.py
-│   │   ├── asgi.py
-│   │   ├── wsgi.py
-│   │   └── celery.py
-│   ├── media/                        # Local uploaded/generated media
+│   │   ├── consumers.py           # WebSocket chat consumer
+│   │   ├── routing.py             # WebSocket routes
+│   │   ├── ws_auth.py             # JWT auth for WebSockets
+│   │   ├── scheduling.py          # Available-slot computation
+│   │   ├── notifications.py       # Notification helpers
+│   │   ├── dental_report_generator.py
+│   │   └── signals.py
+│   ├── mysite/                    # Project config (settings, urls, asgi, wsgi, celery)
 │   ├── .env.example
 │   └── manage.py
-├── docker-compose.yml                # Redis service
-├── requirements.txt                  # Python dependencies
-├── package.json                      # Root frontend-related dependencies
+├── Report Generation/             # Standalone report-generator prototype
+├── postman/                       # Postman collection
+├── docker-compose.yml             # Redis service
+├── requirements.txt
 └── README.md
 ```
-
----
-
-## System Architecture
-
-The system follows a modular multi-layer architecture.
-
-### Presentation Layer
-
-The frontend provides web interfaces for:
-
-- patients,
-- dentists,
-- administrators.
-
-It handles navigation, authentication screens, dashboards, appointment views, scan upload interfaces, messaging, and AI-assisted report review pages.
-
-### Application Layer
-
-The Django REST backend manages:
-
-- authentication,
-- user profiles,
-- patient-dentist links,
-- appointments,
-- dental scan records,
-- AI processing jobs,
-- reports,
-- conversations,
-- permissions and access control.
-
-### AI Processing Layer
-
-The AI layer performs:
-
-- dental detection,
-- instance segmentation,
-- annotated image generation,
-- mask generation,
-- report preparation from structured AI outputs.
-
-### Data Layer
-
-The data layer stores:
-
-- users,
-- patients,
-- dentists,
-- appointments,
-- conversations,
-- messages,
-- uploaded scans,
-- AI jobs,
-- detection outputs,
-- annotated scans,
-- generated and validated reports.
 
 ---
 
@@ -248,168 +301,131 @@ The data layer stores:
 
 | Model | Role |
 |---|---|
-| `User` | Custom user model for authentication |
-| `Patient` | Patient profile linked to a user account |
-| `Dentist` | Dentist profile linked to a user account |
-| `DentistPatientLink` | Clinical relationship between a dentist and patient |
-| `Appointment` | Appointment linked to a dentist-patient relationship |
+| `User` | Custom user model (UUID primary key, unique email) |
+| `Patient` / `Dentist` | Profiles linked one-to-one to a user. Dentists have a unique code and a verification flag. |
+| `DentistPatientLink` | Clinical relationship between a dentist and a patient |
+| `Appointment` | Appointment on a link, with request / counter-proposal workflow and soft delete |
+| `DentistSchedule` / `DentistAvailabilityOverride` | Weekly working hours and date-specific exceptions |
+| `Notification` | In-app appointment notifications |
 | `CTScan` | Uploaded dental scan file |
-| `AIProcessingJob` | Tracks the AI workflow status for a scan |
-| `AnnotatedScan` | Stores the generated annotated scan overlay |
-| `DentalReport` | Stores AI-generated, edited, and confirmed reports |
-| `Conversation` | One conversation per dentist-patient relationship |
-| `Message` | Dentist-patient chat message |
+| `AIProcessingJob` | AI workflow status, annotated image, mask and label map for a scan |
+| `AnnotatedScan` | Generated overlay image |
+| `DentalReport` | AI-generated, edited and confirmed report with raw detections |
+| `Conversation` / `Message` | Dentist-patient chat |
 
 ---
 
-## AI Workflow
+## API Reference
 
-When a dentist uploads a dental scan, the system follows this workflow:
+The backend root is `http://localhost:8000`. Only registration, login and token refresh are public. Everything else needs `Authorization: Bearer <access_token>`.
 
-```text
-Dental scan upload
-        ↓
-Scan record created
-        ↓
-AIProcessingJob created
-        ↓
-Celery task queued
-        ↓
-YOLOv8m-seg inference
-        ↓
-Detections, masks, confidence scores generated
-        ↓
-Annotated scan overlay saved
-        ↓
-AI-assisted report draft generated
-        ↓
-Dentist reviews and edits the report
-        ↓
-Report marked as reviewed or finalized
-```
-
-The AI output is not considered a final diagnosis. It is a decision-support result that must be reviewed and validated by the dentist.
-
----
-
-## AI Job Status Flow
-
-```text
-queued
-  ↓
-segmentation_pending
-  ↓
-draft_ready
-  ↓
-dentist_reviewed
-  ↓
-finalized
-```
-
-If an error occurs during processing:
-
-```text
-failed
-```
-
-The weights are not committed to the repository.
-
----
-
-## Report Status Flow
-
-```text
-auto_generated
-  ↓
-edited
-  ↓
-confirmed
-```
-
-Confirmed reports are treated as final and cannot be edited again through the normal workflow.
-
-```bash
-# Windows
-env\Scripts\activate
-```
-
-## Main API Groups
-
-### Authentication
+<details>
+<summary><b>Authentication</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/dentists/register/` | Register a dentist |
 | `POST` | `/patients/register/` | Register a patient |
-| `POST` | `/login/` | Obtain JWT access and refresh tokens |
-| `POST` | `/token/refresh/` | Refresh access token |
-| `POST` | `/logout/` | Logout and blacklist refresh token |
-| `GET` | `/me/` | Get current authenticated user |
+| `POST` | `/login/` | Obtain access and refresh tokens |
+| `POST` | `/token/refresh/` | Refresh the access token |
+| `POST` | `/logout/` | Blacklist the refresh token |
+| `GET` | `/me/` | Current user |
 
-### Patient-Dentist Links
+</details>
+
+<details>
+<summary><b>Patient-dentist links</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/links/` | List current user links |
+| `GET` | `/links/` | List the current user's links |
 | `GET` | `/links/active/` | List active links |
-| `GET` | `/links/pending/` | List pending links |
-| `POST` | `/links/request/` | Request a dentist-patient connection |
+| `GET` | `/links/pending/` | List pending link requests |
+| `POST` | `/links/request/` | Request a link with a dentist code |
+| `POST` | `/links/<id>/approve/` | Approve a request (dentist) |
+| `POST` | `/links/<id>/reject/` | Reject a request (dentist) |
 
-### Appointments
+</details>
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/appointments/` | List appointments |
-| `POST` | `/appointments/` | Create appointment |
-| `GET` | `/appointments/<id>/` | Retrieve appointment |
-| `PATCH` | `/appointments/<id>/` | Update appointment |
-| `DELETE` | `/appointments/<id>/` | Soft-delete appointment |
-
-### Dental Scans
+<details>
+<summary><b>Appointments, availability and notifications</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/ct-scans/` | List uploaded dental scans |
-| `POST` | `/ct-scans/` | Upload a dental scan |
-| `GET` | `/ct-scans/<id>/file/` | Retrieve scan file |
+| `GET` / `POST` | `/appointments/` | List / create appointments |
+| `GET` / `PATCH` / `DELETE` | `/appointments/<id>/` | Retrieve / update / soft-delete |
+| `GET` | `/appointments/type-suggestions/` | Appointment type suggestions |
+| `POST` | `/appointments/<id>/counter-propose/` | Propose a different time |
+| `POST` | `/appointments/<id>/accept/` | Accept a pending appointment |
+| `POST` | `/appointments/<id>/decline/` | Decline a pending appointment |
+| `POST` | `/appointments/<id>/cancel/` | Cancel |
+| `POST` | `/appointments/<id>/complete/` | Mark completed |
+| `POST` | `/appointments/<id>/mark-no-show/` | Mark no-show |
+| `GET` / `PUT` | `/dentists/me/schedule/` | Dentist weekly schedule |
+| `GET` / `POST` | `/dentists/me/overrides/` | Availability overrides |
+| `GET` / `DELETE` | `/dentists/me/overrides/<id>/` | Retrieve / delete one override |
+| `GET` | `/dentists/<dentist_id>/available-slots/` | Bookable slots |
+| `GET` | `/notifications/` | List notifications |
+| `POST` | `/notifications/<id>/read/` | Mark one as read |
+| `POST` | `/notifications/read-all/` | Mark all as read |
 
-### AI Processing Jobs
+</details>
+
+<details>
+<summary><b>Dental scans and AI jobs</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
+| `GET` / `POST` | `/ct-scans/` | List / upload scans (multipart). Upload creates an AI job. |
+| `GET` | `/ct-scans/<id>/file/` | Authenticated scan file |
 | `GET` | `/jobs/` | List AI jobs |
-| `GET` | `/jobs/<job_id>/` | Retrieve job details |
-| `POST` | `/jobs/<job_id>/generate-draft/` | Re-run AI report generation |
-| `GET` | `/jobs/<job_id>/annotated/` | Get annotated overlay |
-| `GET` | `/jobs/<job_id>/mask/` | Get generated mask |
-| `POST` | `/jobs/<job_id>/review/` | Submit dentist review decision |
+| `GET` | `/jobs/<job_id>/` | Job details |
+| `POST` | `/jobs/<job_id>/generate-draft/` | Re-run analysis and report generation |
+| `GET` | `/jobs/<job_id>/annotated/` | Annotated overlay image |
+| `GET` | `/jobs/<job_id>/mask/` | Segmentation mask |
+| `POST` | `/jobs/<job_id>/review/` | Dentist review decision (`reviewed` / `finalized`) |
+| `GET` | `/annotated-scans/` | List annotated scans |
+| `GET` | `/annotated-scans/<id>/image/` | Annotated scan image |
 
-### Dental Reports
+</details>
+
+<details>
+<summary><b>Dental reports</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/dental-reports/` | List dental reports |
-| `GET` | `/dental-reports/<id>/` | Retrieve report |
+| `GET` | `/dental-reports/` | List reports |
+| `GET` | `/dental-reports/<id>/` | Retrieve a report |
 | `PATCH` | `/dental-reports/<id>/edit/` | Edit report text |
-| `POST` | `/dental-reports/<id>/confirm/` | Confirm final report |
-| `DELETE` | `/dental-reports/<id>/delete/` | Soft-delete report |
+| `POST` | `/dental-reports/<id>/confirm/` | Confirm (final, immutable) |
+| `DELETE` | `/dental-reports/<id>/delete/` | Soft-delete |
 
-### Messaging
+</details>
+
+<details>
+<summary><b>Messaging</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/conversations/` | List conversations |
-| `GET` | `/conversations/<id>/messages/` | Fetch conversation messages |
-| `POST` | `/conversations/<id>/messages/` | Send message |
-| `POST` | `/conversations/<id>/read/` | Mark messages as read |
+| `GET` | `/conversations/` | List conversations (last message, unread count) |
+| `GET` / `POST` | `/conversations/<id>/messages/` | Fetch / send messages |
+| `POST` | `/conversations/<id>/read/` | Mark as read |
+| `WS` | `ws://localhost:8000/ws/chat/?token=<access_token>` | Real-time message and read-status events |
 
-### WebSocket
+</details>
 
-```text
-ws://localhost:8000/ws/chat/?token=<JWT_ACCESS_TOKEN>
-```
+<details>
+<summary><b>Platform admin</b> (staff users only)</summary>
 
-The WebSocket connection is used for real-time message delivery and read-status updates.
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/platform-admin/stats/` | Platform statistics |
+| `GET` | `/platform-admin/dentists/` | List dentists |
+| `POST` | `/platform-admin/dentists/<dentist_id>/verify/` | Verify a dentist |
+| `POST` | `/platform-admin/dentists/<dentist_id>/suspend/` | Suspend a dentist |
+| `GET` | `/platform-admin/patients/` | List patients |
+
+</details>
 
 ---
 
@@ -417,27 +433,12 @@ The WebSocket connection is used for real-time message delivery and read-status 
 
 ### Prerequisites
 
-Make sure you have:
-
 - Python 3.11+
-- PostgreSQL
 - Node.js 18+
-- Docker Desktop
-- Redis through Docker Compose
-- OpenRouter API key
-- YOLOv8m-seg weights file
-
-The YOLO weights file should be placed at:
-
-```text
-pcdental/models/yolov8m-seg.pt
-```
-
-The weights are not committed to the repository.
-
----
-
-## Installation
+- PostgreSQL
+- Docker Desktop (for Redis)
+- An OpenRouter API key (for report drafting)
+- The YOLOv8m-seg weights file `yolov8m-seg.pt` (not committed, `*.pt` is git-ignored)
 
 ### 1. Clone the repository
 
@@ -446,39 +447,26 @@ git clone https://github.com/Amine-Fathallah0/pcdent.git
 cd pcdent
 ```
 
-### 2. Create a Python virtual environment
+### 2. Create a virtual environment and install backend dependencies
 
 ```bash
 python -m venv env
-```
 
-Activate it:
-
-```bash
 # Windows
 env\Scripts\activate
-```
-
-```bash
 # Linux / macOS
 source env/bin/activate
-```
 
-### 3. Install backend dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
-
-Create a local environment file:
+### 3. Configure environment variables
 
 ```bash
 cp pcdental/.env.example pcdental/.env
 ```
 
-Edit `pcdental/.env` and configure:
+Edit `pcdental/.env`. See [`pcdental/.env.example`](pcdental/.env.example) for every option.
 
 ```env
 SECRET_KEY=your_django_secret_key
@@ -490,46 +478,35 @@ DB_PASSWORD=your_database_password
 DB_HOST=localhost
 DB_PORT=5432
 
+# Redis (Celery broker + Channels layer)
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 CELERY_BROKER_URL=redis://localhost:6379/0
 CELERY_RESULT_BACKEND=redis://localhost:6379/0
 
+# AI
 API_KEY=your_openrouter_api_key
 REPORT_GENERATION_TIMEOUT=30
-YOLO_MODEL_PATH=pcdental/models/yolov8m-seg.pt
+CELERY_TASK_TIMEOUT=120
+# Leave empty to use the default pcdental/models/yolov8m-seg.pt, or give an absolute path
+YOLO_MODEL_PATH=
 ```
 
 Never commit real secrets or API keys.
 
-### 5. Add YOLO model weights
+### 4. Add the YOLO weights
 
-Create the model directory if it does not exist:
+Put the weights at `pcdental/models/yolov8m-seg.pt`, or point `YOLO_MODEL_PATH` at an absolute path.
 
-```bash
-mkdir -p pcdental/models
-```
-
-Place the model file here:
-
-```text
-pcdental/models/yolov8m-seg.pt
-```
-
-### 6. Run database migrations
+### 5. Run migrations and create an admin
 
 ```bash
 cd pcdental
 python manage.py migrate
+python manage.py createsuperuser   # staff account: used for /admin/ and the admin dashboard
 ```
 
-Optional: create an admin user.
-
-```bash
-python manage.py createsuperuser
-```
-
-### 7. Install frontend dependencies
+### 6. Install frontend dependencies
 
 ```bash
 cd ../front-end
@@ -540,79 +517,45 @@ npm install
 
 ## Running the Project
 
-You need four running processes.
-
-### Terminal 1 — Redis
-
-From the repository root:
+Run four processes, each in its own terminal:
 
 ```bash
+# 1. Redis (from the repository root)
 docker compose up -d redis
-```
 
-### Terminal 2 — Django ASGI Server
-
-```bash
+# 2. Django ASGI server (HTTP + WebSockets)
 cd pcdental
 python -m daphne -b 0.0.0.0 -p 8000 mysite.asgi:application
-```
 
-Daphne is used because the application supports WebSockets through Django Channels.
-
-### Terminal 3 — Celery Worker
-
-```bash
+# 3. Celery worker (AI analysis)
 cd pcdental
-celery -A mysite worker -l info -P solo
-```
+celery -A mysite worker -l info -P solo     # -P solo is required on Windows
 
-On Windows, `-P solo` is required.
-
-### Terminal 4 — Frontend
-
-```bash
+# 4. Frontend
 cd front-end
 npm run dev
 ```
 
----
-
-## Service URLs
-
 | Service | URL |
 |---|---|
-| Frontend | `http://localhost:5173` |
-| Backend API | `http://localhost:8000` |
-| WebSocket | `ws://localhost:8000/ws/chat/` |
-| Django Admin | `http://localhost:8000/admin/` |
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| WebSocket | ws://localhost:8000/ws/chat/ |
+| Django admin | http://localhost:8000/admin/ |
 
----
+### Quick health check
 
-## Quick Health Check
+1. Register a dentist and a patient, then link them with the dentist code.
+2. As the dentist, upload a panoramic radiograph (PNG/JPG) for the patient.
+3. Watch the Celery terminal until the job reaches `draft_ready`.
+4. Open the case: check the overlays, then review, edit and confirm the report.
+5. Send a message between the two accounts to check the WebSocket.
 
-After launching all services:
-
-1. Register or log in as a dentist.
-2. Create or access a patient-dentist link.
-3. Upload a dental scan image.
-4. Check the Celery terminal.
-5. Wait for the AI job to finish.
-6. Open the generated analysis and report draft.
-7. Review, edit, and finalize the report.
-
-If the AI pipeline fails, check:
-
-- the OpenRouter API key in `.env`,
-- the YOLO weights path,
-- Redis status,
-- PostgreSQL connection,
-- Celery worker logs.
+If the AI pipeline fails, check the OpenRouter key, the YOLO weights path, Redis, PostgreSQL and the Celery logs.
 
 ---
 
 ## Testing
-
-Run backend tests with:
 
 ```bash
 cd pcdental
@@ -623,50 +566,22 @@ python manage.py test dentapp
 
 ## Security and Privacy Notes
 
-- JWT authentication is required for protected endpoints.
-- Refresh tokens are rotated and blacklisted.
-- Role-based permissions restrict access to patient and dentist resources.
-- Uploaded medical files are served through authenticated endpoints.
-- Reports must be reviewed and validated by the dentist.
-- AI predictions are decision-support outputs, not autonomous diagnoses.
-- Real API keys and secrets must never be committed to the repository.
+- JWT authentication on all protected endpoints. Refresh tokens are rotated and blacklisted.
+- Login and registration are rate-limited (`THROTTLE_LOGIN_RATE`, `THROTTLE_REGISTER_RATE`).
+- Role-based permissions restrict access to linked patients' data. Admin endpoints need a staff account.
+- Medical files are served only through authenticated endpoints.
+- Security headers (CSP, Referrer-Policy) are set by middleware.
+- Clinically sourced training radiographs were anonymised. Don't send patient identifiers to external report-generation services.
+- API keys belong in `.env`, never in source code.
 
 ---
 
 ## Notebooks
 
-The `notebooks/` directory contains experimental material related to the AI component:
-
 | Notebook | Purpose |
 |---|---|
-| `yolo_results (1).ipynb` | YOLOv8m-seg production model evaluation |
-| `d-mode_results.ipynb` | D-MODE experimental evaluation |
-
-These notebooks document the model comparison, evaluation metrics, and experimental results used during the project.
-
----
-
-## Final Project Positioning
-
-PCDent is not only a clinic management application and not only an AI model. It is a complete AI-assisted dental workflow platform that connects:
-
-```text
-patient management
-      +
-appointment organization
-      +
-dental scan upload
-      +
-AI detection and segmentation
-      +
-AI-assisted report generation
-      +
-dentist validation
-      +
-secure dentist-patient communication
-```
-
-The delivered system demonstrates how AI can be integrated into a structured dental workflow while keeping the dentist responsible for the final medical interpretation.
+| [`notebooks/yolo_results (1).ipynb`](<notebooks/yolo_results (1).ipynb>) | YOLOv8m-seg evaluation |
+| [`notebooks/d-mode_results.ipynb`](notebooks/d-mode_results.ipynb) | D-MODE evaluation: COCO metrics, per-class AP, threshold sweep, confusion matrices, error taxonomy |
 
 ---
 
@@ -676,20 +591,12 @@ The delivered system demonstrates how AI can be integrated into a structured den
 - Amine Fathallah
 - Mohamed Yassin Ghaoui
 
-Supervisor:
+**Supervisor:** Dr. Hanen Balti
 
-- Dr. Hanen Balti
-
----
-
-## Academic Context
-
-This project was developed as a Design and Development Project at the National School of Computer Science, University of Manouba.
-
-Academic year: 2025 / 2026
+Developed as a Design and Development Project at the National School of Computer Science (ENSI), University of Manouba. Academic year 2025/2026.
 
 ---
 
 ## Disclaimer
 
-This platform is an academic prototype intended for educational and research purposes. The AI-generated outputs are not medical diagnoses and must always be reviewed and validated by a qualified dentist.
+This platform is an academic prototype for educational and research use. AI-generated outputs are not medical diagnoses and must always be reviewed and validated by a qualified dentist.
