@@ -1,7 +1,6 @@
 import { useState, type JSX } from 'react';
 import {
   formatTime,
-  formatDate,
   getRelativeDate,
   getAppointmentTypeLabel,
   getAppointmentStatusClass,

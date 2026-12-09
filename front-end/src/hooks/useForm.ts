@@ -66,8 +66,9 @@ export function useForm<T extends Record<string, unknown>>({
         // Clear error on change
         if (errors[name as keyof T]) {
           setErrors((prevErrors) => {
-            const { [name as keyof T]: _, ...rest } = prevErrors;
-            return rest as Partial<Record<keyof T, string>>;
+            const rest = { ...prevErrors };
+            delete rest[name as keyof T];
+            return rest;
           });
         }
         return updated as T;
