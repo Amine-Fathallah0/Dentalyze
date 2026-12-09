@@ -20,7 +20,7 @@ RUN pip install -r /tmp/requirements/requirements.txt
 
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
-COPY --chown=app:app pcdental/ ./
+COPY pcdental/ ./
 RUN mkdir -p media logs models static && chown app:app . media logs models static
 USER app
 
