@@ -594,7 +594,7 @@ python manage.py makemigrations --check --dry-run
 python manage.py test dentapp
 
 # Frontend
-cd front-end
+cd ../front-end
 npm ci
 npm run lint
 npm run build
