@@ -19,10 +19,7 @@ import './TreatmentPlanning.css';
 
 interface TreatmentPlanningProps {
   userId: string;
-  userName: string;
   userRole: 'patient' | 'dentist';
-  patientId?: string;
-  patientName?: string;
 }
 
 // Status configuration with proper typing
@@ -227,13 +224,7 @@ const ProcedureRow = memo(({
 ProcedureRow.displayName = 'ProcedureRow';
 
 // Main Component
-const TreatmentPlanning = ({ 
-  userId, 
-  userName, 
-  userRole, 
-  patientId, 
-  patientName 
-}: TreatmentPlanningProps) => {
+const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
   const [plans, setPlans] = useState<TreatmentPlan[]>(() => {
     return userRole === 'patient'
       ? getTreatmentPlansByPatient(userId)

@@ -1495,7 +1495,6 @@ const PatientDashboard = () => {
         return (
           <TreatmentPlanning
             userId={CURRENT_PATIENT_ID}
-            userName={CURRENT_PATIENT_NAME}
             userRole="patient"
           />
         );

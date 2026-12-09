@@ -2235,7 +2235,6 @@ const DentistDashboard = () => {
         return (
           <TreatmentPlanning
             userId={currentDentistId}
-            userName={currentDentistName}
             userRole="dentist"
           />
         );
