@@ -1,5 +1,7 @@
 # PCDent — AI-Powered Dental Assistance System
 
+[![CI](https://github.com/Amine-Fathallah0/Dentalyze/actions/workflows/ci.yml/badge.svg)](https://github.com/Amine-Fathallah0/Dentalyze/actions/workflows/ci.yml)
+
 PCDent is a full-stack platform that helps dentists analyse **panoramic dental radiographs** and manage their clinical workflow. The web application is branded **Dentalyze**.
 
 It combines a role-based clinic workflow app (patients, dentists, administrators) with an AI pipeline that detects and segments dental findings, drafts a structured radiograph report, and hands it to the dentist for review. The platform follows a **dentist-in-the-loop** approach: AI outputs are decision-support information, and the final interpretation and validation always stay with the dentist.
