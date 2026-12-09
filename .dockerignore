@@ -1,0 +1,22 @@
+.git
+.github
+.claude
+.agents
+**/__pycache__
+**/*.pyc
+**/.env
+**/node_modules
+front-end
+notebooks
+docs
+postman
+.postman
+Report Generation
+pcd-venv
+env
+venv
+pcdental/media
+pcdental/logs
+pcdental/static
+pcdental/models
+**/*.pt
