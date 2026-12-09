@@ -4,7 +4,8 @@
 .agents
 **/__pycache__
 **/*.pyc
-**/.env
+**/.env*
+**/db.sqlite3*
 **/node_modules
 front-end
 notebooks
@@ -12,7 +13,7 @@ docs
 postman
 .postman
 Report Generation
-pcd-venv
+pcd-venv*
 env
 venv
 pcdental/media
