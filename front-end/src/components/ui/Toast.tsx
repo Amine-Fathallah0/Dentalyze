@@ -37,11 +37,6 @@ const ToastItem = ({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const showToast = useCallback((type: ToastType, message: string, duration = 4000) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -55,7 +50,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {mounted && createPortal(
+      {createPortal(
         <div className="toast-container" aria-live="polite">
           {toasts.map(toast => (
             <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />
