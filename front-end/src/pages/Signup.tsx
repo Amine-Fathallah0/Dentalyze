@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import ThemeToggle from '../components/auth/ThemeToggle';
 import FloatingImageBackground from '../components/auth/FloatingImageBackground';
 import { getFloatingAssetsByTheme } from '../components/auth/floatingImageAssets';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import '../styles/auth-rework.css';
 
 type UserType = 'patient' | 'dentist' | null;
