@@ -20,6 +20,8 @@ db.sqlite3
 db.sqlite3-journal
 /static/
 /media/
+# Django uploads + generated AI outputs (patient scans: never commit)
+pcdental/media/
 
 # IDE
 .vscode/
