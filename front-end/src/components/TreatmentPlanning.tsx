@@ -2,7 +2,8 @@ import {
   useState, 
   useCallback, 
   useMemo, 
-  memo
+  memo,
+  type ComponentProps
 } from 'react';
 import {
   getTreatmentPlansByPatient,
@@ -38,6 +39,19 @@ const PRIORITY_CONFIG = {
   medium: { variant: 'default', label: 'Medium' },
   low: { variant: 'success', label: 'Low' },
 } as const;
+
+type Tone = 'default' | 'info' | 'success' | 'warning' | 'danger';
+type BadgeVariant = ComponentProps<typeof Badge>['variant'];
+
+// The shadcn Badge has no info/success/warning/danger variants, so those tones render as a
+// plain pill (variant null). That is how they rendered before, behind an `as any` cast.
+const TONE_TO_BADGE_VARIANT: Record<Tone, BadgeVariant> = {
+  default: 'default',
+  info: null,
+  success: null,
+  warning: null,
+  danger: null,
+};
 
 // Currency formatter - created once
 const currencyFormatter = new Intl.NumberFormat('en-US', { 
@@ -114,7 +128,7 @@ const PlanCard = memo(({
           <h3 className="plan-card__title">{plan.title}</h3>
           <p className="plan-card__patient">{plan.patientName}</p>
         </div>
-        <Badge variant={statusConfig.variant as any}>{statusConfig.label}</Badge>
+        <Badge variant={TONE_TO_BADGE_VARIANT[statusConfig.variant]}>{statusConfig.label}</Badge>
       </div>
       
       <div className="plan-card__body">
@@ -178,7 +192,7 @@ const ProcedureRow = memo(({
 }) => {
   const priorityConfig = PRIORITY_CONFIG[procedure.priority];
   const statusConfig = STATUS_CONFIG[procedure.status as keyof typeof STATUS_CONFIG] || 
-    { variant: 'default', label: procedure.status };
+    { variant: 'default' as const, label: procedure.status };
 
   return (
     <tr className="procedure-row">
@@ -190,12 +204,12 @@ const ProcedureRow = memo(({
       </td>
       <td>{procedure.description}</td>
       <td>
-        <Badge variant={priorityConfig.variant as any}>
+        <Badge variant={TONE_TO_BADGE_VARIANT[priorityConfig.variant]}>
           {priorityConfig.label}
         </Badge>
       </td>
       <td>
-        <Badge variant={statusConfig.variant as any}>
+        <Badge variant={TONE_TO_BADGE_VARIANT[statusConfig.variant]}>
           {statusConfig.label}
         </Badge>
       </td>
@@ -442,7 +456,7 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
               </div>
               <div className="plan-detail__status">
                 <Badge 
-                  variant={STATUS_CONFIG[selectedPlan.status].variant as any} 
+                  variant={TONE_TO_BADGE_VARIANT[STATUS_CONFIG[selectedPlan.status].variant]} 
                 >
                   {STATUS_CONFIG[selectedPlan.status].label}
                 </Badge>
