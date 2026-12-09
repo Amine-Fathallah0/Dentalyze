@@ -564,17 +564,19 @@ If the AI pipeline fails, check the OpenRouter key, the YOLO weights path, Redis
 
 The whole stack (PostgreSQL, Redis, Django/Daphne, the Celery worker and the frontend) runs with Docker Compose.
 
-1. Create `pcdental/.env` from `pcdental/.env.example` and set at least `SECRET_KEY` and `API_KEY`. Compose sets the database, Redis and HTTPS settings itself.
+1. Create `pcdental/.env` from `pcdental/.env.example` and set at least `SECRET_KEY` and `API_KEY`. Compose sets the database, Redis and HTTPS settings itself. Put `SECRET_KEY` in single quotes (`SECRET_KEY='...'`): Compose expands `$` in `.env` values, and generated keys can contain it.
 2. Put the YOLO weights at `pcdental/models/yolov8m-seg.pt`. They are mounted into the worker and never copied into an image.
 3. Start everything:
 
-```bash
-docker compose up --build          # build the images locally
-# or use the images published by CI:
-docker compose pull && docker compose up
-```
+   ```bash
+   docker compose up --build          # build the images locally
+   # or use the images published by CI:
+   docker compose pull && docker compose up
+   ```
 
 The frontend is on http://localhost:5173 and the API on http://localhost:8000. Data lives in the `postgres-data` and `media` volumes; `docker compose down -v` deletes them.
+
+`docker compose pull` needs the images to be published and readable: GHCR packages start private, so either make them public in the package settings or run `docker login ghcr.io` first. The optional `env_file` entry needs Docker Compose 2.24 or newer.
 
 ---
 
