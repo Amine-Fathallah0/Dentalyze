@@ -1,4 +1,4 @@
-import { memo, forwardRef, type InputHTMLAttributes } from 'react';
+import { memo, forwardRef, useId, type InputHTMLAttributes } from 'react';
 import './Toggle.css';
 
 interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> {
@@ -17,7 +17,8 @@ const Toggle = forwardRef<HTMLInputElement, ToggleProps>(({
   id,
   ...props
 }, ref) => {
-  const toggleId = id || `toggle-${Math.random().toString(36).slice(2)}`;
+  const generatedId = useId();
+  const toggleId = id || generatedId;
 
   return (
     <div className={`toggle-wrapper ${disabled ? 'toggle-wrapper--disabled' : ''}`}>
