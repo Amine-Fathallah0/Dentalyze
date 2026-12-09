@@ -149,30 +149,33 @@ const PatientDashboard = () => {
   const [connectStatus, setConnectStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [connectMessage, setConnectMessage] = useState('');
 
-  const loadBackendJobs = useCallback(async () => {
-    try {
-      const jobs = await fetchJobs();
-      setBackendJobs(jobs);
-    } catch (error) {
-      console.error('Unable to load patient backend jobs', error);
-    }
-  }, []);
+  // These loaders use .then() rather than await on purpose: react-hooks/set-state-in-effect
+  // can't tell that a setState after an await runs asynchronously, so it would flag every
+  // effect that calls them.
+  const loadBackendJobs = useCallback(
+    () =>
+      fetchJobs()
+        .then((jobs) => setBackendJobs(jobs))
+        .catch((error) => console.error('Unable to load patient backend jobs', error)),
+    [],
+  );
 
-  const loadAppointments = useCallback(async () => {
+  const loadAppointments = useCallback(() => {
     const requestId = ++appointmentsRequestId.current;
-    try {
-      const items = await fetchAppointments();
-      if (requestId !== appointmentsRequestId.current) {
-        return;
-      }
-      setAppointmentDtos(items);
-      setAppointments(items.map(mapAppointmentDtoToUi));
-    } catch (error) {
-      if (requestId !== appointmentsRequestId.current) {
-        return;
-      }
-      console.error('Unable to load appointments', error);
-    }
+    return fetchAppointments()
+      .then((items) => {
+        if (requestId !== appointmentsRequestId.current) {
+          return;
+        }
+        setAppointmentDtos(items);
+        setAppointments(items.map(mapAppointmentDtoToUi));
+      })
+      .catch((error) => {
+        if (requestId !== appointmentsRequestId.current) {
+          return;
+        }
+        console.error('Unable to load appointments', error);
+      });
   }, []);
 
   const handleAppointmentNotification = useCallback((notification: NotificationDto) => {
@@ -320,14 +323,11 @@ const PatientDashboard = () => {
     };
   }, [activeView, loadBackendJobs]);
 
-  // Keep selectedJob in sync when backendJobs refresh (so dentist updates flow in live).
-  useEffect(() => {
-    if (!selectedJob) return;
-    const fresh = backendJobs.find((j) => j.job_id === selectedJob.job_id);
-    if (fresh && fresh !== selectedJob) {
-      setSelectedJob(fresh);
-    }
-  }, [backendJobs, selectedJob]);
+  // The open job, taken from the latest backendJobs poll when present so dentist updates show live.
+  const currentSelectedJob = useMemo(
+    () => (selectedJob ? backendJobs.find((j) => j.job_id === selectedJob.job_id) ?? selectedJob : null),
+    [backendJobs, selectedJob],
+  );
 
   // Dynamic data reads on each render. setRefreshKey triggers re-render when mutated data changes.
   const patientCases = getCasesByPatient(CURRENT_PATIENT_ID);
@@ -1577,10 +1577,10 @@ const PatientDashboard = () => {
 
       // ============== PATIENT CASE DETAIL (read-only) ==============
       case 'patient-case-detail':
-        if (!selectedJob) { setActiveView('patient-results'); return null; }
+        if (!currentSelectedJob) { setActiveView('patient-results'); return null; }
         return (
           <PatientCaseDetailView
-            job={selectedJob}
+            job={currentSelectedJob}
             onBack={() => { setActiveView('patient-results'); setSelectedJob(null); }}
           />
         );
