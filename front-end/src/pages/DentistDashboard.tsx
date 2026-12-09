@@ -2132,6 +2132,8 @@ const DentistDashboard = () => {
       // ============== CLINICAL CHARTING ==============
       case 'dentist-charting': {
         const chartingPatient = chartingPatients.find(p => p.patient_user_id === selectedChartingPatient);
+        // Charting has no backend endpoint yet, so the chart always shows its "not available" card.
+        const chartDataAvailable = false;
         const patientToothData: Record<number, { surfaces?: Record<string, string>; status?: string; aiDetected?: boolean; condition?: string }> = {};
         const patientConditions: { tooth: number; condition: string; source: 'AI' | 'Dentist' }[] = [];
         
