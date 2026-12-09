@@ -332,7 +332,6 @@ const PatientDashboard = () => {
   // Dynamic data reads on each render. setRefreshKey triggers re-render when mutated data changes.
   const patientCases = getCasesByPatient(CURRENT_PATIENT_ID);
   const patientResults = getPatientResults(CURRENT_PATIENT_ID);
-  const { treatmentSuggestions } = database;
   const upcomingAppointments = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
     return appointments
@@ -404,13 +403,12 @@ const PatientDashboard = () => {
   }, [sortedBackendJobs, fallbackResultCards]);
 
   // Calculate stats with useMemo
-  const { totalVisits, highPriorityTreatments, lastVisitCase } = useMemo(() => ({
+  const { totalVisits, lastVisitCase } = useMemo(() => ({
     totalVisits: patientCases.length,
-    highPriorityTreatments: treatmentSuggestions.filter(t => t.priority === 'High').length,
     lastVisitCase: patientCases.length > 0 
       ? [...patientCases].sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0]
       : null
-  }), [patientCases, treatmentSuggestions]);
+  }), [patientCases]);
 
   const lastVisitLabel = useMemo(() => {
     if (!lastVisitCase) {
