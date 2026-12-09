@@ -25,6 +25,7 @@ It combines a role-based clinic workflow app (patients, dentists, administrators
 - [API Reference](#api-reference)
 - [Local Development Setup](#local-development-setup)
 - [Running the Project](#running-the-project)
+- [Run with Docker](#run-with-docker)
 - [Testing](#testing)
 - [Security and Privacy Notes](#security-and-privacy-notes)
 - [Notebooks](#notebooks)
@@ -554,6 +555,24 @@ npm run dev
 5. Send a message between the two accounts to check the WebSocket.
 
 If the AI pipeline fails, check the OpenRouter key, the YOLO weights path, Redis, PostgreSQL and the Celery logs.
+
+---
+
+## Run with Docker
+
+The whole stack (PostgreSQL, Redis, Django/Daphne, the Celery worker and the frontend) runs with Docker Compose.
+
+1. Create `pcdental/.env` from `pcdental/.env.example` and set at least `SECRET_KEY` and `API_KEY`. Compose sets the database, Redis and HTTPS settings itself.
+2. Put the YOLO weights at `pcdental/models/yolov8m-seg.pt`. They are mounted into the worker and never copied into an image.
+3. Start everything:
+
+```bash
+docker compose up --build          # build the images locally
+# or use the images published by CI:
+docker compose pull && docker compose up
+```
+
+The frontend is on http://localhost:5173 and the API on http://localhost:8000. Data lives in the `postgres-data` and `media` volumes; `docker compose down -v` deletes them.
 
 ---
 
