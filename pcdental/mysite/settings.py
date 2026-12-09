@@ -138,6 +138,11 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# With DEBUG off (e.g. in Docker), serve the collected static files (Django admin CSS/JS).
+# Left out in development so a missing STATIC_ROOT doesn't trigger WhiteNoise warnings.
+if not DEBUG:
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+
 ROOT_URLCONF = 'mysite.urls'
 
 TEMPLATES = [
