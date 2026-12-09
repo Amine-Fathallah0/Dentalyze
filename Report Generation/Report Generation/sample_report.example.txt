@@ -1,11 +1,11 @@
 ──────────────────────────────────────
 PANORAMIC RADIOGRAPH — AI-ASSISTED ANALYSIS REPORT
 ──────────────────────────────────────
-Patient:        Ahmed Ben Salah
-Date of Birth:  1985-03-14
-Examination Date: 2026-04-24
-Referring Dentist: Dr. Hanen Balti
-Report Generated: 2026-04-24
+Patient:        Example Patient
+Date of Birth:  1990-01-01
+Examination Date: 2026-01-01
+Referring Dentist: Dr. Example Dentist
+Report Generated: 2026-01-01
 
 1. EXAMINATION CONTEXT
 Panoramic radiograph analyzed using an AI-assisted detection system.

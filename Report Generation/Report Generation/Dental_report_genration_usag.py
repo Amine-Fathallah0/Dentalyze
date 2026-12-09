@@ -1,5 +1,11 @@
 """"This script demonstrates how to use the DentalReportGenerator class to create a dental report based on detected dental conditions and patient information. It initializes the generator with an API key, generates a report from the provided detections and patient info, prints the report text, and saves it to a text file.
+
+The OpenRouter key is read from the API_KEY environment variable (same name as in
+pcdental/.env.example). Never hardcode it here. The patient details below are
+placeholders, not a real patient.
 """
+import os
+
 from dental_report_generator import DentalReportGenerator
 
 detections = [
@@ -9,13 +15,13 @@ detections = [
 ]
 
 patient_info = {
-    "name": "Ahmed Ben Salah",
-    "dob": "1985-03-14",
-    "exam_date": "2026-04-24",
-    "dentist": "Dr. Hanen Balti",
+    "name": "Example Patient",
+    "dob": "1990-01-01",
+    "exam_date": "2026-01-01",
+    "dentist": "Dr. Example Dentist",
 }
 
-gen = DentalReportGenerator(api_key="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")
+gen = DentalReportGenerator(api_key=os.getenv("API_KEY"))
 report = gen.generate(detections, patient_info)
 print(report.text)
-report.save_txt("report_patient_42.txt")
+report.save_txt("sample_report.txt")
