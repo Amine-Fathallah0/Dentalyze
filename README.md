@@ -260,6 +260,7 @@ dentist-created appointments start as confirmed
 
 ```text
 pcdent/
+├── .github/workflows/             # CI: ci.yml, backend.yml, frontend.yml
 ├── docs/
 │   ├── images/                    # README screenshots and figures (from the final report)
 │   └── ...                        # Design notes
@@ -293,7 +294,8 @@ pcdent/
 │   └── manage.py
 ├── Report Generation/             # Standalone report-generator prototype
 ├── postman/                       # Postman collection
-├── docker-compose.yml             # Redis service
+├── docker-compose.yml             # Full stack: Postgres, Redis, backend, worker, frontend
+├── requirements-base.txt
 ├── requirements.txt
 └── README.md
 ```
@@ -578,10 +580,25 @@ The frontend is on http://localhost:5173 and the API on http://localhost:8000. D
 
 ## Testing
 
+Every pull request and push to `main` runs the CI workflow (`.github/workflows/ci.yml`): backend checks and tests, frontend lint and build, and Docker image builds. Only the parts that changed are checked; the `CI summary` job reports the overall result.
+
+To run the same checks locally:
+
 ```bash
+# Backend (needs PostgreSQL and Redis running, and SECRET_KEY / DB_* set)
 cd pcdental
+python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test dentapp
+
+# Frontend
+cd front-end
+npm ci
+npm run lint
+npm run build
 ```
+
+CI installs `requirements-base.txt`, which leaves out the YOLO/PyTorch stack; the tests mock the model.
 
 ---
 
