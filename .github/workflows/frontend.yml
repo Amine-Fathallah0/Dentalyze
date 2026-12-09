@@ -52,7 +52,7 @@ jobs:
           flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
+            type=sha,enable=${{ github.ref_type != 'tag' }}
             type=semver,pattern={{version}}
       - uses: docker/build-push-action@v7
         with:
