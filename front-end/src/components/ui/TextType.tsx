@@ -1,6 +1,5 @@
 import {
   type CSSProperties,
-  createElement,
   type ElementType,
   type HTMLAttributes,
   useCallback,
@@ -169,25 +168,21 @@ const TextType = ({
     ['--text-type-cursor-blink-duration' as string]: `${cursorBlinkDuration}s`
   };
 
-  return createElement(
-    Component,
-    {
-      ref: containerRef,
-      className: `text-type ${className}`,
-      ...props
-    },
-    <span className="text-type__content" style={{ color: getCurrentTextColor() || 'inherit' }}>
-      {displayedText}
-      {showCursor && (
-        <span
-          ref={cursorRef}
-          style={cursorStyle}
-          className={`text-type__cursor ${cursorClassName} ${shouldHideCursor ? 'text-type__cursor--hidden' : ''}`}
-        >
-          {cursorCharacter}
-        </span>
-      )}
-    </span>
+  return (
+    <Component ref={containerRef} className={`text-type ${className}`} {...props}>
+      <span className="text-type__content" style={{ color: getCurrentTextColor() || 'inherit' }}>
+        {displayedText}
+        {showCursor && (
+          <span
+            ref={cursorRef}
+            style={cursorStyle}
+            className={`text-type__cursor ${cursorClassName} ${shouldHideCursor ? 'text-type__cursor--hidden' : ''}`}
+          >
+            {cursorCharacter}
+          </span>
+        )}
+      </span>
+    </Component>
   );
 };
 
