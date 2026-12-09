@@ -6,7 +6,8 @@ export { default as EmptyState } from './EmptyState';
 export { default as Toggle } from './Toggle';
 export { default as Dropdown } from './Dropdown';
 export { default as Avatar } from './AvatarCustom';
-export { ToastProvider, useToast } from './Toast';
+export { ToastProvider } from './Toast';
+export { useToast } from './toastContext';
 
 // Re-export shadcn components (named exports)
 export { Badge } from './badge';
