@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useTheme } from 'next-themes';
 import api from '../lib/api';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '../components/ui/card';
 import { toast } from 'sonner';
+import ThemeToggle from '../components/auth/ThemeToggle';
+import '../styles/auth-rework.css';
 
 const RegisterDentist: React.FC = () => {
   const navigate = useNavigate();
+  const { resolvedTheme } = useTheme();
+  const brandLogo = resolvedTheme === 'dark' ? '/dentalyze/light.png' : '/dentalyze/dark.png';
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
@@ -69,47 +71,75 @@ const RegisterDentist: React.FC = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-50 py-10">
-      <Card className="w-[500px]">
-        <CardHeader>
-          <CardTitle>Register as Dentist</CardTitle>
-          <CardDescription>Create your professional account to manage patients.</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Full Name</label>
-              <Input name="full_name" value={formData.full_name} onChange={handleChange} required />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Username</label>
-              <Input name="username" value={formData.username} onChange={handleChange} required />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Email</label>
-              <Input name="email" type="email" value={formData.email} onChange={handleChange} required />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Password</label>
-              <Input name="password" type="password" value={formData.password} onChange={handleChange} required />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Clinic Location</label>
-              <Input name="location" value={formData.location} onChange={handleChange} required />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Contact Number</label>
-              <Input name="contact_number" value={formData.contact_number} onChange={handleChange} required />
-            </div>
-          </CardContent>
-          <CardFooter className="flex justify-between">
-            <Button variant="outline" type="button" onClick={() => navigate('/')}>Cancel</Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Registering...' : 'Register'}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
+    <div className="authx-page">
+      <div className="authx-shell">
+        <header className="authx-topbar">
+          <Link to="/" className="authx-brand">
+            <span className="authx-brand-logo-shell">
+              <img className="authx-brand-logo" src={brandLogo} alt="Dentalyze" width={2000} height={2000} />
+            </span>
+          </Link>
+          <ThemeToggle />
+        </header>
+
+        <main className="authx-main authx-main--single">
+          <section className="authx-panel" aria-labelledby="register-dentist-title">
+            <h1 id="register-dentist-title" className="authx-form-title">Register as dentist</h1>
+            <p className="authx-form-subtitle">Create your professional account to manage patients.</p>
+            <form onSubmit={handleSubmit} className="authx-form-grid">
+              <div className="authx-row-2">
+                <div className="authx-field">
+                  <label className="form-label" htmlFor="rd-full_name">Full name</label>
+                  <input id="rd-full_name" name="full_name" className="form-control" autoComplete="name" value={formData.full_name} onChange={handleChange} required />
+                </div>
+                <div className="authx-field">
+                  <label className="form-label" htmlFor="rd-username">Username</label>
+                  <input id="rd-username" name="username" className="form-control" autoComplete="username" value={formData.username} onChange={handleChange} required />
+                </div>
+              </div>
+              <div className="authx-row-2">
+                <div className="authx-field">
+                  <label className="form-label" htmlFor="rd-email">Email</label>
+                  <input id="rd-email" name="email" type="email" className="form-control" autoComplete="email" value={formData.email} onChange={handleChange} required />
+                </div>
+                <div className="authx-field">
+                  <label className="form-label" htmlFor="rd-password">Password</label>
+                  <input id="rd-password" name="password" type="password" className="form-control" autoComplete="new-password" value={formData.password} onChange={handleChange} required />
+                </div>
+              </div>
+              <div className="authx-row-2">
+                <div className="authx-field">
+                  <label className="form-label" htmlFor="rd-location">Clinic location</label>
+                  <input id="rd-location" name="location" className="form-control" value={formData.location} onChange={handleChange} required />
+                </div>
+                <div className="authx-field">
+                  <label className="form-label" htmlFor="rd-contact_number">Contact number</label>
+                  <input id="rd-contact_number" name="contact_number" type="tel" className="form-control" autoComplete="tel" value={formData.contact_number} onChange={handleChange} required />
+                </div>
+              </div>
+
+              <div className="authx-actions-row">
+                <button type="button" className="btn btn--ghost" onClick={() => navigate('/')}>Cancel</button>
+                <button
+                  type="submit"
+                  className="btn btn--primary btn--lg"
+                  disabled={loading}
+                  aria-busy={loading || undefined}
+                >
+                  {loading ? (
+                    <>
+                      <span className="authx-spinner keep-motion" aria-hidden="true" />
+                      Registering…
+                    </>
+                  ) : (
+                    'Register'
+                  )}
+                </button>
+              </div>
+            </form>
+          </section>
+        </main>
+      </div>
     </div>
   );
 };
