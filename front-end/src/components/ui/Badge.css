@@ -1,57 +1,63 @@
-.badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
-    border-radius: 9999px;
-    white-space: nowrap;
-    transition: all 0.15s;
+/* Badges and status chips. A tone is a wash of its colour with the colour as
+   text; the word carries the state, never the colour alone. Sentence case,
+   untracked. Tones: neutral, accent (with the dentist), ok, caution, danger. */
+.badge,
+.status,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 22px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font: 500 var(--text-xs) / 1.2 var(--font-body);
+  white-space: nowrap;
+}
+.status-badge { text-transform: none; }
+.badge--sm { min-height: 20px; }
+.badge--md { min-height: 24px; font-size: var(--text-sm); }
+.badge--outline { background: transparent; box-shadow: inset 0 0 0 1px var(--color-rule); }
+
+/* Accent: work with the dentist or the AI, not yet done. */
+.badge--info,
+.status--info,
+.status-badge.needs-review, .status-badge.needs_review,
+.status-badge.ai-analyzed, .status-badge.ai_analyzed,
+.status-badge.draft_ready, .status-badge.dentist_reviewed,
+.status-badge.counter_proposed, .status-badge.counter-proposed {
+  background: var(--color-accent-wash);
+  color: var(--color-accent);
 }
 
-.badge--sm {
-    padding: 2px 8px;
-    font-size: 11px;
+/* Ok: done, confirmed, delivered. */
+.badge--success,
+.status--success,
+.status-badge.active, .status-badge.verified, .status-badge.finalized,
+.status-badge.sent, .status-badge.sent-to-patient, .status-badge.sent_to_patient,
+.status-badge.confirmed, .status-badge.completed, .status-badge.accepted {
+  background: var(--color-ok-wash);
+  color: var(--color-ok);
 }
 
-.badge--md {
-    padding: 4px 12px;
-    font-size: 13px;
+/* Caution: waiting on someone. */
+.badge--warning,
+.status--warning,
+.status-badge.pending, .status-badge.queued, .status-badge.report_requested,
+.status-badge.segmentation_pending, .status-badge.requested {
+  background: var(--color-caution-wash);
+  color: var(--color-caution);
 }
 
-.badge--default {
-    background: var(--color-bg-1);
-    color: var(--color-text-secondary);
+/* Danger: stopped, refused, failed. */
+.badge--danger,
+.status--error,
+.status-badge.rejected, .status-badge.suspended, .status-badge.failed,
+.status-badge.cancelled, .status-badge.declined, .status-badge.no_show, .status-badge.no-show {
+  background: var(--color-danger-wash);
+  color: var(--color-danger);
 }
 
-.badge--success {
-    background: #D1FAE5;
-    color: #047857;
-}
-
-.badge--warning {
-    background: #FEF3C7;
-    color: #B45309;
-}
-
-.badge--danger {
-    background: #FEE2E2;
-    color: #DC2626;
-}
-
-.badge--info {
-    background: #DBEAFE;
-    color: #1D4ED8;
-}
-
-.badge--outline {
-    background: transparent;
-    border: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-}
-
-.badge__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-}
+.badge--default,
+.status-badge.uploaded { background: var(--color-paper-3); color: var(--color-ink-2); }

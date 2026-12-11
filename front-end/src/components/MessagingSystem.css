@@ -381,26 +381,6 @@ html[data-color-scheme="dark"] .message--own .message__time { color: rgba(255,25
 
 /* ─── Button Variants ────────────────────────────────────────────────────── */
 
-.btn--icon {
-    padding: var(--space-8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.btn--ghost {
-    background: transparent;
-    border: none;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    transition: all 0.15s;
-}
-
-.btn--ghost:hover    { background: var(--color-bg-1); color: var(--color-text); }
-.btn--ghost:disabled { opacity: 0.4; cursor: not-allowed; }
-
 
 /* ─── Error Toast ────────────────────────────────────────────────────────── */
 
