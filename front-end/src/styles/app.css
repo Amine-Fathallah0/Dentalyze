@@ -9,3 +9,4 @@
 @import "./tokens.css";
 @import "./base.css" layer(base);
 @import "./legacy-bridge.css";
+@import "./chrome.css";

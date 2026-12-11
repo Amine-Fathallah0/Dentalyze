@@ -1,0 +1,49 @@
+/* Chrome shared by the sign-in screens and the dashboard shell.
+   The theme toggle: a small track with the current mode's icon lit; scoped
+   to those screens because the landing page keeps its own. */
+:is(.authx-page, .main-app) .theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 64px;
+  height: var(--control-h-sm);
+  padding: 0 var(--space-xs);
+  border: 1px solid color-mix(in oklab, var(--color-ink) 22%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  box-shadow: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  overflow: visible;
+  transition: border-color var(--dur-short) var(--ease-out);
+}
+:is(.authx-page, .main-app) .theme-toggle::after { content: ""; position: absolute; inset: calc((var(--control-h-sm) - var(--hit)) / 2) 0; }
+@media (hover: hover) {
+  :is(.authx-page, .main-app) .theme-toggle:hover { transform: none; box-shadow: none; border-color: color-mix(in oklab, var(--color-ink) 40%, transparent); }
+}
+:is(.authx-page, .main-app) .theme-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+:is(.authx-page, .main-app) .theme-toggle:active { border-color: var(--color-ink-2); }
+:is(.authx-page, .main-app) .theme-toggle__icon {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  color: var(--color-muted);
+  transition: color var(--dur-short) var(--ease-out);
+}
+:is(.authx-page, .main-app) .theme-toggle__thumb {
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-rule);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+:is(.authx-page, .main-app) .theme-toggle--dark { border-color: color-mix(in oklab, var(--color-ink) 22%, transparent); background: var(--color-paper-3); color: var(--color-muted); box-shadow: none; }
+:is(.authx-page, .main-app) .theme-toggle--dark .theme-toggle__thumb { transform: translateX(32px); background: var(--color-paper); }
+:is(.authx-page, .main-app) .theme-toggle:not(.theme-toggle--dark) .theme-toggle__icon--sun,
+:is(.authx-page, .main-app) .theme-toggle--dark .theme-toggle__icon--moon { color: var(--color-ink); }
