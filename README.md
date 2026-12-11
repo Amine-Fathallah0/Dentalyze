@@ -260,7 +260,7 @@ dentist-created appointments start as confirmed
 
 ```text
 pcdent/
-├── .github/workflows/             # CI: ci.yml, backend.yml, frontend.yml
+├── .github/workflows/             # CI: ci.yml, backend.yml, frontend.yml, smoke.yml
 ├── docs/
 │   ├── images/                    # README screenshots and figures (from the final report)
 │   └── ...                        # Design notes
@@ -294,6 +294,8 @@ pcdent/
 │   └── manage.py
 ├── Report Generation/             # Standalone report-generator prototype
 ├── postman/                       # Postman collection
+├── scripts/
+│   └── smoke-test.sh              # Checks a running compose stack end to end
 ├── docker-compose.yml             # Full stack: Postgres, Redis, backend, worker, frontend
 ├── requirements-base.txt
 ├── requirements.txt
@@ -576,13 +578,15 @@ The whole stack (PostgreSQL, Redis, Django/Daphne, the Celery worker and the fro
 
 The frontend is on http://localhost:5173 and the API on http://localhost:8000. Data lives in the `postgres-data` and `media` volumes; `docker compose down -v` deletes them.
 
+To check that the running stack works, run `bash scripts/smoke-test.sh` from the repository root (Git Bash on Windows). It waits for the backend, then checks the migrations, static files, registering and logging in through the API, the frontend routes and the Celery worker, and prints PASS or FAIL for each. It leaves a throwaway `smoke_<number>` dentist account in the database.
+
 `docker compose pull` needs the images to be published and readable: GHCR packages start private, so either make them public in the package settings or run `docker login ghcr.io` first. The optional `env_file` entry needs Docker Compose 2.24 or newer.
 
 ---
 
 ## Testing
 
-Every pull request and push to `main` runs the CI workflow (`.github/workflows/ci.yml`): backend checks and tests, frontend lint and build, and Docker image builds. Only the parts that changed are checked; the `CI summary` job reports the overall result.
+Every pull request and push to `main` runs the CI workflow (`.github/workflows/ci.yml`): backend checks and tests, frontend lint and build, Docker image builds, and a smoke test that starts the whole stack with Docker Compose and runs `scripts/smoke-test.sh` against it. Only the parts that changed are checked; the `CI summary` job reports the overall result.
 
 To run the same checks locally:
 

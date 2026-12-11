@@ -1,0 +1,2 @@
+# Shell scripts keep LF endings on every OS, so bash can run them from Git Bash on Windows too.
+*.sh text eol=lf
