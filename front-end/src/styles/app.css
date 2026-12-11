@@ -1,0 +1,11 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: brand · redesign: full
+ * paper: oklch(14.5% 0.012 215) · accent: oklch(70% 0.12 185) · display: IBM Plex Sans · body: IBM Plex Sans
+ * nav: kept, the sidebar and top bar · signature: the reading room, the radiograph brightest on the case review · states: loading, empty, error
+ * axes: dark/grotesk-sans/chromatic-teal · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, legacy sections still carry literal colours until each screen is rebuilt on the tokens */
+/* The redesigned screens' entry sheet: the tokens, the base rules and the
+   bridge that points the legacy names at the tokens. Each screen's own sheet
+   is imported from here as it is rebuilt. */
+@import "./tokens.css";
+@import "./base.css" layer(base);
+@import "./legacy-bridge.css";

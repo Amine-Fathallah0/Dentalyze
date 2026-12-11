@@ -1,0 +1,132 @@
+/* Dentalyze tokens. The film colourway (dark) is the default; the lightbox
+   colourway (light) follows next-themes' `light` class on <html>.
+   Every colour and face in the redesigned screens comes from this file. */
+@theme static {
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Film: an unlit lightbox, near-black with a cool cast, emulsion-white ink. */
+  --color-paper: oklch(14.5% 0.012 215);
+  --color-paper-2: oklch(18.5% 0.014 215);
+  --color-paper-3: oklch(23% 0.016 215);
+  --color-ink: oklch(94% 0.008 200);
+  --color-ink-2: oklch(84% 0.012 205);
+  --color-muted: oklch(70% 0.016 210);
+  --color-rule: oklch(94% 0.01 200 / 0.12);
+  --color-scrim: oklch(8% 0.01 215 / 0.72);
+
+  /* The Dentalyze teal, lifted for a dark ground; the one signal. */
+  --color-accent: oklch(70% 0.12 185);
+  --color-accent-ink: oklch(16% 0.02 200);
+  --color-accent-wash: oklch(70% 0.12 185 / 0.14);
+  --color-focus: oklch(76% 0.13 185);
+
+  /* Status: each pairs with --color-accent-ink when it is a fill. */
+  --color-danger: oklch(70% 0.17 25);
+  --color-ok: oklch(74% 0.14 160);
+  --color-caution: oklch(82% 0.13 80);
+  --color-danger-wash: oklch(70% 0.17 25 / 0.14);
+  --color-ok-wash: oklch(74% 0.14 160 / 0.14);
+  --color-caution-wash: oklch(82% 0.13 80 / 0.14);
+
+  /* Density: AI confidence read the way a radiograph is read, brighter is
+     more certain. Used on confidence marks and nowhere else. */
+  --density-1: oklch(52% 0.03 200);
+  --density-2: oklch(64% 0.05 195);
+  --density-3: oklch(76% 0.07 190);
+  --density-4: oklch(87% 0.05 190);
+  --density-5: oklch(96% 0.02 190);
+
+  --font-display: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-body);
+
+  --radius-card: 10px;
+  --radius-input: 8px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px oklch(8% 0.01 215 / 0.4);
+  --shadow-pop: 0 12px 32px -8px oklch(6% 0.01 215 / 0.6);
+  --tracking-display: -0.015em;
+}
+
+:root.light {
+  /* Lightbox: the same room with the panel lit. */
+  --color-paper: oklch(97% 0.006 200);
+  --color-paper-2: oklch(94% 0.008 200);
+  --color-paper-3: oklch(90.5% 0.01 200);
+  --color-ink: oklch(20% 0.02 215);
+  --color-ink-2: oklch(32% 0.02 215);
+  --color-muted: oklch(48% 0.02 210);
+  --color-rule: oklch(20% 0.02 215 / 0.12);
+  --color-scrim: oklch(20% 0.02 215 / 0.45);
+
+  --color-accent: oklch(51% 0.09 185);
+  --color-accent-ink: oklch(98% 0.006 190);
+  --color-accent-wash: oklch(51% 0.09 185 / 0.1);
+  --color-focus: oklch(46% 0.08 185);
+
+  --color-danger: oklch(52% 0.19 27);
+  --color-ok: oklch(50% 0.12 155);
+  --color-caution: oklch(52% 0.105 70);
+  --color-danger-wash: oklch(52% 0.19 27 / 0.1);
+  --color-ok-wash: oklch(50% 0.12 155 / 0.1);
+  --color-caution-wash: oklch(52% 0.105 70 / 0.12);
+
+  --density-1: oklch(66% 0.03 200);
+  --density-2: oklch(56% 0.05 195);
+  --density-3: oklch(44% 0.07 190);
+  --density-4: oklch(33% 0.05 195);
+  --density-5: oklch(22% 0.02 215);
+
+  --shadow-card: 0 1px 2px oklch(20% 0.02 215 / 0.08);
+  --shadow-pop: 0 12px 32px -8px oklch(20% 0.02 215 / 0.18);
+}
+
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  --rule-hair: 1px;
+  --control-h: 38px;
+  --control-h-sm: 32px;
+  --hit: 44px;
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }

@@ -1,4 +1,10 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: brand · redesign: full
+ * paper: oklch(14.5% 0.012 215) · accent: oklch(70% 0.12 185) · display: IBM Plex Sans · body: IBM Plex Sans
+ * nav: kept, the sidebar and top bar · signature: the reading room, the radiograph brightest on the case review · states: loading, empty, error
+ * axes: dark/grotesk-sans/chromatic-teal · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, legacy sections still carry literal colours until each screen is rebuilt on the tokens */
 @import "@heroui/styles";
+@import "./styles/app.css";
 
 :root {
     /* Primitive Color Tokens */
@@ -84,7 +90,7 @@
     --color-warning-rgb: 168, 75, 47;
     --color-info-rgb: 98, 108, 113;
     /* Typography */
-    --font-family-base: "FKGroteskNeue", "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-family-base: var(--font-body);
     --font-family-mono: "Berkeley Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --font-size-xs: 11px;
     --font-size-sm: 12px;
@@ -826,12 +832,6 @@ select.form-control {
     border: 1px solid var(--color-border-secondary);
 }
 
-@font-face {
-    font-family: 'FKGroteskNeue';
-    src: url('https://r2cdn.perplexity.ai/fonts/FKGroteskNeue.woff2') format('woff2');
-}
-
-
 /* END PERPLEXITY DESIGN SYSTEM */
 
 :root {
@@ -904,7 +904,7 @@ select.form-control {
     --color-focus-ring: rgba(var(--color-teal-500-rgb), 0.4);
     --color-select-caret: rgba(var(--color-slate-900-rgb), 0.8);
     /* Typography */
-    --font-family-base: "FKGroteskNeue", "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-family-base: var(--font-body);
     --font-family-mono: "Berkeley Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --font-size-xs: 11px;
     --font-size-sm: 12px;
@@ -952,11 +952,6 @@ select.form-control {
     --duration-fast: 150ms;
     --duration-normal: 250ms;
     --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@font-face {
-    font-family: 'FKGroteskNeue';
-    src: url('https://r2cdn.perplexity.ai/fonts/FKGroteskNeue.woff2') format('woff2');
 }
 
 * {

@@ -1,0 +1,67 @@
+/* Legacy bridge. The old design-system names in styles.css and the component
+   stylesheets resolve to the new tokens on the redesigned screens, so every
+   screen moves to one palette and one face now. Each screen's rebuild then
+   drops its old rules; this file shrinks as they go and is deleted last.
+   :root:has() outranks the legacy :root, html.dark and [data-color-scheme]
+   blocks without depending on source order. The landing page has neither
+   root class, so it keeps the old values. */
+:root:has(.main-app, .authx-page) {
+  --color-background: var(--color-paper);
+  --color-surface: var(--color-paper-2);
+  --color-text: var(--color-ink);
+  --color-text-secondary: var(--color-muted);
+  --color-primary: var(--color-accent);
+  --color-primary-hover: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+  --color-primary-active: color-mix(in oklab, var(--color-accent) 80%, var(--color-paper));
+  --color-secondary: var(--color-paper-3);
+  --color-secondary-hover: color-mix(in oklab, var(--color-paper-3) 80%, var(--color-ink));
+  --color-secondary-active: color-mix(in oklab, var(--color-paper-3) 70%, var(--color-ink));
+  --color-border: var(--color-rule);
+  --color-border-secondary: var(--color-rule);
+  --color-card-border: var(--color-rule);
+  --color-card-border-inner: var(--color-rule);
+  --color-btn-primary-text: var(--color-accent-ink);
+  --color-error: var(--color-danger);
+  --color-success: var(--color-ok);
+  --color-warning: var(--color-caution);
+  --color-info: var(--color-muted);
+  --color-focus-ring: var(--color-focus);
+  --color-select-caret: var(--color-ink-2);
+  --focus-ring: 0 0 0 2px var(--color-focus);
+  --focus-outline: 2px solid var(--color-focus);
+  --color-medical-blue: var(--color-accent);
+  --color-medical-red: var(--color-danger);
+  --color-medical-green: var(--color-ok);
+  --color-medical-yellow: var(--color-caution);
+  --color-medical-gray: var(--color-muted);
+  --color-bg-1: var(--color-accent-wash);
+  --color-bg-2: var(--color-caution-wash);
+  --color-bg-3: var(--color-ok-wash);
+  --color-bg-4: var(--color-danger-wash);
+  --color-bg-5: var(--color-paper-3);
+  --color-bg-6: var(--color-caution-wash);
+  --color-bg-7: var(--color-paper-3);
+  --color-bg-8: var(--color-accent-wash);
+  --font-family-base: var(--font-body);
+  --font-family-mono: var(--font-body);
+  /* The old root size was 14px; body text is 16px now, so rem is 16px here. */
+  --font-size-xs: var(--text-xs);
+  --font-size-sm: var(--text-sm);
+  --font-size-base: var(--text-md);
+  --font-size-md: var(--text-md);
+  --font-size-lg: var(--text-md);
+  --font-size-xl: var(--text-lg);
+  --font-size-2xl: var(--text-xl);
+  --font-size-3xl: var(--text-2xl);
+  --font-size-4xl: var(--text-3xl);
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+  --shadow-xs: var(--shadow-card);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-pop);
+  --shadow-lg: var(--shadow-pop);
+  --shadow-inset-sm: none;
+  --duration-fast: var(--dur-micro);
+  --duration-normal: var(--dur-short);
+  --ease-standard: var(--ease-out);
+}
