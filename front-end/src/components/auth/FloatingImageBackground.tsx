@@ -135,6 +135,10 @@ const FloatingImageBackground = ({
     if (!container || items.length === 0) {
       return;
     }
+    // With reduced motion the images stay where they were placed.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
 
     let animationId = 0;
     let width = container.clientWidth;
