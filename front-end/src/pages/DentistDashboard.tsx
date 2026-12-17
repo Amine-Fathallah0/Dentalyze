@@ -2066,7 +2066,12 @@ const DentistDashboard = () => {
       case 'dentist-messages':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Messages</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Inbox</p>
+                <h1 className="ws-title">Messages</h1>
+              </div>
+            </header>
             <MessagingSystem
               userId={currentDentistId}
               userName={currentDentistName}
