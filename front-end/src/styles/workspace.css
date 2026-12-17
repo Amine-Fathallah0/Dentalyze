@@ -383,3 +383,9 @@
 }
 .upload-panel__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
 @media (prefers-reduced-motion: reduce) { .upload-dropzone, .upload-progress__bar { transition: none; } }
+
+/* Connect-to-a-dentist card on the patient overview. */
+.connect-card { display: grid; gap: var(--space-sm); }
+.connect-card__sample { color: var(--tone-cyan); font-weight: 600; letter-spacing: 0.06em; }
+.connect-card__form { display: flex; gap: var(--space-xs); }
+.connect-card__input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; text-transform: uppercase; }

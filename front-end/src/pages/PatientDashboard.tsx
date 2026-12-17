@@ -8,8 +8,6 @@ import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
 import FullReportModal from '../components/FullReportModal';
 import PatientCaseDetailView from '../components/PatientCaseDetailView';
-import TextType from '../components/ui/TextType';
-import AnimatedList from '../components/ui/AnimatedList';
 import { Icon } from '../components/ui';
 import { acceptAppointment, cancelAppointment, counterProposeAppointment, createAppointment, declineAppointment, fetchAppointments, fetchJob, fetchJobs, fetchMyLinks, requestDentistLink, uploadCTScan, type AIJobDto, type AppointmentDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
@@ -97,26 +95,6 @@ const getRecentActivityTone = (label: string): 'success' | 'warning' | 'info' =>
 
   return 'info';
 };
-
-interface DashboardActionButtonProps {
-  icon: string;
-  title: string;
-  description: string;
-  onClick: () => void;
-}
-
-const DashboardActionButton = ({ icon, title, description, onClick }: DashboardActionButtonProps) => (
-  <button className="patient-action-btn" onClick={onClick}>
-    <span className="patient-action-btn__icon" aria-hidden="true">
-      <Icon name={icon} />
-    </span>
-    <span className="patient-action-btn__content">
-      <span className="patient-action-btn__title">{title}</span>
-      <span className="patient-action-btn__desc">{description}</span>
-    </span>
-    <Icon name="chevron-right" size={16} />
-  </button>
-);
 
 const PatientDashboard = () => {
   const { user } = useAuth();
@@ -410,17 +388,6 @@ const PatientDashboard = () => {
       : null
   }), [patientCases]);
 
-  const lastVisitLabel = useMemo(() => {
-    if (!lastVisitCase) {
-      return 'No visits recorded yet';
-    }
-
-    return `Last visit on ${new Date(lastVisitCase.uploadedAt).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    })}`;
-  }, [lastVisitCase]);
 
   const nextAppointment = upcomingAppointments[0] ?? null;
 
@@ -661,11 +628,6 @@ const PatientDashboard = () => {
       }));
   }, [backendJobs, patientCases]);
 
-  const recentActivityItems = useMemo(
-    () => recentActivityEntries.map((entry) => `${entry.date} - ${entry.title}`),
-    [recentActivityEntries]
-  );
-
   const handleConnectRequest = async () => {
     const code = connectCode.trim().toUpperCase();
     if (!code) return;
@@ -744,221 +706,186 @@ const PatientDashboard = () => {
   const renderContent = () => {
     switch (activeView) {
       // ============== PATIENT DASHBOARD ==============
-      case 'patient-dashboard':
+      case 'patient-dashboard': {
+        const firstName = CURRENT_PATIENT_NAME.split(' ')[0];
+        const hour = new Date().getHours();
+        const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+        const awaitingYou = appointments.filter((a) => a.status === 'pending_patient').length;
         return (
-          <section className="patient-home">
-
-            {/* Hero greeting */}
-            <div className="patient-home__greeting-wrap">
-              <TextType
-                as="h2"
-                className="patient-home__greeting"
-                text={`Welcome back, ${CURRENT_PATIENT_NAME.split(' ')[0]}`}
-                typingSpeed={38}
-                initialDelay={120}
-                loop={false}
-                startOnVisible
-              />
-              <p className="patient-home__subtext">
-                Here's an overview of your dental care and upcoming schedule.
-              </p>
-            </div>
-
-            {/* Top row: Quick Actions (left) + Compact Metrics (right) */}
-            <div className="patient-home__top-row">
-
-              {/* Quick Actions */}
-              <article className="card patient-main-card">
-                <div className="patient-main-card__head">
-                  <h3>Quick actions</h3>
-                </div>
-                <div className="patient-actions-grid">
-                  <DashboardActionButton
-                    icon="upload"
-                    title="Upload Scan"
-                    description="Send your latest panoramic image"
-                    onClick={() => setActiveView('patient-upload')}
-                  />
-                  <DashboardActionButton
-                    icon="file-text"
-                    title="Open Records"
-                    description="Read your recent results"
-                    onClick={() => setActiveView('patient-results')}
-                  />
-                  <DashboardActionButton
-                    icon="message-circle"
-                    title="Message Dentist"
-                    description="Ask a question in chat"
-                    onClick={() => setActiveView('patient-messages')}
-                  />
-                  <DashboardActionButton
-                    icon="clock"
-                    title="See Calendar"
-                    description="Track your care timeline"
-                    onClick={() => setActiveView('patient-history')}
-                  />
-                </div>
-              </article>
-
-              {/* Compact Care Snapshot */}
-              <article className="card patient-metrics-summary">
-                <div className="patient-main-card__head">
-                  <h3>Care snapshot</h3>
-                </div>
-                <ul className="patient-metrics-summary__list">
-                  <li className="patient-metrics-summary__item">
-                    <div className="patient-metrics-summary__icon patient-metrics-summary__icon--blue" aria-hidden="true">
-                      <Icon name="calendar" size={16} />
-                    </div>
-                    <div className="patient-metrics-summary__body">
-                      <span className="patient-metrics-summary__label">Total Visits</span>
-                      <span className="patient-metrics-summary__meta">{lastVisitLabel}</span>
-                    </div>
-                    <span className="patient-metrics-summary__value">{totalVisits}</span>
-                  </li>
-                  <li className="patient-metrics-summary__item">
-                    <div className="patient-metrics-summary__icon patient-metrics-summary__icon--teal" aria-hidden="true">
-                      <Icon name="check-circle" size={16} />
-                    </div>
-                    <div className="patient-metrics-summary__body">
-                      <span className="patient-metrics-summary__label">Records Ready</span>
-                      <span className="patient-metrics-summary__meta">{totalDisplayResults} total records</span>
-                    </div>
-                    <span className="patient-metrics-summary__value">{readyResultsCount}</span>
-                  </li>
-                </ul>
-              </article>
-            </div>
-
-            {/* Main layout: content + sidebar */}
-            <div className="patient-home__layout">
-              <div className="patient-home__main">
-
-                {/* Next Appointment — compact */}
-                <article className="card patient-main-card patient-main-card--compact patient-main-card--focus">
-                  <div className="patient-main-card__head">
-                    <h3>Next appointment</h3>
-                    <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-appointments')}>
-                      View all
-                    </button>
-                  </div>
-                  {nextAppointment ? (
-                    <div className="patient-next-appointment">
-                      <div className="patient-next-appointment__badge">
-                        <Icon name="calendar" />
-                      </div>
-                      <div>
-                        <p className="patient-next-appointment__title">
-                          {getAppointmentTypeLabel(nextAppointment.type)} with {nextAppointment.dentistName}
-                        </p>
-                        <p className="patient-next-appointment__meta">
-                          {getRelativeDate(nextAppointment.date)} at {formatTime(nextAppointment.time)} · {nextAppointment.duration} min
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="patient-empty-copy">No upcoming appointment yet. Book one in under a minute.</p>
-                  )}
-                  <button className="btn btn--primary btn--sm" onClick={() => setShowScheduler(true)}>
-                    <Icon name="plus" />
-                    Book Appointment
-                  </button>
-                </article>
-
-                {/* Recent Activity */}
-                <article className="card patient-main-card">
-                  <div className="patient-main-card__head">
-                    <h3>Recent activity</h3>
-                  </div>
-                  {recentActivityEntries.length > 0 ? (
-                    <AnimatedList
-                      items={recentActivityItems}
-                      className="patient-activity-list"
-                      itemClassName="patient-activity-list__item"
-                      showGradients
-                      enableArrowNavigation
-                      displayScrollbar
-                      initialSelectedIndex={0}
-                      renderItem={(_, index, isSelected) => {
-                        const entry = recentActivityEntries[index];
-                        if (!entry) return null;
-                        return (
-                          <div className={`patient-activity-entry ${isSelected ? 'is-selected' : ''}`}>
-                            <div className="patient-activity-entry__main">
-                              <p className="patient-activity-entry__title">{entry.title}</p>
-                              <p className="patient-activity-entry__desc">{entry.description}</p>
-                            </div>
-                            <div className="patient-activity-entry__meta">
-                              <p className="patient-activity-entry__date">{entry.date}</p>
-                              <span className={`patient-activity-entry__status activity-pill--${getRecentActivityTone(entry.status)}`}>
-                                {entry.status}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      }}
-                    />
-                  ) : (
-                    <p className="patient-empty-copy">No recent activity yet.</p>
-                  )}
-                </article>
+          <>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <h1 className="ws-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
+                <p className="ws-lede">
+                  {nextAppointment
+                    ? <>Next visit: <strong>{getRelativeDate(nextAppointment.date)}</strong> at {formatTime(nextAppointment.time)}.</>
+                    : 'No visit booked yet. Pick a time that suits you.'}
+                  {readyResultsCount > 0 && <> · <strong>{readyResultsCount}</strong> {readyResultsCount === 1 ? 'result is' : 'results are'} ready to read.</>}
+                </p>
               </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => setActiveView('patient-upload')}>
+                  <Icon name="upload" size={16} /> Upload a scan
+                </button>
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Book a visit
+                </button>
+              </div>
+            </header>
 
-              {/* Right sidebar — Care Team only */}
-              <aside className="patient-home__right">
-                <article className="card patient-right-card">
-                  <h3 className="patient-right-card__title">My care team</h3>
-                  <div className="patient-care-card">
-                    <div className="patient-care-card__avatar" aria-hidden="true">
-                      <Icon name="users" size={18} />
-                    </div>
+            <ul className="ws-stats" aria-label="Your care">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Upcoming visits</span>
+                <span className="ws-stat__value">{upcomingAppointments.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Waiting on you</span>
+                <span className="ws-stat__value">{awaitingYou}</span>
+                <span className="ws-stat__note">{awaitingYou > 0 ? 'Times your dentist proposed' : 'Nothing to answer'}</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Results ready</span>
+                <span className="ws-stat__value">{readyResultsCount}</span>
+                <span className="ws-stat__note">{totalDisplayResults} in total</span>
+              </li>
+              <li className="ws-stat ws-stat--coral">
+                <span className="ws-stat__label">Scans sent</span>
+                <span className="ws-stat__value">{totalVisits}</span>
+                <span className="ws-stat__note">{lastVisitCase ? `Last on ${new Date(lastVisitCase.uploadedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'None sent yet'}</span>
+              </li>
+            </ul>
+
+            <div className="ws-split">
+              <div className="ws-stack">
+                {nextAppointment ? (
+                  <div className="ws-banner">
                     <div>
-                      <p className="patient-care-card__title">Primary Dentist</p>
-                      <p className="patient-care-card__meta">
-                        {nextAppointment?.dentistName || 'Assigned doctor'}
+                      <p className="ws-banner__kicker">Next visit</p>
+                      <p className="ws-banner__title">
+                        {getAppointmentTypeLabel(nextAppointment.type)} with {nextAppointment.dentistName}
+                      </p>
+                      <p className="ws-banner__copy">
+                        {getRelativeDate(nextAppointment.date)} at {formatTime(nextAppointment.time)} · {nextAppointment.duration} min
                       </p>
                     </div>
+                    <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-appointments')}>
+                      All visits
+                    </button>
                   </div>
-                  <button className="btn btn--outline btn--sm btn--full" onClick={() => setActiveView('patient-messages')}>
-                    <Icon name="message-circle" />
-                    Open Chat
-                  </button>
-                </article>
+                ) : (
+                  <div className="card ws-empty">
+                    <span className="ws-empty__mark"><Icon name="calendar" /></span>
+                    <p className="ws-empty__title">No visit booked</p>
+                    <p className="ws-empty__copy">Pick a free time with your dentist; they confirm it from their side.</p>
+                    <button className="btn btn--primary btn--sm" onClick={() => setShowScheduler(true)}>Book a visit</button>
+                  </div>
+                )}
 
-                <article className="card patient-right-card" style={{ marginTop: 'var(--space-16)' }}>
-                  <h3 className="patient-right-card__title">Connect to a dentist</h3>
-                  <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-12)' }}>
-                    Ask your dentist for their <strong>DR-XXXX</strong> code and enter it below.
-                  </p>
-                  <div style={{ display: 'flex', gap: 'var(--space-8)', marginBottom: 'var(--space-8)' }}>
+                <section className="card" aria-labelledby="patient-activity-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-activity-title">Recent activity</h2>
+                    <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-results')}>
+                      Results
+                    </button>
+                  </div>
+                  {recentActivityEntries.length > 0 ? (
+                    <ul className="ws-list">
+                      {recentActivityEntries.map((entry) => (
+                        <li className="ws-row" key={entry.id}>
+                          <span className="ws-chip" aria-hidden="true"><Icon name="file-text" /></span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{entry.title}</div>
+                            <div className="ws-row__meta">{entry.date} · {entry.description}</div>
+                          </div>
+                          <span className={`status-badge status--${getRecentActivityTone(entry.status)}`}>{entry.status}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="ws-empty ws-empty--inline">
+                      <p className="ws-empty__copy">Nothing yet. Scans you send and results your dentist shares show up here.</p>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="patient-actions-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-actions-title">Quick actions</h2>
+                  </div>
+                  <div className="ws-actions">
+                    <button className="ws-action" onClick={() => setActiveView('patient-upload')}>
+                      <span className="ws-chip"><Icon name="upload" /></span> Upload a scan
+                    </button>
+                    <button className="ws-action ws-action--cyan" onClick={() => setActiveView('patient-results')}>
+                      <span className="ws-chip"><Icon name="file-text" /></span> My results
+                    </button>
+                    <button className="ws-action ws-action--amber" onClick={() => setActiveView('patient-appointments')}>
+                      <span className="ws-chip"><Icon name="calendar" /></span> Appointments
+                    </button>
+                    <button className="ws-action ws-action--coral" onClick={() => setActiveView('patient-messages')}>
+                      <span className="ws-chip"><Icon name="message-circle" /></span> Messages
+                    </button>
+                  </div>
+                </section>
+
+                <section className="card" aria-labelledby="patient-care-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-care-title">Your dentist</h2>
+                  </div>
+                  <div className="ws-row">
+                    <span className="ws-avatar" aria-hidden="true"><Icon name="users" size={18} /></span>
+                    <div className="ws-row__body">
+                      <div className="ws-row__title">{nextAppointment?.dentistName || 'Your dentist'}</div>
+                      <div className="ws-row__meta">Primary dentist</div>
+                    </div>
+                    <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('patient-messages')}>
+                      <Icon name="message-circle" size={16} /> Chat
+                    </button>
+                  </div>
+                </section>
+
+                <section className="card connect-card" aria-labelledby="patient-connect-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-connect-title">Connect to a dentist</h2>
+                  </div>
+                  <p className="ws-row__meta">Ask your dentist for their code, which looks like <span className="connect-card__sample">DR-XXXX</span>.</p>
+                  <form
+                    className="connect-card__form"
+                    onSubmit={(e) => { e.preventDefault(); void handleConnectRequest(); }}
+                  >
+                    <label className="sr-only" htmlFor="connect-code">Dentist code</label>
                     <input
+                      id="connect-code"
                       type="text"
-                      className="form-control"
+                      className="form-input connect-card__input"
                       placeholder="DR-XXXX"
                       value={connectCode}
                       maxLength={7}
+                      autoComplete="off"
                       onChange={e => { setConnectCode(e.target.value.toUpperCase()); setConnectStatus('idle'); setConnectMessage(''); }}
-                      onKeyDown={e => { if (e.key === 'Enter') void handleConnectRequest(); }}
-                      style={{ fontFamily: 'monospace', letterSpacing: '2px', textTransform: 'uppercase' }}
                     />
                     <button
-                      className="btn btn--primary btn--sm"
-                      onClick={() => void handleConnectRequest()}
+                      type="submit"
+                      className="btn btn--primary"
                       disabled={connectStatus === 'loading' || !connectCode.trim()}
                     >
-                      {connectStatus === 'loading' ? '…' : 'Send'}
+                      {connectStatus === 'loading' ? 'Sending…' : 'Send'}
                     </button>
-                  </div>
+                  </form>
                   {connectMessage && (
-                    <p style={{ fontSize: 'var(--font-size-sm)', color: connectStatus === 'success' ? '#10B981' : '#EF4444', marginTop: 'var(--space-4)' }}>
+                    <p className={`av-msg av-msg--${connectStatus === 'success' ? 'ok' : 'error'}`} role={connectStatus === 'success' ? 'status' : 'alert'}>
                       {connectMessage}
                     </p>
                   )}
-                </article>
-              </aside>
+                </section>
+              </div>
             </div>
-          </section>
+          </>
         );
+      }
 
       // ============== PATIENT RESULTS ==============
       case 'patient-results': {
