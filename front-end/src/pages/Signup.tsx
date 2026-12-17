@@ -230,6 +230,7 @@ const Signup: React.FC = () => {
             </section>
 
             <section className="authx-statement" aria-labelledby="signup-heading">
+              <p className="authx-kicker">Clinical intelligence</p>
               <h2 id="signup-heading" className="authx-heading">Join the platform built for faster dental decisions.</h2>
               <p className="authx-copy">
                 Start with a patient or dentist workspace and keep every image, report, and appointment organized from day one.
@@ -372,6 +373,7 @@ const Signup: React.FC = () => {
           </section>
 
           <section className="authx-statement" aria-labelledby="signup-step-heading">
+            <p className="authx-kicker">Clinical intelligence</p>
             <h2 id="signup-step-heading" className="authx-heading">Register as {isPatient ? 'patient' : 'dentist'}.</h2>
             <p className="authx-copy">
               {isPatient

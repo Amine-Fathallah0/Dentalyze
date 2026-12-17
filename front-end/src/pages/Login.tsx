@@ -145,6 +145,7 @@ const Login: React.FC = () => {
           </section>
 
           <section className="authx-statement" aria-labelledby="login-heading">
+            <p className="authx-kicker">Clinical intelligence</p>
             <h2 id="login-heading" className="authx-heading">Sign in and continue patient care with confidence.</h2>
             <p className="authx-copy">
               Access appointments, AI report workflows, and secure dentist-patient communication from one workspace.
