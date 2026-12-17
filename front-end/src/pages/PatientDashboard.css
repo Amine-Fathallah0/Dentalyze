@@ -326,61 +326,6 @@
     color: var(--color-danger);
 }
 
-/* Upload Progress */
-
-.upload-progress {
-    margin-top: var(--space-16);
-}
-
-.upload-progress__bar {
-    height: 8px;
-    background: var(--color-bg-2);
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.upload-progress__fill {
-    height: 100%;
-    background: var(--color-primary);
-    border-radius: 4px;
-    transition: width 0.3s ease;
-}
-
-.result-card--patient,
-.timeline-case-card--patient {
-    margin-bottom: var(--space-16);
-}
-
-/* ============================================================
-   Patient Home — Full Redesign
-   ============================================================ */
-
-/* Greeting */
-
-/* Top Row: Quick Actions + Compact Metrics */
-
-/* Metric Cards Row (unused, kept for safety) */
-
-/* Main Layout */
-
-/* Care Snapshot (compact metrics list) */
-
-/* standalone heading above content in right cards */
-
-/* Dark mode overrides */
-
-/* Responsive breakpoints */
-
-.upload-progress__text {
-    display: flex;
-    justify-content: space-between;
-    margin-top: var(--space-8);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-/* Upload Status */
-
 .upload-status {
     display: flex;
     align-items: center;
