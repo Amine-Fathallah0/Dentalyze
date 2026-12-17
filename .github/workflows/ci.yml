@@ -25,6 +25,7 @@ jobs:
     outputs:
       backend: ${{ steps.decide.outputs.backend }}
       frontend: ${{ steps.decide.outputs.frontend }}
+      smoke: ${{ steps.decide.outputs.smoke }}
     steps:
       - uses: actions/checkout@v7
       - name: Filter paths
@@ -43,17 +44,27 @@ jobs:
               - 'front-end/**'
               - '.github/workflows/frontend.yml'
               - '.github/workflows/ci.yml'
+            compose:
+              - 'docker-compose.yml'
+              - 'scripts/smoke-test.sh'
+              - '.github/workflows/smoke.yml'
+              - '.github/workflows/ci.yml'
       - name: Decide what to run
         id: decide
         env:
           RUN_ALL: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
           BACKEND: ${{ steps.filter.outputs.backend }}
           FRONTEND: ${{ steps.filter.outputs.frontend }}
+          COMPOSE: ${{ steps.filter.outputs.compose }}
         run: |
-          if [ "$RUN_ALL" = "true" ]; then BACKEND=true; FRONTEND=true; fi
+          if [ "$RUN_ALL" = "true" ]; then BACKEND=true; FRONTEND=true; COMPOSE=true; fi
+          # The smoke test starts the whole stack, so any change to either side or to compose runs it.
+          SMOKE=false
+          if [ "$BACKEND" = "true" ] || [ "$FRONTEND" = "true" ] || [ "$COMPOSE" = "true" ]; then SMOKE=true; fi
           echo "backend=${BACKEND:-false}" >> "$GITHUB_OUTPUT"
           echo "frontend=${FRONTEND:-false}" >> "$GITHUB_OUTPUT"
-          echo "backend=${BACKEND:-false} frontend=${FRONTEND:-false}"
+          echo "smoke=$SMOKE" >> "$GITHUB_OUTPUT"
+          echo "backend=${BACKEND:-false} frontend=${FRONTEND:-false} smoke=$SMOKE"
 
   backend:
     name: Backend
@@ -73,10 +84,16 @@ jobs:
       packages: write
     uses: ./.github/workflows/frontend.yml
 
+  smoke:
+    name: Compose
+    needs: changes
+    if: needs.changes.outputs.smoke == 'true'
+    uses: ./.github/workflows/smoke.yml
+
   summary:
     name: CI summary
     if: always()
-    needs: [changes, backend, frontend]
+    needs: [changes, backend, frontend, smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Show job results

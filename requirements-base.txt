@@ -10,6 +10,8 @@ daphne==4.1.2
 click==8.2.1
 colorama==0.4.6
 celery==5.4.0
+# kombu 5.7+ refuses redis-py older than 6.1, so it is pinned to match redis below.
+kombu==5.6.2
 redis==5.0.8
 Django==5.2.1
 django-cors-headers==4.4.0
