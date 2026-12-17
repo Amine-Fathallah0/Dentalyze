@@ -101,11 +101,22 @@
 }
 .authx-main--single > .authx-panel { width: min(100%, 640px); }
 
+/* Both columns are frosted panels over the backdrop, as on the landing page. */
+.authx-statement,
+.authx-panel {
+  border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
+  border-radius: var(--radius-card);
+  background: color-mix(in oklab, var(--color-paper-2) 72%, transparent);
+  box-shadow: var(--shadow-pop);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
 .authx-statement {
   min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: var(--space-lg);
+}
+@media (min-width: 40rem) {
+  .authx-statement { padding: var(--space-xl); }
 }
 .authx-heading {
   max-width: 24ch;
@@ -143,9 +154,6 @@
 .authx-panel {
   min-width: 0;
   padding: var(--space-lg);
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
   color: var(--color-ink);
 }
 @media (min-width: 40rem) {
