@@ -3,7 +3,7 @@ import {
   useCallback, 
   useMemo, 
   memo,
-  type ComponentProps
+  type ReactNode
 } from 'react';
 import {
   getTreatmentPlansByPatient,
@@ -15,7 +15,7 @@ import {
   type TreatmentPlan,
   type TreatmentProcedure
 } from '../data/database';
-import { Icon, Badge, EmptyState, Modal } from './ui';
+import { Icon, EmptyState, Modal } from './ui';
 import './TreatmentPlanning.css';
 
 interface TreatmentPlanningProps {
@@ -41,17 +41,19 @@ const PRIORITY_CONFIG = {
 } as const;
 
 type Tone = 'default' | 'info' | 'success' | 'warning' | 'danger';
-type BadgeVariant = ComponentProps<typeof Badge>['variant'];
 
-// The shadcn Badge has no info/success/warning/danger variants, so those tones render as a
-// plain pill (variant null). That is how they rendered before, behind an `as any` cast.
-const TONE_TO_BADGE_VARIANT: Record<Tone, BadgeVariant> = {
-  default: 'default',
-  info: null,
-  success: null,
-  warning: null,
-  danger: null,
+// Tones render as the shared status badges.
+const TONE_CLASS: Record<Tone, string> = {
+  default: 'uploaded',
+  info: 'status--info',
+  success: 'status--success',
+  warning: 'status--warning',
+  danger: 'status--error',
 };
+
+const ToneBadge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
+  <span className={`status-badge ${TONE_CLASS[tone]}`}>{children}</span>
+);
 
 // Currency formatter - created once
 const currencyFormatter = new Intl.NumberFormat('en-US', { 
@@ -122,13 +124,20 @@ const PlanCard = memo(({
   }, [plan.procedures]);
 
   return (
-    <div className="plan-card" onClick={onView} role="button" tabIndex={0}>
+    <div
+      className="plan-card"
+      onClick={onView}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onView(); } }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${plan.title} for ${plan.patientName}`}
+    >
       <div className="plan-card__header">
         <div className="plan-card__info">
           <h3 className="plan-card__title">{plan.title}</h3>
           <p className="plan-card__patient">{plan.patientName}</p>
         </div>
-        <Badge variant={TONE_TO_BADGE_VARIANT[statusConfig.variant]}>{statusConfig.label}</Badge>
+        <ToneBadge tone={statusConfig.variant}>{statusConfig.label}</ToneBadge>
       </div>
       
       <div className="plan-card__body">
@@ -158,19 +167,19 @@ PlanCard.displayName = 'PlanCard';
 
 const CostSummary = memo(({ plan }: { plan: TreatmentPlan }) => (
   <div className="cost-summary">
-    <h4 className="cost-summary__title">Cost Breakdown</h4>
+    <h4 className="cost-summary__title">Cost breakdown</h4>
     <div className="cost-summary__grid">
       <div className="cost-summary__item">
         <span className="cost-summary__label">Total Cost</span>
         <span className="cost-summary__value">{currencyFormatter.format(plan.totalCost)}</span>
       </div>
       <div className="cost-summary__item cost-summary__item--success">
-        <span className="cost-summary__label">Insurance Coverage</span>
+        <span className="cost-summary__label">Insurance</span>
         <span className="cost-summary__value">-{currencyFormatter.format(plan.insuranceCoverage)}</span>
       </div>
       <div className="cost-summary__divider" />
       <div className="cost-summary__item cost-summary__item--primary">
-        <span className="cost-summary__label">Your Responsibility</span>
+        <span className="cost-summary__label">Your responsibility</span>
         <span className="cost-summary__value cost-summary__value--large">
           {currencyFormatter.format(plan.patientResponsibility)}
         </span>
@@ -192,7 +201,7 @@ const ProcedureRow = memo(({
 }) => {
   const priorityConfig = PRIORITY_CONFIG[procedure.priority];
   const statusConfig = STATUS_CONFIG[procedure.status as keyof typeof STATUS_CONFIG] || 
-    { variant: 'default' as const, label: procedure.status };
+    { variant: 'default' as const, label: procedure.status.charAt(0).toUpperCase() + procedure.status.slice(1) };
 
   return (
     <tr className="procedure-row">
@@ -204,14 +213,14 @@ const ProcedureRow = memo(({
       </td>
       <td>{procedure.description}</td>
       <td>
-        <Badge variant={TONE_TO_BADGE_VARIANT[priorityConfig.variant]}>
+        <ToneBadge tone={priorityConfig.variant}>
           {priorityConfig.label}
-        </Badge>
+        </ToneBadge>
       </td>
       <td>
-        <Badge variant={TONE_TO_BADGE_VARIANT[statusConfig.variant]}>
+        <ToneBadge tone={statusConfig.variant}>
           {statusConfig.label}
-        </Badge>
+        </ToneBadge>
       </td>
       <td className="procedure-row__cost">{currencyFormatter.format(procedure.estimatedCost)}</td>
       <td className="procedure-row__actions">
@@ -292,14 +301,14 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
           <style>
             * { box-sizing: border-box; }
             body { font-family: system-ui, sans-serif; padding: 40px; color: #1f2937; }
-            h1 { color: #2563EB; border-bottom: 2px solid #2563EB; padding-bottom: 12px; }
+            h1 { color: #1d7480; border-bottom: 2px solid #1d7480; padding-bottom: 12px; }
             h2 { color: #374151; margin-top: 32px; }
             table { width: 100%; border-collapse: collapse; margin: 20px 0; }
             th, td { border: 1px solid #e5e7eb; padding: 12px; text-align: left; }
             th { background: #f9fafb; font-weight: 600; }
             .header { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 32px; }
-            .summary { background: #eff6ff; border: 1px solid #bfdbfe; padding: 20px; border-radius: 8px; }
-            .total { font-size: 24px; font-weight: bold; color: #2563EB; }
+            .summary { background: #eef8f8; border: 1px solid #b9e1e3; padding: 20px; border-radius: 8px; }
+            .total { font-size: 24px; font-weight: bold; color: #1d7480; }
             .badge { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 12px; }
             .badge--urgent { background: #fee2e2; color: #dc2626; }
             .badge--high { background: #fed7aa; color: #c2410c; }
@@ -350,8 +359,8 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
           <div class="summary">
             <h2 style="margin-top: 0">Cost Summary</h2>
             <p>Total Cost: ${currencyFormatter.format(selectedPlan.totalCost)}</p>
-            <p>Insurance Coverage: -${currencyFormatter.format(selectedPlan.insuranceCoverage)}</p>
-            <p class="total">Your Responsibility: ${currencyFormatter.format(selectedPlan.patientResponsibility)}</p>
+            <p>Insurance: -${currencyFormatter.format(selectedPlan.insuranceCoverage)}</p>
+            <p class="total">Your responsibility: ${currencyFormatter.format(selectedPlan.patientResponsibility)}</p>
           </div>
         </body>
       </html>
@@ -374,20 +383,20 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
     <div className="treatment-planning">
       {viewMode === 'list' && (
         <>
-          <header className="treatment-planning__header">
-            <div>
-              <h2 className="treatment-planning__title">Treatment Plans</h2>
-              <p className="treatment-planning__subtitle">
-                {userRole === 'patient' 
-                  ? 'View and manage your treatment plans'
-                  : 'Manage patient treatment plans'
-                }
+          <header className="ws-head">
+            <div className="ws-head__text">
+              <p className="ws-kicker">Care</p>
+              <h1 className="ws-title">Treatment plans</h1>
+              <p className="ws-lede">
+                {userRole === 'patient'
+                  ? 'Your plans, what each step costs and how far along you are.'
+                  : 'Plans for your patients, their progress and costs.'}
               </p>
             </div>
             {userRole === 'dentist' && (
               <button className="btn btn--primary">
                 <Icon name="plus" size={18} />
-                New Plan
+                New plan
               </button>
             )}
           </header>
@@ -420,19 +429,19 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
         <>
           <header className="treatment-planning__header">
             <button 
-              className="btn btn--ghost"
+              className="btn btn--ghost btn--sm"
               onClick={() => { setViewMode('list'); setSelectedPlan(null); }}
             >
-              <Icon name="chevron-left" size={18} />
-              Back to Plans
+              <Icon name="chevron-left" size={16} />
+              Plans
             </button>
             <div className="treatment-planning__actions">
               <button 
-                className="btn btn--secondary"
+                className="btn btn--outline"
                 onClick={() => setShowExportModal(true)}
               >
                 <Icon name="printer" size={18} />
-                Export PDF
+                Export
               </button>
               {userRole === 'patient' && selectedPlan.status === 'proposed' && (
                 <button 
@@ -440,7 +449,7 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
                   onClick={() => handleAcceptPlan(selectedPlan.id)}
                 >
                   <Icon name="check-circle" size={18} />
-                  Accept Plan
+                  Accept plan
                 </button>
               )}
             </div>
@@ -449,24 +458,22 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
           <div className="plan-detail">
             <div className="plan-detail__header">
               <div className="plan-detail__info">
-                <h2 className="plan-detail__title">{selectedPlan.title}</h2>
+                <h1 className="plan-detail__title">{selectedPlan.title}</h1>
                 <p className="plan-detail__meta">
                   Created {formatDate(selectedPlan.createdAt)} • {selectedPlan.dentistName}
                 </p>
               </div>
               <div className="plan-detail__status">
-                <Badge 
-                  variant={TONE_TO_BADGE_VARIANT[STATUS_CONFIG[selectedPlan.status].variant]} 
-                >
+                <ToneBadge tone={STATUS_CONFIG[selectedPlan.status].variant}>
                   {STATUS_CONFIG[selectedPlan.status].label}
-                </Badge>
+                </ToneBadge>
                 <ProgressRing percentage={completionPercentage} />
               </div>
             </div>
 
             <div className="plan-detail__content">
               <div className="plan-detail__main">
-                <h3>Procedures</h3>
+                <h3 className="plan-detail__section">Procedures</h3>
                 <div className="procedures-table-wrapper">
                   <table className="procedures-table">
                     <thead>
@@ -500,7 +507,7 @@ const TreatmentPlanning = ({ userId, userRole }: TreatmentPlanningProps) => {
                   <div className="consent-badge">
                     <Icon name="check-circle" size={18} />
                     <div>
-                      <span className="consent-badge__label">Patient Consent</span>
+                      <span className="consent-badge__label">Patient consent</span>
                       <span className="consent-badge__date">
                         {selectedPlan.consentDate && formatDate(selectedPlan.consentDate)}
                       </span>
