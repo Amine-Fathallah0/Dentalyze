@@ -127,6 +127,12 @@ const AppointmentScheduler = ({
   const [slotsError, setSlotsError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const formatDentistLabel = (link: DentistPatientLinkDto, idx: number) => {
@@ -275,36 +281,39 @@ const AppointmentScheduler = ({
   })();
 
   return (
-    <div className="modal-container" style={{ display: 'flex' }}>
-      <div className="modal-backdrop" onClick={onClose}></div>
-      <div className="modal" style={{ maxWidth: 720, maxHeight: '90vh', padding: 0, overflow: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 24px', borderBottom: '1px solid var(--color-border, #e5e7eb)' }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Schedule Appointment</h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }} aria-label="Close">
+    <div className="sch-root">
+      <div className="drawer-scrim" onClick={onClose} aria-hidden="true" />
+      <div className="sch" role="dialog" aria-modal="true" aria-labelledby="sch-title">
+        <header className="sch__head">
+          <div>
+            <p className="ws-kicker">{userRole === 'patient' ? 'Request a visit' : 'Schedule'}</p>
+            <h2 className="sch__title" id="sch-title">{userRole === 'patient' ? 'Book an appointment' : 'New appointment'}</h2>
+          </div>
+          <button className="btn btn--ghost btn--sm" onClick={onClose} aria-label="Close">
             {icons.x}
           </button>
-        </div>
+        </header>
 
-        <div style={{ padding: 24 }}>
+        <div className="sch__body">
           {userRole === 'dentist' && (
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Patient</label>
+            <label className="pr-field">
+              <span>Patient</span>
               <select
                 className="form-input"
                 value={selectedPatientLinkId}
                 onChange={(e) => setSelectedPatientLinkId(e.target.value)}
               >
-                <option value="">Choose a patient...</option>
+                <option value="">Choose a patient</option>
                 {dentistPatients.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
-            </div>
+            </label>
           )}
 
           {userRole === 'patient' && (
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Dentist</label>
+            <label className="pr-field">
+              <span>Dentist</span>
               <select
                 className="form-input"
                 value={selectedDentistLinkId}
@@ -317,38 +326,29 @@ const AppointmentScheduler = ({
                   setShowAllSlots(false);
                 }}
               >
-                <option value="">Choose a dentist...</option>
+                <option value="">Choose a dentist</option>
                 {patientLinks.map((link, idx) => (
                   <option key={link.id} value={String(link.id)}>{formatDentistLabel(link, idx)}</option>
                 ))}
               </select>
-            </div>
+            </label>
           )}
 
-          {/* Card 1: date + time */}
-          <div style={{ background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 16, padding: 24, marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Select Date and Time</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 999, fontSize: 13 }}>
-                <button onClick={() => navigateWindow(-VISIBLE_DAYS)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }} aria-label="Previous week">
+          <section className="sch-panel" aria-labelledby="sch-when">
+            <div className="sch-panel__head">
+              <h3 className="sch-panel__title" id="sch-when">Date and time</h3>
+              <div className="cal-nav">
+                <button className="btn btn--ghost btn--sm" onClick={() => navigateWindow(-VISIBLE_DAYS)} disabled={windowStart <= today} aria-label="Previous week">
                   {icons.chevronLeft}
                 </button>
-                <span style={{ minWidth: 90, textAlign: 'center' }}>{monthLabel}</span>
-                <button onClick={() => navigateWindow(VISIBLE_DAYS)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }} aria-label="Next week">
+                <span className="cal-nav__label">{monthLabel}</span>
+                <button className="btn btn--ghost btn--sm" onClick={() => navigateWindow(VISIBLE_DAYS)} aria-label="Next week">
                   {icons.chevronRight}
                 </button>
               </div>
             </div>
 
-            {/* Day carousel */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto repeat(7, 1fr) auto', gap: 6, alignItems: 'center', marginBottom: 18 }}>
-              <button
-                onClick={() => navigateWindow(-VISIBLE_DAYS)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted, #6b7280)' }}
-                aria-label="Previous"
-              >
-                {icons.chevronLeft}
-              </button>
+            <div className="sch-days" role="group" aria-label="Day">
               {visibleDays.map((d) => {
                 const iso = toIsoDate(d);
                 const isPast = d < today;
@@ -358,204 +358,121 @@ const AppointmentScheduler = ({
                 return (
                   <button
                     key={iso}
+                    className={`sch-day${noSlots ? ' sch-day--empty' : ''}`}
+                    aria-pressed={isSelected}
                     onClick={() => {
-                      if (isPast) return;
                       setSelectedDateIso(iso);
                       setShowAllSlots(false);
                       setSelectedTime('');
                     }}
                     disabled={isPast}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '10px 4px',
-                      background: 'transparent',
-                      border: 'none',
-                      cursor: isPast ? 'not-allowed' : 'pointer',
-                      color: isPast ? 'var(--color-text-muted, #d1d5db)' : 'inherit',
-                      borderBottom: isSelected ? '2px solid var(--color-primary, #10b981)' : '2px solid transparent',
-                      fontWeight: isSelected ? 600 : 400,
-                      opacity: noSlots && !isSelected ? 0.5 : 1,
-                    }}
                   >
-                    <span style={{ fontSize: 12, color: 'var(--color-text-muted, #9ca3af)' }}>{formatDayLabel(d, today)}</span>
-                    <span style={{ fontSize: 18 }}>{d.getDate()}</span>
+                    <span className="sch-day__label">{formatDayLabel(d, today)}</span>
+                    <span className="sch-day__n">{d.getDate()}</span>
                   </button>
                 );
               })}
-              <button
-                onClick={() => navigateWindow(VISIBLE_DAYS)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted, #6b7280)' }}
-                aria-label="Next"
-              >
-                {icons.chevronRight}
+            </div>
+
+            {slotsLoading && <p className="ws-row__meta" role="status">Loading times…</p>}
+            {slotsError && <p className="av-msg av-msg--error" role="alert">{slotsError}</p>}
+            {!slotsLoading && !slotsError && slotsForSelected.length === 0 && (
+              <p className="ws-row__meta">
+                {effectiveDentistId ? 'No free times on this day.' : userRole === 'patient' ? 'Choose a dentist to see their free times.' : 'Loading your calendar…'}
+              </p>
+            )}
+            {visibleSlots.length > 0 && (
+              <div className="sch-slots" role="group" aria-label="Time">
+                {visibleSlots.map((time) => (
+                  <button
+                    key={time}
+                    className="sch-slot"
+                    aria-pressed={time === selectedTime}
+                    onClick={() => setSelectedTime(time)}
+                  >
+                    {time}
+                  </button>
+                ))}
+              </div>
+            )}
+            {slotsForSelected.length > INITIAL_SLOTS_VISIBLE && (
+              <button className="btn btn--ghost btn--sm sch-more" onClick={() => setShowAllSlots((v) => !v)}>
+                {showAllSlots ? 'Show fewer times' : `Show all ${slotsForSelected.length} times`}
               </button>
-            </div>
+            )}
+          </section>
 
-            {/* Time slots grid */}
-            <div>
-              {slotsLoading && (
-                <p style={{ color: 'var(--color-text-muted, #6b7280)', fontSize: 14, margin: '8px 0' }}>Loading slots…</p>
-              )}
-              {slotsError && (
-                <p style={{ color: 'var(--color-danger, #dc2626)', fontSize: 14, margin: '8px 0' }}>{slotsError}</p>
-              )}
-              {!slotsLoading && !slotsError && slotsForSelected.length === 0 && (
-                <p style={{ color: 'var(--color-text-muted, #6b7280)', fontSize: 14, margin: '8px 0' }}>
-                  No availability for this day.
-                </p>
-              )}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: 8 }}>
-                {visibleSlots.map((time) => {
-                  const isSelected = time === selectedTime;
-                  return (
-                    <button
-                      key={time}
-                      onClick={() => setSelectedTime(time)}
-                      style={{
-                        padding: '10px 8px',
-                        background: isSelected ? 'var(--color-primary, #10b981)' : 'var(--color-surface, #fff)',
-                        color: isSelected ? '#fff' : 'inherit',
-                        border: '1px solid var(--color-border, #e5e7eb)',
-                        borderRadius: 10,
-                        cursor: 'pointer',
-                        fontSize: 14,
-                        fontWeight: isSelected ? 600 : 400,
-                      }}
-                    >
-                      {time}
-                    </button>
-                  );
-                })}
-              </div>
-              {slotsForSelected.length > INITIAL_SLOTS_VISIBLE && (
-                <button
-                  onClick={() => setShowAllSlots((v) => !v)}
-                  style={{ background: 'none', border: 'none', color: 'var(--color-primary, #10b981)', cursor: 'pointer', marginTop: 12, fontSize: 14, fontWeight: 500 }}
-                >
-                  {showAllSlots ? 'Show fewer slots' : `Show more slots`}
-                  <span style={{ color: 'var(--color-text-muted, #6b7280)', fontWeight: 400, marginLeft: 8 }}>
-                    ({slotsForSelected.length} available)
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Card 2: currently selected */}
           {selectedTime && (
-            <div style={{
-              background: 'var(--color-surface, #fff)',
-              border: '1px solid var(--color-border, #e5e7eb)',
-              borderRadius: 12,
-              padding: '14px 18px',
-              marginBottom: 16,
-              color: 'var(--color-text, #111827)',
-            }}>
-              <div style={{ fontSize: 12, color: 'var(--color-text-secondary, #6b7280)', marginBottom: 4 }}>Currently Selected:</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-                {icons.clock}
-                <span>{formattedSelectedDate}, {formatDisplayTime(selectedTime)} – {formatDisplayTime(slotEndTime)}</span>
-              </div>
-            </div>
+            <p className="sch-picked" role="status">
+              {icons.clock}
+              <span>{formattedSelectedDate}, {formatDisplayTime(selectedTime)} – {formatDisplayTime(slotEndTime)}</span>
+            </p>
           )}
 
-          {/* Card 3: details */}
-          <div style={{ background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 16, padding: 20, marginBottom: 16 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Duration</label>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {durations.map((d) => (
-                    <button
-                      key={d.value}
-                      onClick={() => setDuration(d.value)}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: 999,
-                        border: '1px solid var(--color-border, #e5e7eb)',
-                        background: duration === d.value ? 'var(--color-primary, #10b981)' : 'transparent',
-                        color: duration === d.value ? '#fff' : 'inherit',
-                        cursor: 'pointer',
-                        fontSize: 14,
-                      }}
-                    >
-                      {d.label}
-                    </button>
-                  ))}
-                </div>
+          <section className="sch-panel" aria-label="Details">
+            <div className="pr-field">
+              <span id="sch-duration">Duration</span>
+              <div className="ws-seg" role="group" aria-labelledby="sch-duration">
+                {durations.map((d) => (
+                  <button key={d.value} className="ws-seg__btn" aria-pressed={duration === d.value} onClick={() => setDuration(d.value)}>
+                    {d.label}
+                  </button>
+                ))}
               </div>
+            </div>
 
-              <div style={{ position: 'relative' }}>
-                <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>
-                  Appointment Type {userRole === 'patient' && <span style={{ color: 'var(--color-text-muted, #9ca3af)', fontWeight: 400 }}>(optional)</span>}
-                </label>
+            <label className="pr-field sch-type">
+              <span>Type{userRole === 'patient' && ' (optional)'}</span>
+              <input
+                className="form-input"
+                type="text"
+                value={appointmentType}
+                onChange={(e) => { setAppointmentType(e.target.value); setShowSuggestions(true); }}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                placeholder="Checkup, cleaning, root canal…"
+              />
+              {showSuggestions && filteredSuggestions.length > 0 && (
+                <ul className="sch-suggest">
+                  {filteredSuggestions.map((sug) => (
+                    <li key={sug} onMouseDown={() => { setAppointmentType(sug); setShowSuggestions(false); }}>
+                      {sug}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </label>
+
+            {userRole === 'patient' && (
+              <label className="pr-field">
+                <span>Note to your dentist (optional)</span>
                 <input
                   className="form-input"
                   type="text"
-                  value={appointmentType}
-                  onChange={(e) => { setAppointmentType(e.target.value); setShowSuggestions(true); }}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                  placeholder="e.g. Checkup, Cleaning, Root Canal..."
+                  value={proposalNote}
+                  onChange={(e) => setProposalNote(e.target.value)}
+                  placeholder="Anything they should know about this visit"
+                  maxLength={500}
                 />
-                {showSuggestions && filteredSuggestions.length > 0 && (
-                  <ul style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100, margin: 0, padding: '4px 0', listStyle: 'none' }}>
-                    {filteredSuggestions.map((s) => (
-                      <li
-                        key={s}
-                        onMouseDown={() => { setAppointmentType(s); setShowSuggestions(false); }}
-                        style={{ padding: '8px 16px', cursor: 'pointer', fontSize: 14 }}
-                      >
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              </label>
+            )}
 
-              {userRole === 'patient' && (
-                <div>
-                  <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>
-                    Note to Dentist <span style={{ color: 'var(--color-text-muted, #9ca3af)', fontWeight: 400 }}>(optional)</span>
-                  </label>
-                  <input
-                    className="form-input"
-                    type="text"
-                    value={proposalNote}
-                    onChange={(e) => setProposalNote(e.target.value)}
-                    placeholder="Anything the dentist should know about your request"
-                    maxLength={500}
-                  />
-                </div>
-              )}
+            <label className="pr-field">
+              <span>Private notes (optional)</span>
+              <textarea
+                className="form-input sch-notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </label>
+          </section>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>
-                  Notes <span style={{ color: 'var(--color-text-muted, #9ca3af)', fontWeight: 400 }}>(optional)</span>
-                </label>
-                <textarea
-                  className="form-input"
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Add any private notes…"
-                />
-              </div>
-            </div>
-          </div>
-
-          {submitError && (
-            <div style={{ background: 'var(--color-danger-bg, #fee2e2)', color: 'var(--color-danger, #b91c1c)', padding: '10px 14px', borderRadius: 8, marginBottom: 12, fontSize: 14 }}>
-              {submitError}
-            </div>
-          )}
+          {submitError && <p className="ws-alert" role="alert">{submitError}</p>}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '16px 24px', borderTop: '1px solid var(--color-border, #e5e7eb)' }}>
-          <button className="btn btn--outline" onClick={onClose}>Cancel</button>
+        <footer className="sch__foot">
+          <button className="btn btn--ghost" onClick={onClose}>Cancel</button>
           <button
             className="btn btn--primary"
             disabled={!canSubmit || isSubmitting}
@@ -563,9 +480,9 @@ const AppointmentScheduler = ({
           >
             {isSubmitting
               ? 'Sending…'
-              : userRole === 'patient' ? 'Send Request' : 'Confirm Appointment'}
+              : userRole === 'patient' ? 'Send request' : 'Confirm appointment'}
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   );
