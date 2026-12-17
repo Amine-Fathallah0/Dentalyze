@@ -290,15 +290,6 @@
 
 /* Upload Preview */
 
-.upload-preview {
-    display: flex;
-    gap: var(--space-16);
-    padding: var(--space-16);
-    background: var(--color-bg-1);
-    border-radius: var(--radius-md);
-    align-items: center;
-}
-
 .upload-preview__image {
     width: 80px;
     height: 80px;
@@ -364,30 +355,6 @@
 .result-card--patient,
 .timeline-case-card--patient {
     margin-bottom: var(--space-16);
-}
-
-.upload-feedback {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    padding: var(--space-16);
-    border-radius: var(--radius-md);
-    margin-bottom: var(--space-16);
-}
-
-.upload-feedback--success {
-    background: color-mix(in oklab, var(--color-success) 18%, transparent);
-    color: var(--color-success);
-}
-
-.upload-feedback--error {
-    background: color-mix(in oklab, var(--color-error) 18%, transparent);
-    color: var(--color-error);
-}
-
-.upload-ready-pill {
-    background: color-mix(in oklab, var(--color-success) 18%, transparent);
-    color: var(--color-success);
 }
 
 .timeline-case-icon--patient {

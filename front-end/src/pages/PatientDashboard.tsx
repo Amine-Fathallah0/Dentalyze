@@ -894,156 +894,125 @@ const PatientDashboard = () => {
         const readyJobs = sortedBackendJobs.filter(j => !PENDING_STATUSES.includes(j.status));
         return (
           <>
-            <h2 className="patient-view-title">My Results</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Records</p>
+                <h1 className="ws-title">Your results</h1>
+                <p className="ws-lede">Each scan you send is read by the AI first, then checked by your dentist before it reaches you.</p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--primary" onClick={() => setActiveView('patient-upload')}>
+                  <Icon name="upload" size={16} /> Upload a scan
+                </button>
+              </div>
+            </header>
 
             {pendingJobs.length > 0 && (
-              <div className="results-list" style={{ marginBottom: 'var(--space-16)' }}>
-                {pendingJobs.map((job) => (
-                  <div className="result-card result-card--patient card" key={job.job_id} style={{ opacity: 0.85 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <h3 className="result-title" style={{ margin: '0 0 var(--space-4) 0' }}>Scan #{job.ct_scan_id}</h3>
-                        <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                          Uploaded: {formatDate(job.created_at)}
-                          {job.dentist_name && <> · Dr. {job.dentist_name}</>}
+              <section className="card ws-section" aria-labelledby="res-pending-title">
+                <div className="card-header">
+                  <h2 className="card-title" id="res-pending-title">Being read</h2>
+                </div>
+                <ul className="ws-list">
+                  {pendingJobs.map((job) => (
+                    <li className="ws-row" key={job.job_id}>
+                      <span className="ws-chip ws-chip--cyan" aria-hidden="true"><span className="res-spinner" /></span>
+                      <div className="ws-row__body">
+                        <div className="ws-row__title">Scan #{job.ct_scan_id}</div>
+                        <div className="ws-row__meta">
+                          Sent {formatDate(job.created_at)}{job.dentist_name && <> · Dr. {job.dentist_name}</>}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-10)', color: 'var(--color-primary)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1.2s linear infinite' }}>
-                          <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-                        </svg>
-                        Under AI Analysis
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                      <span className="status-badge status--info">AI reading</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             {readyJobs.length > 0 ? (
-              <div className="results-list">
+              <ul className="res-list">
                 {readyJobs.map((job) => {
                   const statusLabel = getBackendJobStatusLabel(job.status);
                   const statusClass = getBackendJobStatusClass(job.status);
                   const completedDate = job.completed_at;
                   const metaDate = completedDate || job.updated_at || job.created_at;
-                  const metaLabel = completedDate ? 'Completed' : 'Last Updated';
+                  const metaLabel = completedDate ? 'completed' : 'updated';
                   const isReady = job.status === 'dentist_reviewed' || job.status === 'finalized';
+                  const fromDentist = Boolean(job.dentist_notes?.trim());
                   const previewSource = job.dentist_notes?.trim() || job.draft_report?.trim() || '';
                   const preview = previewSource.length > 240 ? previewSource.slice(0, 240) + '…' : previewSource;
                   return (
-                    <div className="result-card result-card--patient card" key={job.job_id}>
-                      <div className="result-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-16)' }}>
-                        <div className="result-info">
-                          <h3 className="result-title" style={{ margin: 0 }}>Scan #{job.ct_scan_id}</h3>
-                          <div className="result-meta" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                            Uploaded: {formatDate(job.created_at)} · {metaLabel}: {metaDate ? formatDate(metaDate) : 'N/A'}
-                          </div>
-                          {job.dentist_name && (
-                            <div className="result-meta" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)', marginTop: 'var(--space-4)' }}>
-                              <Icon name="user" /> Dr. {job.dentist_name}
-                            </div>
-                          )}
+                    <li className={`card res-card${isReady ? ' res-card--ready' : ''}`} key={job.job_id}>
+                      <div className="res-card__head">
+                        <div>
+                          <h2 className="res-card__title">Scan #{job.ct_scan_id}</h2>
+                          <p className="ws-row__meta">
+                            Sent {formatDate(job.created_at)} · {metaLabel} {metaDate ? formatDate(metaDate) : '—'}
+                            {job.dentist_name && <> · Dr. {job.dentist_name}</>}
+                          </p>
                         </div>
                         <span className={`status-badge ${statusClass}`}>{statusLabel}</span>
                       </div>
 
                       {preview ? (
-                        <div className="patient-explanation" style={{
-                          background: 'var(--color-bg-1)',
-                          padding: 'var(--space-16)',
-                          borderRadius: 'var(--radius-md)',
-                          marginBottom: 'var(--space-16)',
-                          borderLeft: '4px solid var(--color-primary)'
-                        }}>
-                          <h4 style={{ margin: '0 0 var(--space-8) 0' }}>
-                            {job.dentist_notes?.trim() ? "Your Dentist's Notes" : 'AI Draft Summary'}
-                          </h4>
-                          <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{preview}</p>
+                        <div className={`res-note${fromDentist ? '' : ' res-note--ai'}`}>
+                          <p className="res-note__label">{fromDentist ? 'From your dentist' : 'AI draft summary'}</p>
+                          <p className="res-note__text">{preview}</p>
                         </div>
                       ) : (
-                        <p style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic', margin: '0 0 var(--space-16) 0' }}>
-                          {isReady ? 'No notes were added.' : 'Your dentist is still reviewing this scan.'}
-                        </p>
+                        <p className="ws-row__meta">{isReady ? 'No notes were added.' : 'Your dentist is still reviewing this scan.'}</p>
                       )}
 
-                      <div className="result-actions" style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                        <button
-                          className="btn btn--primary"
-                          onClick={() => { setSelectedJob(job); setActiveView('patient-case-detail'); }}
-                        >
-                          <Icon name="eye" /> View Full Report
+                      <div className="res-card__actions">
+                        <button className="btn btn--primary btn--sm" onClick={() => { setSelectedJob(job); setActiveView('patient-case-detail'); }}>
+                          <Icon name="eye" size={16} /> Open report
                         </button>
-                        <button className="btn btn--outline" onClick={() => window.print()}>
-                          <Icon name="download" /> Download PDF
+                        <button className="btn btn--ghost btn--sm" onClick={() => window.print()}>
+                          <Icon name="download" size={16} /> Print
                         </button>
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             ) : fallbackResultCards.length > 0 ? (
-              <div className="results-list">
-                {fallbackResultCards.map(({ caseItem, statusLabel, statusClass, metaDate, metaLabel }) => {
-                  return (
-                  <div className="result-card result-card--patient card" key={caseItem.id}>
-                    <div className="result-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-16)' }}>
-                      <div className="result-info">
-                        <h3 className="result-title" style={{ margin: 0 }}>{caseItem.imageType} Analysis</h3>
-                        <div className="result-meta" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                          {metaLabel}: {metaDate ? formatDate(metaDate) : 'N/A'}
-                        </div>
+              <ul className="res-list">
+                {fallbackResultCards.map(({ caseItem, statusLabel, statusClass, metaDate, metaLabel, isReady }) => (
+                  <li className={`card res-card${isReady ? ' res-card--ready' : ''}`} key={caseItem.id}>
+                    <div className="res-card__head">
+                      <div>
+                        <h2 className="res-card__title">{caseItem.imageType} analysis</h2>
+                        <p className="ws-row__meta">{metaLabel}: {metaDate ? formatDate(metaDate) : '—'}</p>
                       </div>
                       <span className={`status-badge ${statusClass}`}>{statusLabel}</span>
                     </div>
-
-                    <div className="result-summary" style={{ display: 'flex', gap: 'var(--space-24)', marginBottom: 'var(--space-16)' }}>
-                      <div className="summary-stat" style={{ textAlign: 'center' }}>
-                        <span className="summary-number" style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 'var(--font-weight-bold)', color: 'var(--color-primary)' }}>
-                          {caseItem.finalFindings.length}
-                        </span>
-                        <span className="summary-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>Findings</span>
-                      </div>
-                      <div className="summary-stat" style={{ textAlign: 'center' }}>
-                        <span className="summary-number" style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 'var(--font-weight-bold)', color: '#EF4444' }}>
-                          {caseItem.finalFindings.filter(f => f.urgency === 'high').length}
-                        </span>
-                        <span className="summary-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>High Priority</span>
-                      </div>
+                    <div className="res-card__figures">
+                      <span><strong>{caseItem.finalFindings.length}</strong> findings</span>
+                      <span className="res-card__urgent"><strong>{caseItem.finalFindings.filter(f => f.urgency === 'high').length}</strong> high priority</span>
                     </div>
-
                     {caseItem.patientExplanation && (
-                      <div className="patient-explanation" style={{
-                        background: 'var(--color-bg-1)',
-                        padding: 'var(--space-16)',
-                        borderRadius: 'var(--radius-md)',
-                        marginBottom: 'var(--space-16)',
-                        borderLeft: '4px solid var(--color-primary)'
-                      }}>
-                        <h4 style={{ margin: '0 0 var(--space-8) 0' }}>Your Dentist's Summary</h4>
-                        <p style={{ margin: 0 }}>{caseItem.patientExplanation}</p>
+                      <div className="res-note">
+                        <p className="res-note__label">From your dentist</p>
+                        <p className="res-note__text">{caseItem.patientExplanation}</p>
                       </div>
                     )}
-
-                    <div className="result-actions" style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                      <button className="btn btn--primary" onClick={() => void handleViewFullReport(caseItem)}>
-                        <Icon name="eye" /> View Full Report
+                    <div className="res-card__actions">
+                      <button className="btn btn--primary btn--sm" onClick={() => void handleViewFullReport(caseItem)}>
+                        <Icon name="eye" size={16} /> Open report
                       </button>
-                      <button className="btn btn--outline" onClick={() => window.print()}>
-                        <Icon name="download" /> Download PDF
+                      <button className="btn btn--ghost btn--sm" onClick={() => window.print()}>
+                        <Icon name="download" size={16} /> Print
                       </button>
                     </div>
-                  </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="card">
-                <div className="empty-state" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-                  <Icon name="file-text" />
-                  <h3>No Results Yet</h3>
-                  <p>When your dentist completes their analysis and sends results, they will appear here.</p>
-                </div>
+                  </li>
+                ))}
+              </ul>
+            ) : pendingJobs.length === 0 && (
+              <div className="card ws-empty">
+                <span className="ws-empty__mark"><Icon name="file-text" /></span>
+                <p className="ws-empty__title">No results yet</p>
+                <p className="ws-empty__copy">Once your dentist has checked a scan, the result appears here.</p>
+                <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-upload')}>Upload a scan</button>
               </div>
             )}
           </>
@@ -1051,282 +1020,93 @@ const PatientDashboard = () => {
       }
 
       // ============== PATIENT UPLOAD (Panoramic Only) ==============
-      case 'patient-upload':
+      case 'patient-upload': {
+        const busy = uploadStatus === 'uploading' || uploadStatus === 'processing';
         return (
           <>
-            <h2 className="patient-view-title">Upload Dental Images</h2>
-            
-            <div className="alert info" style={{ 
-              display: 'flex', 
-              alignItems: 'flex-start', 
-              gap: 'var(--space-12)', 
-              padding: 'var(--space-16)', 
-              background: 'var(--color-bg-1)', 
-              borderRadius: 'var(--radius-md)',
-              marginBottom: 'var(--space-24)',
-              borderLeft: '4px solid var(--color-primary)'
-            }}>
-              <Icon name="info" />
-              <div>
-                <strong>Accepted Image Type:</strong> Panoramic X-ray (OPG) only<br />
-                <span style={{ color: 'var(--color-text-secondary)' }}>This provides the best AI analysis results. Formats: JPG, PNG, DICOM. Max: 10MB.</span>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">AI analysis</p>
+                <h1 className="ws-title">Upload a scan</h1>
+                <p className="ws-lede">Send a panoramic X-ray (OPG). The AI reads it in a few minutes and your dentist checks it before you see the result.</p>
               </div>
-            </div>
+            </header>
 
-            <div className="card">
-              <div className="card-header">
-                <h3 className="card-title">Upload Panoramic X-Ray (OPG)</h3>
-              </div>
-              
-              <div className="image-type-info" style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 'var(--space-12)', 
-                padding: 'var(--space-16)', 
-                background: 'var(--color-bg-1)', 
-                borderRadius: 'var(--radius-md)',
-                marginBottom: 'var(--space-16)'
-              }}>
-                <div style={{ 
-                  width: '48px', 
-                  height: '48px', 
-                  background: 'var(--color-primary)', 
-                  borderRadius: 'var(--radius-md)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white'
-                }}>
-                  <Icon name="tooth" />
-                </div>
-                <div>
-                  <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>Panoramic X-Ray (OPG)</div>
-                  <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                    Full mouth view • Best for comprehensive AI analysis
-                  </div>
-                </div>
-              </div>
-              
-              {/* Hidden file input */}
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleInputChange}
-                accept="image/jpeg,image/png,image/jpg,.dcm"
-                style={{ display: 'none' }}
-              />
+            <div className="ws-split">
+              <section className="card upload-panel" aria-label="Upload a panoramic X-ray">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleInputChange}
+                  accept="image/jpeg,image/png,image/jpg,.dcm"
+                  hidden
+                />
 
-              {/* Upload Status Messages */}
-              {uploadStatus === 'complete' && (
-                <div className="upload-feedback upload-feedback--success">
-                  <Icon name="check-circle" />
-                  <div>
-                    <strong>Upload Complete!</strong> Your image has been analyzed. Redirecting to results...
-                  </div>
-                </div>
-              )}
+                {uploadStatus === 'complete' && (
+                  <p className="ws-alert ws-alert--ok" role="status">Uploaded. Taking you to your results…</p>
+                )}
+                {uploadStatus === 'error' && (
+                  <p className="ws-alert" role="alert">The upload failed. {uploadError || 'Please try again.'}</p>
+                )}
 
-              {uploadStatus === 'error' && (
-                <div className="upload-feedback upload-feedback--error">
-                  <Icon name="alert-triangle" />
-                  <div>
-                    <strong>Upload Failed.</strong> {uploadError || 'Please try again.'}
+                {!uploadedFile ? (
+                  <div
+                    className={`upload-dropzone${isDragging ? ' is-dragging' : ''}`}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    <span className="ws-empty__mark"><Icon name="upload" /></span>
+                    <p className="ws-empty__title">{isDragging ? 'Drop it here' : 'Drop your panoramic X-ray here'}</p>
+                    <p className="ws-empty__copy">JPG, PNG or DICOM, up to 10 MB</p>
+                    <button className="btn btn--outline btn--sm" onClick={() => fileInputRef.current?.click()}>Choose a file</button>
                   </div>
-                </div>
-              )}
-
-              {/* Upload Area or Preview */}
-              {!uploadedFile ? (
-                <div 
-                  className={`upload-area ${isDragging ? 'dragging' : ''}`}
-                  style={{
-                    border: `2px dashed ${isDragging ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 'var(--space-48)',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    background: isDragging ? 'rgba(59, 130, 246, 0.05)' : 'transparent'
-                  }}
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                >
-                  <div className="upload-icon" style={{ marginBottom: 'var(--space-16)', color: isDragging ? 'var(--color-primary)' : 'inherit' }}>
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                      <polyline points="17 8 12 3 7 8"/>
-                      <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                  </div>
-                  <div className="upload-text" style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                    {isDragging ? 'Drop your file here' : 'Drag and drop your Panoramic X-ray here'}
-                  </div>
-                  <div className="upload-hint" style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-16)' }}>
-                    or click to browse files
-                  </div>
-                  <button className="btn btn--outline" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-                    Browse Files
-                  </button>
-                </div>
-              ) : (
-                <div className="upload-preview" style={{ marginBottom: 'var(--space-16)' }}>
-                  {/* Preview Card */}
-                  <div style={{
-                    display: 'flex',
-                    gap: 'var(--space-20)',
-                    padding: 'var(--space-16)',
-                    background: 'var(--color-bg-1)',
-                    borderRadius: 'var(--radius-lg)',
-                    marginBottom: 'var(--space-16)'
-                  }}>
-                    {/* Image Preview */}
-                    <div style={{
-                      width: '200px',
-                      height: '150px',
-                      borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
-                      background: '#000',
-                      flexShrink: 0
-                    }}>
-                      {uploadPreview && (
-                        <img 
-                          src={uploadPreview} 
-                          alt="Preview" 
-                          style={{ 
-                            width: '100%', 
-                            height: '100%', 
-                            objectFit: 'contain' 
-                          }} 
-                        />
-                      )}
-                    </div>
-                    
-                    {/* File Details */}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)' }}>
-                        {uploadedFile.name}
+                ) : (
+                  <>
+                    <div className="upload-file">
+                      <div className="upload-file__thumb">
+                        {uploadPreview && <img src={uploadPreview} alt="The chosen X-ray" />}
                       </div>
-                      <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-12)' }}>
-                        Size: {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB • Type: {uploadedFile.type || 'DICOM'}
-                      </div>
-                      
-                      {/* Progress Bar */}
-                      {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
-                        <div style={{ marginBottom: 'var(--space-12)' }}>
-                          <div style={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
-                            marginBottom: 'var(--space-4)',
-                            fontSize: 'var(--font-size-sm)'
-                          }}>
-                            <span>{uploadStatus === 'uploading' ? 'Uploading...' : 'AI Analysis in progress...'}</span>
-                            <span>{uploadStatus === 'uploading' ? `${uploadProgress}%` : ''}</span>
-                          </div>
-                          <div style={{
-                            height: '8px',
-                            background: 'var(--color-border)',
-                            borderRadius: '4px',
-                            overflow: 'hidden'
-                          }}>
-                            <div style={{
-                              height: '100%',
-                              width: uploadStatus === 'processing' ? '100%' : `${uploadProgress}%`,
-                              background: uploadStatus === 'processing' 
-                                ? 'linear-gradient(90deg, var(--color-primary) 0%, transparent 50%, var(--color-primary) 100%)' 
-                                : 'var(--color-primary)',
-                              borderRadius: '4px',
-                              transition: 'width 0.3s ease',
-                              animation: uploadStatus === 'processing' ? 'shimmer 1.5s infinite' : 'none'
-                            }}></div>
-                          </div>
-                          {uploadStatus === 'processing' && (
-                            <div style={{ 
-                              fontSize: 'var(--font-size-xs)', 
-                              color: 'var(--color-text-secondary)', 
-                              marginTop: 'var(--space-4)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 'var(--space-8)'
-                            }}>
-                              <span className="spinner" style={{
-                                width: '12px',
-                                height: '12px',
-                                border: '2px solid var(--color-border)',
-                                borderTopColor: 'var(--color-primary)',
-                                borderRadius: '50%',
-                                animation: 'spin 1s linear infinite'
-                              }}></span>
-                              Detecting dental conditions using AI...
+                      <div className="ws-row__body">
+                        <div className="ws-row__title">{uploadedFile.name}</div>
+                        <div className="ws-row__meta">{(uploadedFile.size / 1024 / 1024).toFixed(2)} MB · {uploadedFile.type || 'DICOM'}</div>
+                        {uploadStatus === 'idle' && <span className="status-badge status--success">Ready to send</span>}
+                        {busy && (
+                          <div className="upload-file__progress">
+                            <div className="upload-progress" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadStatus === 'processing' ? 100 : uploadProgress}>
+                              <div className={`upload-progress__bar${uploadStatus === 'processing' ? ' is-working' : ''}`} style={{ width: `${uploadStatus === 'processing' ? 100 : uploadProgress}%` }} />
                             </div>
-                          )}
-                        </div>
-                      )}
-                      
-                      {uploadStatus === 'idle' && (
-                        <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                          <span className="upload-ready-pill" style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 12px',
-                            borderRadius: 'var(--radius-md)',
-                            fontSize: 'var(--font-size-sm)'
-                          }}>
-                            <Icon name="check-circle" /> Ready to upload
-                          </span>
-                        </div>
-                      )}
+                            <span className="ws-row__meta" role="status">
+                              {uploadStatus === 'uploading' ? `Uploading… ${uploadProgress}%` : 'The AI is reading your scan…'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                    {uploadStatus === 'idle' && (
-                      <>
-                        <button 
-                          className="btn btn--primary" 
-                          onClick={handleUpload}
-                          style={{ flex: 1 }}
-                        >
-                          <Icon name="upload" /> Upload & Analyze
-                        </button>
-                        <button 
-                          className="btn btn--outline" 
-                          onClick={clearUpload}
-                        >
-                          <Icon name="x" /> Cancel
-                        </button>
-                      </>
-                    )}
-                    {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
-                      <button className="btn btn--outline" disabled style={{ opacity: 0.5, cursor: 'not-allowed' }}>
-                        Processing...
+                    <div className="upload-panel__actions">
+                      <button className="btn btn--ghost" onClick={clearUpload} disabled={busy}>Remove</button>
+                      <button className="btn btn--primary" onClick={handleUpload} disabled={busy || uploadStatus === 'complete'}>
+                        <Icon name="upload" size={16} /> {busy ? 'Sending…' : 'Upload and analyze'}
                       </button>
-                    )}
-                  </div>
-                </div>
-              )}
-              
-              {/* Upload Tips */}
-              <div style={{ 
-                marginTop: 'var(--space-24)', 
-                padding: 'var(--space-16)', 
-                background: 'var(--color-bg-1)', 
-                borderRadius: 'var(--radius-md)' 
-              }}>
-                <h4 style={{ margin: '0 0 var(--space-12) 0' }}>Tips for Best Results</h4>
-                <ul style={{ margin: 0, paddingLeft: 'var(--space-20)', color: 'var(--color-text-secondary)' }}>
-                  <li>Use high-quality panoramic X-ray images</li>
-                  <li>Ensure the image is properly oriented (not rotated)</li>
-                  <li>Avoid blurry or low-contrast images</li>
-                  <li>DICOM format provides the best diagnostic quality</li>
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <aside className="card upload-tips" aria-labelledby="upload-tips-title">
+                <span className="ws-chip ws-chip--cyan" aria-hidden="true"><Icon name="tooth" /></span>
+                <h2 className="card-title" id="upload-tips-title">For the clearest reading</h2>
+                <ul>
+                  <li>Send a panoramic X-ray (OPG) showing the whole mouth.</li>
+                  <li>Keep it upright, not rotated or mirrored.</li>
+                  <li>Avoid blurry or low-contrast photos of a screen.</li>
+                  <li>DICOM files keep the most detail.</li>
                 </ul>
-              </div>
+              </aside>
             </div>
           </>
         );
+      }
 
       // ============== PATIENT HISTORY (Case Timeline) ==============
       case 'patient-history':

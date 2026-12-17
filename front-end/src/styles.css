@@ -1764,45 +1764,6 @@ button,
 
 /* Upload Area */
 
-.upload-area {
-    border: 2px dashed var(--color-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-32);
-    text-align: center;
-    background: var(--color-bg-1);
-    cursor: pointer;
-    transition: all var(--duration-normal) var(--ease-standard);
-}
-
-.upload-area:hover {
-    border-color: var(--color-medical-blue);
-    background: rgba(37, 99, 235, 0.05);
-}
-
-.upload-area.dragging {
-    border-color: var(--color-medical-blue);
-    background: rgba(37, 99, 235, 0.1);
-}
-
-.upload-icon {
-    width: 64px;
-    height: 64px;
-    margin: 0 auto var(--space-16);
-    color: var(--color-medical-blue);
-}
-
-.upload-text {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text);
-    margin-bottom: var(--space-8);
-}
-
-.upload-hint {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
 /* Analysis Results */
 
 .analysis-container {
@@ -3554,78 +3515,8 @@ button,
    PATIENT RESULTS STYLES
    ============================================ */
 
-.results-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-24);
-}
-
-.result-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-card-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-24);
-}
-
-.result-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: var(--space-16);
-}
-
-.result-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
-    margin: 0 0 var(--space-4) 0;
-}
-
-.result-meta {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.result-summary {
-    display: flex;
-    gap: var(--space-32);
-    padding: var(--space-16);
-    background: var(--color-background);
-    border-radius: var(--radius-base);
-    margin-bottom: var(--space-16);
-}
-
 .summary-stat {
     text-align: center;
-}
-
-.summary-number {
-    display: block;
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-primary);
-}
-
-.summary-label {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.patient-explanation {
-    background: linear-gradient(135deg, var(--color-bg-3), var(--color-bg-8));
-    border-radius: var(--radius-base);
-    padding: var(--space-16);
-    margin-bottom: var(--space-16);
-}
-
-.patient-explanation h4 {
-    margin: 0 0 var(--space-8) 0;
-    font-size: var(--font-size-base);
-    color: var(--color-text);
-}
-
-.patient-explanation p {
-    margin: 0;
-    line-height: 1.6;
 }
 
 .findings-summary {
@@ -3670,13 +3561,6 @@ button,
 
 .recommendations-section li {
     margin-bottom: var(--space-4);
-}
-
-.result-actions {
-    display: flex;
-    gap: var(--space-12);
-    padding-top: var(--space-16);
-    border-top: 1px solid var(--color-border);
 }
 
 /* ============================================
@@ -6234,21 +6118,6 @@ html.theme-transitioning *::after {
     100% {
         background-position: 200% 0;
     }
-}
-
-.upload-area {
-    transition: all 0.2s ease;
-}
-
-.upload-area:hover {
-    border-color: var(--color-primary);
-    background: rgba(59, 130, 246, 0.02);
-}
-
-.upload-area.dragging {
-    border-color: var(--color-primary);
-    background: rgba(59, 130, 246, 0.05);
-    transform: scale(1.01);
 }
 
 .spinner {
