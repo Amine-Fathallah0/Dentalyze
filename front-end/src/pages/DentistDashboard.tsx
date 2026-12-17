@@ -1,6 +1,7 @@
-﻿import { useState, useRef, useCallback, useEffect, useMemo, type JSX } from 'react';
+﻿import { cloneElement, useState, useRef, useCallback, useEffect, useMemo, type JSX } from 'react';
 import { useAuth } from '../context/useAuth';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import UiIcon from '../components/ui/Icon';
 import AppointmentList from '../components/appointments/AppointmentList';
 import AppointmentScheduler from '../components/appointments/AppointmentScheduler';
 import PendingRequestsWidget from '../components/appointments/PendingRequestsWidget';
@@ -58,7 +59,12 @@ const icons: Record<string, JSX.Element> = {
   shield: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
 };
 
-const Icon = ({ name }: { name: string }) => icons[name] || <span>{name}</span>;
+// The page's own drawings first; any other name comes from the shared set.
+const Icon = ({ name, size }: { name: string; size?: number }) => {
+  const icon = icons[name];
+  if (!icon) return <UiIcon name={name} size={size ?? 20} />;
+  return size ? cloneElement(icon, { width: size, height: size }) : icon;
+};
 
 type InboxTab = 'new-uploads' | 'needs-review' | 'finalized';
 
@@ -718,120 +724,102 @@ const DentistDashboard = () => {
     }
   };
 
+  const openCase = (job: AIJobDto) => {
+    setReviewingJob(job);
+    setReviewNotes(job.dentist_notes || '');
+    setActiveView('case-detail');
+  };
+
   const renderInboxJobs = ({ showRefresh = false, compact = false }: { showRefresh?: boolean; compact?: boolean } = {}) => {
     const jobs = getCurrentTabJobs();
-    const minCardWidth = compact ? 300 : 360;
-    const gridGap = compact ? 'var(--space-12)' : 'var(--space-16)';
 
     return (
       <>
         {showRefresh && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-16)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-md)' }}>
             <button className="btn btn--outline btn--sm" onClick={() => setRefreshKey(prev => prev + 1)}>
-              <Icon name="activity" /> Refresh
+              <Icon name="refresh" size={16} /> Refresh
             </button>
           </div>
         )}
 
         {backendJobsLoading ? (
-          <div className="empty-state card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-            <h3>Loading cases...</h3>
+          <div className="ws-empty" role="status">
+            <span className="ws-empty__mark"><Icon name="loader" /></span>
+            <p className="ws-empty__title">Loading cases</p>
           </div>
         ) : backendJobsError ? (
-          <div className="empty-state card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-            <h3 style={{ color: '#B91C1C' }}>Unable to load cases</h3>
-            <p>{backendJobsError}</p>
+          <div className="ws-empty ws-empty--error" role="alert">
+            <span className="ws-empty__mark"><Icon name="alert-triangle" /></span>
+            <p className="ws-empty__title">Cases could not be loaded</p>
+            <p className="ws-empty__copy">{backendJobsError}</p>
+            <button className="btn btn--outline btn--sm" onClick={() => setRefreshKey(prev => prev + 1)}>Try again</button>
           </div>
         ) : jobs.length > 0 ? (
-          <div className="case-cards-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${minCardWidth}px, 1fr))`, gap: gridGap }}>
+          <div className={`ws-cases${compact ? ' ws-cases--compact' : ''}`}>
             {jobs.map(job => (
-              <div className="case-card card" key={job.job_id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
-                {/* Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--color-primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'var(--font-weight-bold)', fontSize: 'var(--font-size-lg)' }}>
-                      {job.patient_name ? job.patient_name.split(' ').map((n: string) => n[0]).join('') : '?'}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{job.patient_name || 'Unknown Patient'}</div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>Scan #{job.ct_scan_id} · {formatDate(job.created_at)}</div>
+              <article className="ws-case card" key={job.job_id}>
+                <div className="ws-case__head">
+                  <div className="ws-case__who">
+                    <span className={`ws-avatar${compact ? '' : ' ws-avatar--lg'}`} aria-hidden="true">
+                      {job.patient_name ? job.patient_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2) : '?'}
+                    </span>
+                    <div className="ws-row__body">
+                      <div className="ws-row__title">{job.patient_name || 'Unknown patient'}</div>
+                      <div className="ws-row__meta">Scan #{job.ct_scan_id} · {formatDate(job.created_at)}</div>
                     </div>
                   </div>
-                  <span className={`status-badge ${getBackendJobStatusClass(job.status)}`} style={{ fontSize: 'var(--font-size-xs)', padding: '4px 10px', borderRadius: '12px', whiteSpace: 'nowrap' }}>
+                  <span className={`status-badge ${getBackendJobStatusClass(job.status)}`}>
                     {getBackendJobStatusLabel(job.status)}
                   </span>
                 </div>
 
-                {/* Draft report preview */}
-                {job.draft_report && (
-                  <div style={{ fontSize: 'var(--font-size-sm)', padding: 'var(--space-10)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
+                {job.draft_report && !compact && (
+                  <p className="ws-case__excerpt">
                     {job.draft_report.slice(0, 180)}{job.draft_report.length > 180 ? '…' : ''}
-                  </div>
+                  </p>
                 )}
 
-                {/* Actions */}
-                <div style={{ display: 'flex', gap: 'var(--space-8)', marginTop: 'auto' }}>
+                <div className="ws-case__actions">
                   {(job.status === 'segmentation_pending' || job.status === 'queued' || job.status === 'report_requested') && (
-                    <button
-                      className="btn btn--primary btn--sm btn--full"
-                      onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                      disabled={jobActionLoading}
-                    >
-                      <Icon name="file-text" /> Open Case
+                    <button className="btn btn--primary btn--sm" onClick={() => openCase(job)} disabled={jobActionLoading}>
+                      <Icon name="file-text" size={16} /> Open case
                     </button>
                   )}
                   {job.status === 'draft_ready' && (
-                    <button
-                      className="btn btn--primary btn--sm btn--full"
-                      onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                    >
-                      <Icon name="eye" /> Review Report
+                    <button className="btn btn--primary btn--sm" onClick={() => openCase(job)}>
+                      <Icon name="eye" size={16} /> Review report
                     </button>
                   )}
                   {job.status === 'dentist_reviewed' && (
                     <>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        style={{ flex: 1 }}
-                        onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                      >
-                        <Icon name="eye" /> View
+                      <button className="btn btn--outline btn--sm" onClick={() => openCase(job)}>
+                        <Icon name="eye" size={16} /> View
                       </button>
-                      <button
-                        className="btn btn--primary btn--sm"
-                        style={{ flex: 1 }}
-                        onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                      >
-                        <Icon name="check-circle" /> Finalize
+                      <button className="btn btn--primary btn--sm" onClick={() => openCase(job)}>
+                        <Icon name="check-circle" size={16} /> Finalize
                       </button>
                     </>
                   )}
                   {job.status === 'finalized' && (
-                    <button
-                      className="btn btn--outline btn--sm btn--full"
-                      onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                    >
-                      <Icon name="file-text" /> View Report
+                    <button className="btn btn--outline btn--sm" onClick={() => openCase(job)}>
+                      <Icon name="file-text" size={16} /> View report
                     </button>
                   )}
                   {job.status === 'failed' && (
-                    <button
-                      className="btn btn--outline btn--sm btn--full"
-                      onClick={() => void handleGenerateDraftForJob(job)}
-                      disabled={jobActionLoading}
-                    >
-                      <Icon name="activity" /> Retry
+                    <button className="btn btn--outline btn--sm" onClick={() => void handleGenerateDraftForJob(job)} disabled={jobActionLoading}>
+                      <Icon name="refresh" size={16} /> Retry
                     </button>
                   )}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         ) : (
-          <div className="empty-state card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-            <Icon name="check-circle" />
-            <h3>All Caught Up!</h3>
-            <p>No cases in this category.</p>
+          <div className="ws-empty">
+            <span className="ws-empty__mark"><Icon name="check-circle" /></span>
+            <p className="ws-empty__title">All caught up</p>
+            <p className="ws-empty__copy">No cases are waiting here. New uploads appear as soon as they arrive.</p>
           </div>
         )}
       </>
@@ -1183,94 +1171,113 @@ const DentistDashboard = () => {
   const renderContent = () => {
     switch (activeView) {
       // ============== DENTIST DASHBOARD ==============
-      case 'dentist-dashboard':
+      case 'dentist-dashboard': {
+        const hour = new Date().getHours();
+        const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+        const firstName = currentDentistName.split(' ')[0];
+        const nextAppointment = todaysAppointments[0];
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Clinic Dashboard</h2>
-            <div className="dentist-home-top-row">
-              <article className="card dentist-main-card">
-                <div className="card-header">
-                  <h3 className="card-title">Quick actions</h3>
-                </div>
-                <div className="dentist-actions-grid">
-                  <button className="btn btn--primary btn--full" onClick={() => setActiveView('dentist-upload')}>
-                    <Icon name="upload" /> New Analysis
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('dentist-patients')}>
-                    <Icon name="inbox" /> Open Patients Hub
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('dentist-appointments')}>
-                    <Icon name="calendar" /> Appointments
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('dentist-patients')}>
-                    <Icon name="users" /> Patients
-                  </button>
-                </div>
-              </article>
-
-              <article className="card dentist-summary-card">
-                <div className="card-header">
-                  <h3 className="card-title">Practice snapshot</h3>
-                </div>
-                <ul className="dentist-summary-list">
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Active Patients</span>
-                    <span className="dentist-summary-item__value">{activePatients.length}</span>
-                  </li>
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Pending Requests</span>
-                    <span className="dentist-summary-item__value">{pendingRequestsState.length}</span>
-                  </li>
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Needs Review</span>
-                    <span className="dentist-summary-item__value">{backendNeedsReview.length}</span>
-                  </li>
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Cases This Month</span>
-                    <span className="dentist-summary-item__value">{casesThisMonth}</span>
-                  </li>
-                </ul>
-              </article>
-            </div>
-
-            <div className="dentist-dashboard-lower-row">
-              <div className="card dentist-today-card">
-                <div className="card-header">
-                  <h3 className="card-title">Today</h3>
-                  <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-appointments')}>
-                    View Schedule
-                  </button>
-                </div>
-                {todaysAppointments.length > 0 ? (
-                  <div className="dashboard-patients-list">
-                    {todaysAppointments.slice(0, 4).map(appointment => (
-                      <div className="dashboard-patient-row" key={appointment.id}>
-                        <div className="dashboard-patient-avatar">{appointment.patientName.split(' ').map(n => n[0]).join('')}</div>
-                        <div className="dashboard-patient-info">
-                          <div className="dashboard-patient-name">{appointment.patientName}</div>
-                          <div className="dashboard-patient-meta">{getAppointmentTypeLabel(appointment.type)}</div>
-                        </div>
-                        <div className="dashboard-patient-date">{formatTime(appointment.time)}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="dashboard-muted">No appointments scheduled for today.</p>
-                )}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <h1 className="ws-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
+                <p className="ws-lede">
+                  <strong>{backendNeedsReview.length}</strong> {backendNeedsReview.length === 1 ? 'case needs' : 'cases need'} your review
+                  {' · '}
+                  <strong>{todaysAppointments.length}</strong> {todaysAppointments.length === 1 ? 'appointment' : 'appointments'} today
+                </p>
               </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => setActiveView('dentist-appointments')}>
+                  <Icon name="calendar" size={16} /> Schedule
+                </button>
+                <button className="btn btn--primary" onClick={() => setActiveView('dentist-upload')}>
+                  <Icon name="upload" size={16} /> New analysis
+                </button>
+              </div>
+            </header>
 
-              <div className="card dentist-recent-card">
+            <ul className="ws-stats" aria-label="Practice snapshot">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Active patients</span>
+                <span className="ws-stat__value">{activePatients.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--coral">
+                <span className="ws-stat__label">Needs review</span>
+                <span className="ws-stat__value">{backendNeedsReview.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Pending requests</span>
+                <span className="ws-stat__value">{pendingRequestsState.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Cases this month</span>
+                <span className="ws-stat__value">{casesThisMonth}</span>
+              </li>
+            </ul>
+
+            <div className="ws-split">
+              <section className="card" aria-labelledby="dentist-recent-title">
                 <div className="card-header">
-                  <h3 className="card-title">Recent Cases</h3>
+                  <h2 className="card-title" id="dentist-recent-title">Recent cases</h2>
                   <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-patients')}>
-                    View All
+                    View all
                   </button>
                 </div>
                 {renderInboxJobs({ compact: true })}
+              </section>
+
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="dentist-today-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="dentist-today-title">Today</h2>
+                    {nextAppointment && <span className="ws-row__meta">Next at {formatTime(nextAppointment.time)}</span>}
+                  </div>
+                  {todaysAppointments.length > 0 ? (
+                    <ul className="ws-list">
+                      {todaysAppointments.slice(0, 4).map(appointment => (
+                        <li className="ws-row" key={appointment.id}>
+                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{appointment.patientName}</div>
+                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)}</div>
+                          </div>
+                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="ws-empty ws-empty--inline">
+                      <p className="ws-empty__copy">Nothing booked for today.</p>
+                    </div>
+                  )}
+                </section>
+
+                <section className="card" aria-labelledby="dentist-actions-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="dentist-actions-title">Quick actions</h2>
+                  </div>
+                  <div className="ws-actions">
+                    <button className="ws-action" onClick={() => setActiveView('dentist-upload')}>
+                      <span className="ws-chip"><Icon name="upload" /></span> New analysis
+                    </button>
+                    <button className="ws-action ws-action--cyan" onClick={() => setActiveView('dentist-patients')}>
+                      <span className="ws-chip"><Icon name="inbox" /></span> Patients hub
+                    </button>
+                    <button className="ws-action ws-action--amber" onClick={() => setActiveView('dentist-appointments')}>
+                      <span className="ws-chip"><Icon name="calendar" /></span> Appointments
+                    </button>
+                    <button className="ws-action ws-action--coral" onClick={() => setActiveView('dentist-messages')}>
+                      <span className="ws-chip"><Icon name="message-circle" /></span> Messages
+                    </button>
+                  </div>
+                </section>
               </div>
             </div>
           </>
         );
+      }
 
       // ============== DENTIST PATIENTS HUB ==============
       case 'dentist-patients':

@@ -150,7 +150,6 @@
     --container-xl: 1280px;
 }
 
-
 /* Dark mode colors */
 
 @media (prefers-color-scheme: dark) {
@@ -215,7 +214,6 @@
         --color-info-rgb: var(--color-gray-300-rgb);
     }
 }
-
 
 /* Data attribute for manual theme switching */
 
@@ -311,7 +309,6 @@
     --color-info-rgb: var(--color-slate-500-rgb);
 }
 
-
 /* Base styles */
 
 html {
@@ -334,7 +331,6 @@ body {
 *::after {
     box-sizing: inherit;
 }
-
 
 /* Typography */
 
@@ -413,24 +409,17 @@ pre code {
     padding: 0;
 }
 
-
 /* Buttons */
-
 
 /* Form elements */
 
-
 /* Add a dark mode specific caret */
-
 
 /* Also handle data-color-scheme */
 
-
 /* Card component — frosted glass */
 
-
 /* Status indicators - simplified with CSS variables */
-
 
 /* Container layout */
 
@@ -465,7 +454,6 @@ pre code {
         max-width: var(--container-xl);
     }
 }
-
 
 /* Utility classes */
 
@@ -555,7 +543,6 @@ pre code {
     display: none;
 }
 
-
 /* Accessibility */
 
 .sr-only {
@@ -574,7 +561,6 @@ pre code {
     outline: var(--focus-outline);
     outline-offset: 2px;
 }
-
 
 /* Dark mode specifics */
 
@@ -714,7 +700,6 @@ body {
     background-color: var(--color-background);
     -webkit-font-smoothing: antialiased;
 }
-
 
 /* Landing Page */
 
@@ -1555,7 +1540,6 @@ button,
     }
 }
 
-
 /* Main Application Layout */
 
 /* Sidebar */
@@ -1574,12 +1558,9 @@ button,
 
 /* Dashboard Body (scroll container) */
 
-
 /* Buttons */
 
-
 /* Cards */
-
 
 /* Stats Grid */
 
@@ -1641,13 +1622,6 @@ button,
 }
 
 /* Dentist dashboard overview */
-.dashboard-overview-row {
-    display: grid;
-    grid-template-columns: minmax(220px, 0.8fr) minmax(320px, 1.7fr) minmax(320px, 1.6fr);
-    gap: var(--space-20);
-    margin-bottom: var(--space-24);
-    align-items: start;
-}
 
 .dashboard-overview-card {
     display: flex;
@@ -1679,72 +1653,9 @@ button,
     color: var(--color-text);
 }
 
-.dashboard-muted {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-}
-
-.dashboard-patients-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-12);
-}
-
-.dashboard-patient-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    padding: var(--space-8) 0;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.dashboard-patient-row:last-child {
-    border-bottom: none;
-}
-
-.dashboard-patient-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--color-primary);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-sm);
-}
-
-.dashboard-patient-info {
-    flex: 1;
-    min-width: 0;
-}
-
-.dashboard-patient-name {
-    font-weight: var(--font-weight-semibold);
-}
-
-.dashboard-patient-meta {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-}
-
-.dashboard-patient-date {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-    white-space: nowrap;
-}
-
 .dashboard-empty {
     display: flex;
     flex-direction: column;
-    gap: var(--space-12);
-}
-
-.dashboard-inbox-indicators {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: var(--space-12);
 }
 
@@ -1851,109 +1762,6 @@ button,
     margin-top: 4px;
 }
 
-.dentist-home-top-row {
-    display: grid;
-    grid-template-columns: minmax(0, 480px) minmax(0, 420px);
-    gap: var(--space-20);
-    margin-bottom: var(--space-24);
-    align-items: start;
-}
-
-.dentist-main-card,
-.dentist-summary-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-10);
-    align-self: start;
-    height: auto;
-}
-
-.dentist-main-card {
-    width: 100%;
-    padding: var(--space-20);
-    padding-top: var(--space-24);
-}
-
-.dentist-main-card .card-header {
-    margin-bottom: var(--space-12);
-}
-
-.dentist-actions-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-10);
-}
-
-.dentist-actions-grid .btn {
-    padding: var(--space-10) var(--space-12);
-}
-
-.dentist-summary-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-}
-
-.dentist-summary-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-8) var(--space-10);
-    border-radius: var(--radius-md);
-    background: var(--color-bg-1);
-}
-
-.dentist-summary-item:nth-child(1) {
-    background: linear-gradient(270deg, rgba(8, 126, 139, 0.28) 0%, rgba(8, 126, 139, 0.0) 70%), var(--color-bg-1);
-}
-
-.dentist-summary-item:nth-child(2) {
-    background: linear-gradient(270deg, rgba(255, 90, 95, 0.25) 0%, rgba(255, 90, 95, 0.0) 70%), var(--color-bg-1);
-}
-
-.dentist-summary-item:nth-child(3) {
-    background: linear-gradient(270deg, rgba(60, 60, 60, 0.28) 0%, rgba(60, 60, 60, 0.0) 70%), var(--color-bg-1);
-}
-
-.dentist-summary-item:nth-child(4) {
-    background: linear-gradient(270deg, rgba(245, 245, 245, 0.28) 0%, rgba(245, 245, 245, 0.0) 70%), var(--color-bg-1);
-}
-
-.dentist-summary-item__label {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.dentist-summary-item__value {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
-}
-
-.dentist-dashboard-lower-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-20);
-    margin-bottom: var(--space-24);
-}
-
-@media (max-width: 1200px) {
-    .dentist-home-top-row,
-    .dashboard-overview-row,
-    .dentist-dashboard-lower-row {
-        grid-template-columns: 1fr;
-    }
-
-    .dentist-actions-grid,
-    .dashboard-inbox-indicators {
-        grid-template-columns: 1fr;
-    }
-}
-
-
 /* Upload Area */
 
 .upload-area {
@@ -1994,7 +1802,6 @@ button,
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
-
 
 /* Analysis Results */
 
@@ -2043,7 +1850,6 @@ button,
     font-weight: var(--font-weight-medium);
 }
 
-
 /* Tabs */
 
 .tabs {
@@ -2081,7 +1887,6 @@ button,
 .tab-content.active {
     display: block;
 }
-
 
 /* Detections List */
 
@@ -2168,7 +1973,6 @@ button,
     font-weight: var(--font-weight-medium);
 }
 
-
 /* Confidence Bar */
 
 .confidence-bar-container {
@@ -2206,7 +2010,6 @@ button,
 .confidence-fill.low {
     background: var(--color-medical-red);
 }
-
 
 /* Odontogram */
 
@@ -2280,7 +2083,6 @@ button,
     border-radius: var(--radius-sm);
     border: 2px solid currentColor;
 }
-
 
 /* HITL Interface */
 
@@ -2361,7 +2163,6 @@ button,
     border-color: var(--color-medical-blue);
 }
 
-
 /* Timeline */
 
 .timeline {
@@ -2432,7 +2233,6 @@ button,
     font-weight: var(--font-weight-medium);
 }
 
-
 /* Toast Notifications */
 
 .toast-container {
@@ -2488,7 +2288,6 @@ button,
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
-
 
 /* Modal */
 
@@ -2570,7 +2369,6 @@ button,
     background: var(--color-secondary);
 }
 
-
 /* Loading Spinner */
 
 .loading-spinner {
@@ -2602,7 +2400,6 @@ button,
     font-size: var(--font-size-base);
     color: var(--color-text-secondary);
 }
-
 
 /* Alert */
 
@@ -2636,7 +2433,6 @@ button,
     border-left-color: var(--color-medical-red);
     color: var(--color-medical-red);
 }
-
 
 /* Treatment Plan */
 
@@ -2701,11 +2497,9 @@ button,
     color: var(--color-text);
 }
 
-
 /* ============================================
    AUTHENTICATION & ONBOARDING STYLES
    ============================================ */
-
 
 /* Auth Form */
 
@@ -2738,7 +2532,6 @@ button,
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
-
 
 /* Form Styles */
 
@@ -2773,7 +2566,6 @@ button,
     margin-bottom: var(--space-12);
 }
 
-
 /* Radio Options */
 
 .dentist-selection-method {
@@ -2794,12 +2586,9 @@ button,
     accent-color: var(--color-primary);
 }
 
-
 /* Status Badges */
 
-
 /* Case Status Badges */
-
 
 /* Nav Badge */
 
@@ -2812,7 +2601,6 @@ button,
     border-radius: var(--radius-full);
     margin-left: auto;
 }
-
 
 /* Pending Patients List */
 
@@ -2921,7 +2709,6 @@ button,
     flex-wrap: wrap;
 }
 
-
 /* Dentist Code Display */
 
 .dentist-code-display {
@@ -2941,7 +2728,6 @@ button,
     color: var(--color-primary);
     letter-spacing: 0.1em;
 }
-
 
 /* Patients List */
 
@@ -3000,7 +2786,6 @@ button,
     gap: var(--space-8);
 }
 
-
 /* Empty State */
 
 .empty-state {
@@ -3030,7 +2815,6 @@ button,
 .empty-state p {
     margin-bottom: var(--space-16);
 }
-
 
 /* Profile Grid */
 
@@ -3065,7 +2849,6 @@ button,
     font-weight: var(--font-weight-semibold);
 }
 
-
 /* Stats Grid Small */
 
 .stats-grid-small {
@@ -3095,7 +2878,6 @@ button,
     color: var(--color-text-secondary);
     margin-top: var(--space-4);
 }
-
 
 /* Dentists List */
 
@@ -3199,7 +2981,6 @@ button,
     flex-wrap: wrap;
 }
 
-
 /* Recent List */
 
 .recent-list {
@@ -3247,7 +3028,6 @@ button,
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
-
 
 /* Data Table */
 
@@ -3304,7 +3084,6 @@ button,
     font-size: var(--font-size-xs);
 }
 
-
 /* Settings */
 
 .settings-group {
@@ -3338,7 +3117,6 @@ button,
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
-
 
 /* Toggle Switch */
 
@@ -3387,9 +3165,7 @@ button,
     transform: translateX(20px);
 }
 
-
 /* Button Variants */
-
 
 /* Modal Adjustments */
 
@@ -3406,7 +3182,6 @@ button,
     margin-top: var(--space-16);
 }
 
-
 /* Toast Warning */
 
 .toast.warning {
@@ -3416,7 +3191,6 @@ button,
 .toast.warning .toast-icon {
     color: #F59E0B;
 }
-
 
 /* ============================================
    CASE INBOX STYLES
@@ -3576,7 +3350,6 @@ button,
     padding-top: var(--space-8);
 }
 
-
 /* Recent Cases List */
 
 .recent-cases-list {
@@ -3629,7 +3402,6 @@ button,
 .case-status {
     text-align: right;
 }
-
 
 /* ============================================
    CASE REVIEW STYLES (HITL)
@@ -3854,7 +3626,6 @@ button,
     align-items: center;
 }
 
-
 /* ============================================
    PATIENT RESULTS STYLES
    ============================================ */
@@ -3984,7 +3755,6 @@ button,
     border-top: 1px solid var(--color-border);
 }
 
-
 /* ============================================
    PATIENT TIMELINE STYLES
    ============================================ */
@@ -4106,11 +3876,9 @@ button,
     border-radius: var(--radius-base);
 }
 
-
 /* ============================================
    STATUS BADGE ADDITIONS
    ============================================ */
-
 
 /* ============================================
    REPORT PREVIEW STYLES
@@ -4207,7 +3975,6 @@ button,
     padding: var(--space-16);
     border-radius: var(--radius-base);
 }
-
 
 /* Responsive */
 
@@ -4315,11 +4082,9 @@ button,
     }
 }
 
-
 /* ============================================
    CLINICAL CHARTING SYSTEM STYLES
    ============================================ */
-
 
 /* Charting Workspace Container */
 
@@ -4653,7 +4418,6 @@ html.theme-transitioning *::after {
     flex-direction: column;
 }
 
-
 /* Chart History Modal */
 
 .chart-history-modal {
@@ -4665,7 +4429,6 @@ html.theme-transitioning *::after {
     max-height: 70vh;
     overflow-y: auto;
 }
-
 
 /* Clinical Odontogram */
 
@@ -4764,7 +4527,6 @@ html.theme-transitioning *::after {
     background: #10B981;
 }
 
-
 /* Odontogram Chart Grid */
 
 .odontogram-chart {
@@ -4824,7 +4586,6 @@ html.theme-transitioning *::after {
     background: linear-gradient(to right, transparent, var(--color-border), transparent);
     margin: var(--space-16) 0;
 }
-
 
 /* Tooth SVG Component */
 
@@ -4887,7 +4648,6 @@ html.theme-transitioning *::after {
 .tooth-surface:hover {
     fill: rgba(59, 130, 246, 0.2);
 }
-
 
 /* Surface state colors */
 
@@ -4952,7 +4712,6 @@ html.theme-transitioning *::after {
         box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3);
     }
 }
-
 
 /* Chart Legend */
 
@@ -5043,7 +4802,6 @@ html.theme-transitioning *::after {
 .legend-border.monitor {
     border: 2px solid #F59E0B;
 }
-
 
 /* Additional Odontogram Control Styles */
 
@@ -5147,7 +4905,6 @@ html.theme-transitioning *::after {
     border: 2px solid #10B981;
 }
 
-
 /* AI Indicator for Tooth SVG */
 
 .ai-indicator {
@@ -5161,7 +4918,6 @@ html.theme-transitioning *::after {
     text-anchor: middle;
     dominant-baseline: middle;
 }
-
 
 /* Status indicators for missing/implant teeth */
 
@@ -5182,7 +4938,6 @@ html.theme-transitioning *::after {
 .implant-line {
     stroke: #3B82F6;
 }
-
 
 /* Tooth Pad (Quick Actions Panel) */
 
@@ -5348,7 +5103,6 @@ html.theme-transitioning *::after {
     color: #6B7280;
 }
 
-
 /* Single Tooth View */
 
 .single-tooth-view {
@@ -5423,7 +5177,6 @@ html.theme-transitioning *::after {
     text-align: center;
 }
 
-
 /* Single Tooth View Tabs */
 
 .stv-tabs {
@@ -5461,7 +5214,6 @@ html.theme-transitioning *::after {
 .stv-tab-content.active {
     display: block;
 }
-
 
 /* Finding Cards in Single Tooth View */
 
@@ -5607,7 +5359,6 @@ html.theme-transitioning *::after {
 .empty-state-sm p {
     margin-bottom: var(--space-12);
 }
-
 
 /* Periodontal Data Styles */
 
@@ -5767,7 +5518,6 @@ html.theme-transitioning *::after {
     color: var(--color-text-tertiary);
     text-align: right;
 }
-
 
 /* Full Periodontal Map */
 
@@ -5967,7 +5717,6 @@ html.theme-transitioning *::after {
     background: #EF4444;
 }
 
-
 /* Chart History / Rollback */
 
 .chart-history {
@@ -6072,9 +5821,7 @@ html.theme-transitioning *::after {
     color: var(--color-text-secondary);
 }
 
-
 /* Form Select Small */
-
 
 /* Responsive adjustments for clinical charting */
 
@@ -6117,12 +5864,9 @@ html.theme-transitioning *::after {
     }
 }
 
-
 /* ============================================ */
 
-
 /* NOTIFICATION CENTER STYLES                   */
-
 
 /* ============================================ */
 
@@ -6498,12 +6242,9 @@ html.theme-transitioning *::after {
     font-size: var(--font-size-sm);
 }
 
-
 /* ============================================ */
 
-
 /* APPOINTMENT STYLES                           */
-
 
 /* ============================================ */
 
@@ -6728,12 +6469,9 @@ html.theme-transitioning *::after {
     margin-top: var(--space-8);
 }
 
-
 /* ============================================ */
 
-
 /* APPOINTMENT SCHEDULER MODAL STYLES           */
-
 
 /* ============================================ */
 
@@ -6992,12 +6730,9 @@ html.theme-transitioning *::after {
     gap: var(--space-12);
 }
 
-
 /* ============================================ */
 
-
 /* ACTION TOAST STYLES                          */
-
 
 /* ============================================ */
 
@@ -7041,21 +6776,15 @@ html.theme-transitioning *::after {
     color: white;
 }
 
-
 /* ============================================ */
-
 
 /* BUTTON VARIANTS                              */
 
-
 /* ============================================ */
 
-
 /* ============================================ */
-
 
 /* UPLOAD ANIMATIONS                            */
-
 
 /* ============================================ */
 

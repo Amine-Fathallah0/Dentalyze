@@ -1,0 +1,316 @@
+/* Workspace: the screens inside the dashboard shell, in the livelier blend.
+   The tokens, IBM Plex and the shared controls stay; the landing page lends
+   its warmth: frosted panels over the shell's teal and amber glow, a cyan
+   kicker, a teal-to-cyan primary and four tones (teal, cyan, amber, coral)
+   for figures that should be told apart at a glance. No floating images in
+   here: the work stays in front. */
+
+.main-app {
+  --tone-teal: var(--color-accent);
+  --tone-cyan: oklch(78% 0.13 215);
+  --tone-amber: oklch(80% 0.14 70);
+  --tone-coral: oklch(72% 0.15 25);
+  --glass: color-mix(in oklab, var(--color-paper-2) 68%, transparent);
+  --glass-strong: color-mix(in oklab, var(--color-paper-2) 86%, transparent);
+  --glass-edge: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  --glass-shine: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 7%, transparent);
+  --well: color-mix(in oklab, var(--color-paper-3) 70%, transparent);
+}
+:root.light .main-app {
+  --tone-cyan: oklch(52% 0.11 220);
+  --tone-amber: oklch(58% 0.13 65);
+  --tone-coral: oklch(55% 0.17 27);
+  --glass: color-mix(in oklab, white 66%, transparent);
+  --glass-strong: color-mix(in oklab, white 86%, transparent);
+  --glass-edge: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  --glass-shine: inset 0 1px 0 white;
+  --well: color-mix(in oklab, var(--color-paper-2) 80%, transparent);
+}
+
+/* Panels are frosted glass over the shell's glow. */
+.main-app .card {
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  box-shadow: var(--glass-shine), var(--shadow-card);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+}
+
+/* The one filled button: teal into cyan, as on the sign-in screens. */
+.main-app .btn--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--color-accent), oklch(74% 0.13 215));
+  box-shadow: 0 6px 18px -8px oklch(70% 0.12 185 / 0.7);
+}
+@media (hover: hover) {
+  .main-app .btn--primary:hover:not(:disabled, [aria-disabled="true"]) {
+    background: linear-gradient(135deg, oklch(76% 0.12 185), oklch(80% 0.13 215));
+  }
+}
+:root.light .main-app .btn--primary {
+  background: linear-gradient(135deg, var(--color-accent), oklch(52% 0.11 225));
+  box-shadow: 0 6px 16px -8px oklch(51% 0.09 185 / 0.6);
+}
+
+/* Page head: a cyan kicker, the title, a line of context, actions right. */
+.ws-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+.ws-head__text { min-width: 0; }
+.ws-kicker {
+  margin: 0 0 var(--space-2xs);
+  color: var(--tone-cyan);
+  font: 600 var(--text-xs) / 1.3 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ws-title {
+  margin: 0;
+  color: var(--color-ink);
+  font: 600 var(--text-2xl) / 1.15 var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+@media (min-width: 60rem) { .ws-title { font-size: var(--text-3xl); } }
+.ws-lede { max-width: 60ch; margin: var(--space-xs) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+.ws-lede strong { color: var(--color-ink); font-weight: 600; }
+.ws-head__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+/* Figures: four tiles, each with its own tone and a soft glow in the corner. */
+.ws-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-md);
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+.ws-stat {
+  --tone: var(--tone-teal);
+  position: relative;
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-md) var(--space-lg);
+  overflow: hidden;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(160px 120px at 100% 0%, color-mix(in oklab, var(--tone) 26%, transparent), transparent 70%),
+    var(--glass);
+  box-shadow: var(--glass-shine), var(--shadow-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.ws-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--tone);
+  box-shadow: 0 0 12px var(--tone);
+}
+.ws-stat--cyan { --tone: var(--tone-cyan); }
+.ws-stat--amber { --tone: var(--tone-amber); }
+.ws-stat--coral { --tone: var(--tone-coral); }
+.ws-stat__label { color: var(--color-muted); font-size: var(--text-sm); }
+.ws-stat__value {
+  color: var(--color-ink);
+  font: 600 var(--text-3xl) / 1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+}
+.ws-stat__note { color: var(--color-muted); font-size: var(--text-xs); }
+
+/* Layouts. */
+.ws-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+@media (min-width: 75rem) { .ws-split { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); } }
+.ws-stack { display: grid; gap: var(--space-lg); min-width: 0; }
+.ws-section + .ws-section { margin-top: var(--space-lg); }
+
+/* Quick actions: tiles with a toned icon chip. */
+.ws-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+.ws-action {
+  --tone: var(--tone-teal);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 56px;
+  padding: var(--space-sm);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-input);
+  background: var(--well);
+  color: var(--color-ink);
+  font: 500 var(--text-sm) / 1.25 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.ws-action--cyan { --tone: var(--tone-cyan); }
+.ws-action--amber { --tone: var(--tone-amber); }
+.ws-action--coral { --tone: var(--tone-coral); }
+@media (hover: hover) {
+  .ws-action:hover { border-color: color-mix(in oklab, var(--tone) 55%, transparent); background: color-mix(in oklab, var(--tone) 10%, var(--well)); }
+}
+.ws-action:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ws-action:active { transform: translateY(1px); }
+.ws-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-input);
+  background: color-mix(in oklab, var(--tone, var(--tone-teal)) 18%, transparent);
+  color: var(--tone, var(--tone-teal));
+}
+.ws-chip svg { width: 18px; height: 18px; }
+
+/* Rows: an avatar, a name with a meta line, and an aside. */
+.ws-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.ws-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.ws-row:last-child { border-bottom: 0; }
+.ws-row__body { flex: 1; min-width: 0; }
+.ws-row__title { overflow: hidden; color: var(--color-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.ws-row__meta { color: var(--color-muted); font-size: var(--text-xs); }
+.ws-row__aside { flex: none; color: var(--color-ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.ws-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--color-accent), var(--tone-cyan));
+  color: var(--color-accent-ink);
+  font: 600 var(--text-sm) / 1 var(--font-body);
+  letter-spacing: 0.02em;
+}
+.ws-avatar--lg { width: 44px; height: 44px; font-size: var(--text-md); }
+
+/* Empty, loading and error states. */
+.ws-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-md);
+  color: var(--color-muted);
+  text-align: center;
+}
+.ws-empty__mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-wash);
+  box-shadow: 0 0 24px oklch(70% 0.12 185 / 0.35);
+  color: var(--color-accent);
+}
+.ws-empty--error .ws-empty__mark { background: var(--color-danger-wash); box-shadow: none; color: var(--color-danger); }
+.ws-empty__title { margin: 0; color: var(--color-ink); font: 600 var(--text-md) / 1.3 var(--font-body); }
+.ws-empty__copy { max-width: 40ch; margin: 0; font-size: var(--text-sm); }
+.ws-empty--inline { justify-items: start; padding: var(--space-sm) 0; text-align: left; }
+
+/* Case cards. */
+.ws-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-md); }
+.ws-cases--compact { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+.ws-case { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.ws-cases--compact .ws-case { padding: var(--space-md); background: var(--well); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.ws-case__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
+.ws-case__who { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.ws-case__excerpt {
+  margin: 0;
+  padding: var(--space-sm);
+  border-left: 2px solid var(--tone-cyan);
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+  background: var(--well);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.ws-case__actions { display: flex; gap: var(--space-xs); margin-top: auto; }
+.ws-case__actions .btn { flex: 1; }
+
+/* A toned notice strip, e.g. today's schedule. */
+.ws-banner {
+  --tone: var(--tone-amber);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid color-mix(in oklab, var(--tone) 40%, transparent);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(420px 160px at 0% 0%, color-mix(in oklab, var(--tone) 22%, transparent), transparent 70%),
+    var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.ws-banner__kicker { margin: 0; color: var(--tone); font: 600 var(--text-xs) / 1.3 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; }
+.ws-banner__title { margin: var(--space-3xs) 0 0; color: var(--color-ink); font: 600 var(--text-lg) / 1.3 var(--font-display); }
+.ws-banner__copy { margin: var(--space-3xs) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+
+/* A segmented control. */
+.ws-seg {
+  display: inline-flex;
+  gap: var(--space-3xs);
+  padding: var(--space-3xs);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-input);
+  background: var(--well);
+}
+.ws-seg__btn {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: calc(var(--radius-input) - 2px);
+  background: transparent;
+  color: var(--color-muted);
+  font: 500 var(--text-sm) / 1 var(--font-body);
+  cursor: pointer;
+}
+@media (hover: hover) { .ws-seg__btn:hover { color: var(--color-ink); } }
+.ws-seg__btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ws-seg__btn[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 45%, transparent); }
+
+/* An inline alert line. */
+.ws-alert {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid color-mix(in oklab, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-input);
+  background: var(--color-danger-wash);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+.ws-alert--ok { border-color: color-mix(in oklab, var(--color-ok) 40%, transparent); background: var(--color-ok-wash); }
+.ws-alert--info { border-color: color-mix(in oklab, var(--color-accent) 40%, transparent); background: var(--color-accent-wash); }
+
+@media (max-width: 40rem) {
+  .ws-actions { grid-template-columns: minmax(0, 1fr); }
+  .ws-stat { padding: var(--space-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-action { transition: none; }
+}
