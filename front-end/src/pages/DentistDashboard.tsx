@@ -148,6 +148,13 @@ const DentistDashboard = () => {
   const [jobActionLoading, setJobActionLoading] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [showAvailability, setShowAvailability] = useState(false);
+  // The availability slide-over closes on Escape.
+  useEffect(() => {
+    if (!showAvailability) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowAvailability(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAvailability]);
   const [overviewMode, setOverviewMode] = useState<'week' | 'month'>('week');
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const d = new Date();
@@ -1788,29 +1795,22 @@ const DentistDashboard = () => {
       )}
 
       {showAvailability && (
-        <div className="modal-container" style={{ justifyContent: 'flex-end', alignItems: 'stretch' }}>
-          <div className="modal-backdrop" onClick={() => setShowAvailability(false)}></div>
-          <div
-            className="modal"
-            style={{
-              width: 480,
-              maxWidth: '92vw',
-              height: '100vh',
-              maxHeight: '100vh',
-              borderRadius: '16px 0 0 16px',
-              overflow: 'hidden',
-            }}
-          >
-            <div className="modal-header">
-              <div className="modal-title">Manage Availability</div>
-              <button className="close-modal" onClick={() => setShowAvailability(false)} aria-label="Close">
-                ×
+        <div className="drawer-root">
+          <div className="drawer-scrim" onClick={() => setShowAvailability(false)} aria-hidden="true" />
+          <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="availability-title">
+            <header className="drawer__head">
+              <div>
+                <p className="ws-kicker">Schedule</p>
+                <h2 className="drawer__title" id="availability-title">Availability</h2>
+              </div>
+              <button className="btn btn--ghost btn--sm" onClick={() => setShowAvailability(false)} aria-label="Close availability">
+                <Icon name="x" size={18} />
               </button>
-            </div>
-            <div className="modal-body" style={{ height: 'calc(100vh - 96px)', overflowY: 'auto' }}>
+            </header>
+            <div className="drawer__body">
               <DentistAvailabilityEditor />
             </div>
-          </div>
+          </aside>
         </div>
       )}
 

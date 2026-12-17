@@ -153,17 +153,17 @@ const DentistAvailabilityEditor = () => {
   );
 
   if (loading) {
-    return <p style={{ color: 'var(--color-text-muted, #6b7280)' }}>Loading availability…</p>;
+    return <p className="ws-row__meta" role="status">Loading availability…</p>;
   }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 16, padding: 20 }}>
-        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, marginBottom: 12 }}>Weekly Schedule</h3>
-        <div style={{ display: 'grid', gap: 10 }}>
+    <div className="av">
+      <section className="av-section" aria-labelledby="av-week-title">
+        <h3 className="av-section__title" id="av-week-title">Weekly schedule</h3>
+        <ul className="av-week">
           {schedule.map((row) => (
-            <div key={row.weekday} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 1fr', gap: 10, alignItems: 'center' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <li key={row.weekday} className={`av-day${row.enabled ? '' : ' av-day--off'}`}>
+              <label className="av-day__toggle">
                 <input
                   type="checkbox"
                   checked={row.enabled}
@@ -176,6 +176,7 @@ const DentistAvailabilityEditor = () => {
               <input
                 className="form-input"
                 type="time"
+                aria-label={`${WEEKDAYS[row.weekday]} opens`}
                 value={row.start_time}
                 disabled={!row.enabled}
                 onChange={(e) => setSchedule((prev) => prev.map((item) =>
@@ -185,88 +186,74 @@ const DentistAvailabilityEditor = () => {
               <input
                 className="form-input"
                 type="time"
+                aria-label={`${WEEKDAYS[row.weekday]} closes`}
                 value={row.end_time}
                 disabled={!row.enabled}
                 onChange={(e) => setSchedule((prev) => prev.map((item) =>
                   item.weekday === row.weekday ? { ...item, end_time: e.target.value } : item
                 ))}
               />
-            </div>
+            </li>
           ))}
-        </div>
-        <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
+        </ul>
+        <div className="av-actions">
           <button className="btn btn--primary" onClick={handleSaveSchedule} disabled={saving}>
-            {saving ? 'Saving…' : 'Save Schedule'}
+            {saving ? 'Saving…' : 'Save schedule'}
           </button>
-          {message && <span style={{ color: 'var(--color-success, #10b981)' }}>{message}</span>}
-          {error && <span style={{ color: 'var(--color-danger, #dc2626)' }}>{error}</span>}
+          {message && <span className="av-msg av-msg--ok" role="status">{message}</span>}
+          {error && <span className="av-msg av-msg--error" role="alert">{error}</span>}
         </div>
-      </div>
+      </section>
 
-      <div style={{ background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 16, padding: 20 }}>
-        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, marginBottom: 12 }}>Date Overrides</h3>
-        <div style={{ display: 'grid', gap: 10, marginBottom: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-            <input
-              className="form-input"
-              type="date"
-              value={overrideDate}
-              onChange={(e) => setOverrideDate(e.target.value)}
-            />
-            <input
-              className="form-input"
-              type="time"
-              value={overrideStart}
-              onChange={(e) => setOverrideStart(e.target.value)}
-              disabled={overrideBlocked}
-            />
-            <input
-              className="form-input"
-              type="time"
-              value={overrideEnd}
-              onChange={(e) => setOverrideEnd(e.target.value)}
-              disabled={overrideBlocked}
-            />
+      <section className="av-section" aria-labelledby="av-override-title">
+        <h3 className="av-section__title" id="av-override-title">Date overrides</h3>
+        <div className="av-override-form">
+          <div className="av-override-form__row">
+            <label className="pr-field">
+              <span>Date</span>
+              <input className="form-input" type="date" value={overrideDate} onChange={(e) => setOverrideDate(e.target.value)} />
+            </label>
+            <label className="pr-field">
+              <span>From</span>
+              <input className="form-input" type="time" value={overrideStart} onChange={(e) => setOverrideStart(e.target.value)} disabled={overrideBlocked} />
+            </label>
+            <label className="pr-field">
+              <span>To</span>
+              <input className="form-input" type="time" value={overrideEnd} onChange={(e) => setOverrideEnd(e.target.value)} disabled={overrideBlocked} />
+            </label>
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input
-              type="checkbox"
-              checked={overrideBlocked}
-              onChange={(e) => setOverrideBlocked(e.target.checked)}
-            />
-            Block full day
+          <label className="av-day__toggle">
+            <input type="checkbox" checked={overrideBlocked} onChange={(e) => setOverrideBlocked(e.target.checked)} />
+            <span>Block the whole day</span>
           </label>
-          <input
-            className="form-input"
-            type="text"
-            placeholder="Reason (optional)"
-            value={overrideReason}
-            onChange={(e) => setOverrideReason(e.target.value)}
-          />
-          <button className="btn btn--outline" onClick={handleCreateOverride}>Add Override</button>
+          <label className="pr-field">
+            <span>Reason (optional)</span>
+            <input className="form-input" type="text" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} />
+          </label>
+          <button className="btn btn--outline" onClick={handleCreateOverride}>Add override</button>
         </div>
 
         {sortedOverrides.length === 0 ? (
-          <p style={{ color: 'var(--color-text-muted, #6b7280)' }}>No overrides yet.</p>
+          <p className="ws-row__meta">No overrides yet.</p>
         ) : (
-          <div style={{ display: 'grid', gap: 8 }}>
+          <ul className="av-overrides">
             {sortedOverrides.map((override) => (
-              <div key={override.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 10, padding: 10 }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{override.date}</div>
-                  <div style={{ fontSize: 13, color: 'var(--color-text-muted, #6b7280)' }}>
+              <li key={override.id} className={`av-override${override.is_blocked ? ' av-override--blocked' : ''}`}>
+                <div className="ws-row__body">
+                  <div className="ws-row__title">{override.date}</div>
+                  <div className="ws-row__meta">
                     {override.is_blocked
                       ? 'Blocked'
-                      : `${override.start_time?.slice(0, 5)} - ${override.end_time?.slice(0, 5)}`}
+                      : `${override.start_time?.slice(0, 5)} – ${override.end_time?.slice(0, 5)}`}
                     {override.reason ? ` · ${override.reason}` : ''}
                   </div>
                 </div>
                 <button className="btn btn--sm btn--danger-outline" onClick={() => handleDeleteOverride(override.id)}>Delete</button>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 };
