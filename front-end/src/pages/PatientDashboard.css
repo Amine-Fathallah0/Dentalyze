@@ -346,67 +346,9 @@
     transition: width 0.3s ease;
 }
 
-.patient-view-title {
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
-    margin-bottom: var(--space-24);
-}
-
 .result-card--patient,
 .timeline-case-card--patient {
     margin-bottom: var(--space-16);
-}
-
-.timeline-case-icon--patient {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.timeline-case-icon--sent {
-    background: color-mix(in oklab, var(--color-success) 20%, transparent);
-    color: var(--color-success);
-}
-
-.timeline-case-icon--finalized {
-    background: rgba(29, 78, 216, 0.16);
-    color: #1d4ed8;
-}
-
-.timeline-case-icon--review {
-    background: color-mix(in oklab, var(--color-warning) 22%, transparent);
-    color: var(--color-warning);
-}
-
-.timeline-case-icon--default {
-    background: color-mix(in oklab, var(--color-info) 20%, transparent);
-    color: var(--color-info);
-}
-
-.patient-appointment-highlight {
-    margin-bottom: var(--space-24);
-    border: 1px solid color-mix(in oklab, var(--color-primary) 30%, var(--color-card-border));
-    background: linear-gradient(135deg, rgba(33, 128, 141, 0.06) 0%, rgba(50, 184, 198, 0.06) 100%);
-}
-
-.patient-appointment-highlight__date-box {
-    width: 64px;
-    height: 64px;
-    border-radius: var(--radius-xl);
-    background: var(--color-primary);
-    color: var(--color-btn-primary-text);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.patient-appointment-highlight__label {
-    color: var(--color-primary);
 }
 
 /* ============================================================
@@ -426,28 +368,6 @@
 /* standalone heading above content in right cards */
 
 /* Dark mode overrides */
-
-html.dark .patient-appointment-highlight,
-html[data-color-scheme="dark"] .patient-appointment-highlight {
-    border-color: color-mix(in oklab, var(--color-primary) 40%, transparent);
-    background: linear-gradient(135deg, rgba(50, 184, 198, 0.14) 0%, rgba(33, 128, 141, 0.10) 100%);
-}
-
-html.dark .patient-appointment-highlight__date-box,
-html[data-color-scheme="dark"] .patient-appointment-highlight__date-box {
-    background: var(--color-primary);
-}
-
-html.dark .patient-appointment-highlight__label,
-html[data-color-scheme="dark"] .patient-appointment-highlight__label {
-    color: var(--color-primary);
-}
-
-html.dark .timeline-case-icon--finalized,
-html[data-color-scheme="dark"] .timeline-case-icon--finalized {
-    background: rgba(37, 99, 235, 0.26);
-    color: #93c5fd;
-}
 
 /* Responsive breakpoints */
 

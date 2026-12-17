@@ -1109,93 +1109,124 @@ const PatientDashboard = () => {
       }
 
       // ============== PATIENT HISTORY (Case Timeline) ==============
-      case 'patient-history':
+      case 'patient-history': {
+        const APPT_LABEL: Record<Appointment['status'], string> = {
+          pending_dentist: 'Waiting on your dentist',
+          pending_patient: 'Waiting on you',
+          confirmed: 'Confirmed',
+          completed: 'Completed',
+          cancelled: 'Cancelled',
+          'no-show': 'Missed',
+        };
+        const upcomingIds = new Set(upcomingAppointments.map((a) => a.id));
+        type TimelineEvent = { id: string; when: Date; kind: 'scan' | 'visit'; title: string; meta: string; badge: string; badgeClass: string; upcoming: boolean; onOpen?: () => void };
+        const events: TimelineEvent[] = [
+          ...(sortedBackendJobs.length > 0
+            ? sortedBackendJobs.map((job): TimelineEvent => ({
+                id: `job-${job.job_id}`,
+                when: new Date(job.created_at),
+                kind: 'scan',
+                title: `Scan #${job.ct_scan_id} sent`,
+                meta: job.status === 'dentist_reviewed' || job.status === 'finalized'
+                  ? `Checked by ${job.dentist_name ? `Dr. ${job.dentist_name}` : 'your dentist'}`
+                  : job.status === 'draft_ready' ? 'Waiting for your dentist to check it' : job.status === 'failed' ? 'The reading did not finish' : 'Being read by the AI',
+                badge: getBackendJobStatusLabel(job.status),
+                badgeClass: getBackendJobStatusClass(job.status),
+                upcoming: false,
+                onOpen: job.status === 'dentist_reviewed' || job.status === 'finalized'
+                  ? () => { setSelectedJob(job); setActiveView('patient-case-detail'); }
+                  : undefined,
+              }))
+            : patientCases.map((caseItem): TimelineEvent => ({
+                id: `case-${caseItem.id}`,
+                when: new Date(caseItem.uploadedAt),
+                kind: 'scan',
+                title: `${caseItem.imageType} sent`,
+                meta: `${caseItem.finalFindings.length || caseItem.aiFindings.length} findings`,
+                badge: getStatusLabel(caseItem.status),
+                badgeClass: getStatusClass(caseItem.status),
+                upcoming: false,
+                onOpen: caseItem.status === 'SENT_TO_PATIENT' ? () => void handleViewFullReport(caseItem) : undefined,
+              }))),
+          ...appointments.map((appt): TimelineEvent => {
+            const when = new Date(`${appt.date}T${appt.time || '00:00'}`);
+            return {
+              id: `appt-${appt.id}`,
+              when,
+              kind: 'visit',
+              title: `${getAppointmentTypeLabel(appt.type)} with ${appt.dentistName}`,
+              meta: `${formatTime(appt.time)} · ${appt.duration} min`,
+              badge: APPT_LABEL[appt.status] ?? appt.status,
+              badgeClass: appt.status === 'pending_dentist' || appt.status === 'pending_patient' ? 'pending' : appt.status,
+              upcoming: upcomingIds.has(appt.id),
+            };
+          }),
+        ].sort((x, y) => y.when.getTime() - x.when.getTime());
+
+        const months: { label: string; items: TimelineEvent[] }[] = [];
+        for (const ev of events) {
+          const label = ev.when.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+          const last = months[months.length - 1];
+          if (last && last.label === label) last.items.push(ev);
+          else months.push({ label, items: [ev] });
+        }
+
         return (
           <>
-            <h2 className="patient-view-title">Care Calendar</h2>
-            
-            <div className="case-timeline">
-              {patientCases
-                .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
-                .map(caseItem => {
-                  const getStatusIcon = () => {
-                    switch (caseItem.status) {
-                      case 'SENT_TO_PATIENT': return 'mail';
-                      case 'FINALIZED': return 'check-circle';
-                      case 'NEEDS_REVIEW': return 'clock';
-                      case 'AI_ANALYZED': return 'activity';
-                      default: return 'upload';
-                    }
-                  };
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Calendar</p>
+                <h1 className="ws-title">Your care timeline</h1>
+                <p className="ws-lede">Every scan you sent and every visit, newest first.</p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Book a visit
+                </button>
+              </div>
+            </header>
 
-                  const getStatusDescription = () => {
-                    switch (caseItem.status) {
-                      case 'SENT_TO_PATIENT': 
-                        return `${caseItem.finalFindings.length} finding(s) detected. Reviewed by Dr. Johnson and sent to you.`;
-                      case 'FINALIZED': 
-                        return `${caseItem.finalFindings.length} finding(s) detected. Review complete.`;
-                      case 'NEEDS_REVIEW': 
-                        return `${caseItem.aiFindings.length} finding(s) detected by AI. Awaiting dentist review.`;
-                      case 'AI_ANALYZED': 
-                        return `${caseItem.aiFindings.length} finding(s) detected by AI. Ready for review.`;
-                      default: 
-                        return 'Uploaded and processing.';
-                    }
-                  };
-
-                  return (
-                    <div className="timeline-case-card timeline-case-card--patient card" key={caseItem.id}>
-                      <div className="timeline-case-header" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-16)', marginBottom: 'var(--space-12)' }}>
-                        <div
-                          className={`timeline-case-icon timeline-case-icon--patient ${
-                            caseItem.status === 'SENT_TO_PATIENT'
-                              ? 'timeline-case-icon--sent'
-                              : caseItem.status === 'FINALIZED'
-                                ? 'timeline-case-icon--finalized'
-                                : caseItem.status === 'NEEDS_REVIEW'
-                                  ? 'timeline-case-icon--review'
-                                  : 'timeline-case-icon--default'
-                          }`}
-                        >
-                          <Icon name={getStatusIcon()} />
-                        </div>
-                        <div className="timeline-case-info" style={{ flex: 1 }}>
-                          <h3 style={{ margin: 0 }}>{caseItem.imageType}</h3>
-                          <div className="timeline-date" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                            Uploaded: {formatDate(caseItem.uploadedAt)}
+            {months.length === 0 ? (
+              <div className="card ws-empty">
+                <span className="ws-empty__mark"><Icon name="clock" /></span>
+                <p className="ws-empty__title">Nothing on your timeline yet</p>
+                <p className="ws-empty__copy">Scans you send and visits you book will line up here.</p>
+              </div>
+            ) : (
+              <div className="tl">
+                {months.map((month) => (
+                  <section className="tl-month" key={month.label} aria-label={month.label}>
+                    <h2 className="tl-month__label">{month.label}</h2>
+                    <ol className="tl-list">
+                      {month.items.map((ev) => (
+                        <li className={`tl-item tl-item--${ev.kind}${ev.upcoming ? ' tl-item--upcoming' : ''}`} key={ev.id}>
+                          <span className="tl-item__dot" aria-hidden="true"><Icon name={ev.kind === 'scan' ? 'file-text' : 'calendar'} size={14} /></span>
+                          <div className="card tl-item__card">
+                            <div className="ws-row__body">
+                              <p className="tl-item__date">
+                                {ev.when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+                                {ev.upcoming && <span className="tl-item__soon">Upcoming</span>}
+                              </p>
+                              <div className="ws-row__title">{ev.title}</div>
+                              <div className="ws-row__meta">{ev.meta}</div>
+                            </div>
+                            <div className="tl-item__aside">
+                              <span className={`status-badge ${ev.badgeClass}`}>{ev.badge}</span>
+                              {ev.onOpen && (
+                                <button className="btn btn--ghost btn--sm" onClick={ev.onOpen}>Open report</button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <span className={`status-badge ${getStatusClass(caseItem.status)}`} style={{
-                          padding: '4px 12px',
-                          borderRadius: '12px',
-                          fontSize: 'var(--font-size-xs)',
-                          fontWeight: 'var(--font-weight-semibold)',
-                          textTransform: 'uppercase'
-                        }}>
-                          {getStatusLabel(caseItem.status)}
-                        </span>
-                      </div>
-                      <div className="timeline-case-body">
-                        <p style={{ margin: '0 0 var(--space-12) 0', color: 'var(--color-text-secondary)' }}>
-                          {getStatusDescription()}
-                        </p>
-                        {caseItem.status === 'SENT_TO_PATIENT' && (
-                          <button className="btn btn--sm btn--primary" onClick={() => handleViewFullReport(caseItem)}>
-                            <Icon name="eye" /> View Results
-                          </button>
-                        )}
-                        {caseItem.status === 'FINALIZED' && (
-                          <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                            <Icon name="clock" /> Awaiting delivery to patient
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                ))}
+              </div>
+            )}
           </>
         );
+      }
 
       // ============== PATIENT TREATMENT ==============
       case 'patient-treatment':
@@ -1210,7 +1241,12 @@ const PatientDashboard = () => {
       case 'patient-messages':
         return (
           <>
-            <h2 className="patient-view-title">Messages</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Chat</p>
+                <h1 className="ws-title">Messages</h1>
+              </div>
+            </header>
             <MessagingSystem
               userId={CURRENT_PATIENT_ID}
               userName={CURRENT_PATIENT_NAME}
@@ -1223,46 +1259,37 @@ const PatientDashboard = () => {
       case 'patient-appointments':
         return (
           <>
-            <h2 className="patient-view-title">My Appointments</h2>
-            
-            {/* Next Appointment Highlight */}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Visits</p>
+                <h1 className="ws-title">Your appointments</h1>
+                <p className="ws-lede">
+                  <strong>{upcomingAppointments.length}</strong> upcoming
+                  {appointments.some((a) => a.status === 'pending_patient') && <> · your dentist proposed a time, answer it below</>}
+                </p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Book a visit
+                </button>
+              </div>
+            </header>
+
             {upcomingAppointments.length > 0 && (
-              <div className="card patient-appointment-highlight">
-                <div className="card-body" style={{ padding: 'var(--space-20)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-16)' }}>
-                    <div className="patient-appointment-highlight__date-box">
-                      <div style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)' }}>
-                        {new Date(upcomingAppointments[0].date + 'T00:00:00').getDate()}
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', textTransform: 'uppercase' }}>
-                        {new Date(upcomingAppointments[0].date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' })}
-                      </div>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div className="patient-appointment-highlight__label" style={{ fontSize: 'var(--font-size-xs)', fontWeight: 'var(--font-weight-semibold)', marginBottom: '4px' }}>
-                        NEXT APPOINTMENT
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: '4px' }}>
-                        {getAppointmentTypeLabel(upcomingAppointments[0].type)} with {upcomingAppointments[0].dentistName}
-                      </div>
-                      <div style={{ color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-                        <span>{getRelativeDate(upcomingAppointments[0].date)}</span>
-                        <span>•</span>
-                        <span>{formatTime(upcomingAppointments[0].time)}</span>
-                        <span>•</span>
-                        <span>{upcomingAppointments[0].duration} min</span>
-                      </div>
-                    </div>
-                    <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
-                      <Icon name="calendar" />
-                      Schedule New
-                    </button>
-                  </div>
+              <div className="ws-banner">
+                <div>
+                  <p className="ws-banner__kicker">Next visit</p>
+                  <p className="ws-banner__title">
+                    {getAppointmentTypeLabel(upcomingAppointments[0].type)} with {upcomingAppointments[0].dentistName}
+                  </p>
+                  <p className="ws-banner__copy">
+                    {getRelativeDate(upcomingAppointments[0].date)} at {formatTime(upcomingAppointments[0].time)} · {upcomingAppointments[0].duration} min
+                  </p>
                 </div>
               </div>
             )}
 
-            <div style={{ marginBottom: 'var(--space-24)' }}>
+            <div className="ws-section">
               <PendingRequestsWidget
                 appointments={appointmentDtos}
                 userRole="patient"
@@ -1276,7 +1303,6 @@ const PatientDashboard = () => {
               appointments={appointments}
               userRole="patient"
               onRefresh={() => void loadAppointments()}
-              onScheduleNew={() => setShowScheduler(true)}
               onUpdateStatus={handleUpdateAppointmentStatus}
             />
           </>

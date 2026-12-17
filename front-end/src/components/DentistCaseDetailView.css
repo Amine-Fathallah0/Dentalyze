@@ -181,3 +181,7 @@
   .cdv-report,
   .cdv-notes-drawer { transition: none; }
 }
+
+/* Patient view of the same room. */
+.pcdv-ai-label { margin-top: var(--space-md); color: var(--tone-cyan); }
+.pcdv-final { display: flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); }
