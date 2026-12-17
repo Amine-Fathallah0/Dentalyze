@@ -925,15 +925,18 @@ const DentistDashboard = () => {
     };
 
     return (
-      <div 
-        className={`tooth-svg-container ${isSelected ? 'selected' : ''}`} 
-        key={toothNumber} 
+      <button
+        type="button"
+        className={`tooth-svg-container ${isSelected ? 'selected' : ''}`}
+        key={toothNumber}
         data-tooth={toothNumber}
-        onClick={() => chartingMode === 'edit' && setSelectedTooth(isSelected ? null : toothNumber)}
-        style={{ cursor: chartingMode === 'edit' ? 'pointer' : 'default' }}
+        disabled={chartingMode !== 'edit'}
+        aria-pressed={isSelected}
+        aria-label={`Tooth ${toothNumber}`}
+        onClick={() => setSelectedTooth(isSelected ? null : toothNumber)}
       >
-        <svg viewBox="0 0 50 50" className={`tooth-svg ${isSelected ? 'tooth-selected' : ''}`}>
-          <rect className="tooth-base" x="5" y="5" width="40" height="40" rx="4" style={isSelected ? { stroke: '#2563EB', strokeWidth: 3 } : {}} />
+        <svg viewBox="0 0 50 50" className="tooth-svg" aria-hidden="true">
+          <rect className="tooth-base" x="5" y="5" width="40" height="40" rx="4" />
           <polygon className={`tooth-surface surface-B ${getSurfaceClass('B')}`} points="10,10 40,10 35,18 15,18" />
           <polygon className={`tooth-surface surface-M ${getSurfaceClass('M')}`} points="10,10 15,18 15,32 10,40" />
           <polygon className={`tooth-surface surface-D ${getSurfaceClass('D')}`} points="40,10 40,40 35,32 35,18" />
@@ -960,8 +963,8 @@ const DentistDashboard = () => {
             </>
           )}
         </svg>
-        <div className="tooth-number">{toothNumber}</div>
-      </div>
+        <span className="tooth-number">{toothNumber}</span>
+      </button>
     );
   };
 
@@ -987,181 +990,89 @@ const DentistDashboard = () => {
     return (
       <div className="clinical-odontogram">
         <div className="odontogram-controls">
-          <div className="control-group">
-            <label>Numbering:</label>
-            <select 
-              value={numberingSystem} 
+          <label className="control-group">
+            <span className="control-group__label">Numbering</span>
+            <select
+              className="form-input"
+              value={numberingSystem}
               onChange={(e) => setNumberingSystem(e.target.value as 'FDI' | 'Universal')}
-              className="numbering-select"
-              style={{ padding: 'var(--space-8)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
             >
               <option value="FDI">FDI (ISO)</option>
               <option value="Universal">Universal</option>
             </select>
-          </div>
+          </label>
 
           <div className="control-group">
-            <label>Dentition:</label>
-            <div className="dentition-toggle" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-              <button 
-                className={`btn btn--sm ${dentitionType === 'adult' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => setDentitionType('adult')}
-              >
-                Adult (32)
-              </button>
-              <button 
-                className={`btn btn--sm ${dentitionType === 'child' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => setDentitionType('child')}
-              >
-                Child (20)
-              </button>
+            <span className="control-group__label">Dentition</span>
+            <div className="ws-seg" role="group" aria-label="Dentition">
+              <button className="ws-seg__btn" aria-pressed={dentitionType === 'adult'} onClick={() => setDentitionType('adult')}>Adult (32)</button>
+              <button className="ws-seg__btn" aria-pressed={dentitionType === 'child'} onClick={() => setDentitionType('child')}>Child (20)</button>
             </div>
           </div>
 
           <div className="control-group">
-            <label>Mode:</label>
-            <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
-              <button 
-                className={`btn btn--sm ${chartingMode === 'view' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => { setChartingMode('view'); setSelectedTooth(null); }}
-              >
-                <Icon name="eye" /> View
-              </button>
-              <button 
-                className={`btn btn--sm ${chartingMode === 'edit' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => setChartingMode('edit')}
-              >
-                <Icon name="edit" /> Edit
-              </button>
+            <span className="control-group__label">Mode</span>
+            <div className="ws-seg" role="group" aria-label="Mode">
+              <button className="ws-seg__btn" aria-pressed={chartingMode === 'view'} onClick={() => { setChartingMode('view'); setSelectedTooth(null); }}>View</button>
+              <button className="ws-seg__btn" aria-pressed={chartingMode === 'edit'} onClick={() => setChartingMode('edit')}>Edit</button>
             </div>
           </div>
 
-          <div className="control-group">
-            <label>Layers:</label>
-            <div className="layer-toggles" style={{ display: 'flex', gap: 'var(--space-12)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={layerFilters.findings} 
-                  onChange={(e) => setLayerFilters({...layerFilters, findings: e.target.checked})}
-                />
-                <span style={{ width: '12px', height: '12px', background: '#EF4444', borderRadius: '2px' }}></span>
-                Findings
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={layerFilters.planned} 
-                  onChange={(e) => setLayerFilters({...layerFilters, planned: e.target.checked})}
-                />
-                <span style={{ width: '12px', height: '12px', background: '#F59E0B', borderRadius: '2px' }}></span>
-                Planned
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={layerFilters.completed} 
-                  onChange={(e) => setLayerFilters({...layerFilters, completed: e.target.checked})}
-                />
-                <span style={{ width: '12px', height: '12px', background: '#10B981', borderRadius: '2px' }}></span>
-                Completed
-              </label>
+          <fieldset className="control-group">
+            <legend className="control-group__label">Layers</legend>
+            <div className="layer-toggles">
+              {(['findings', 'planned', 'completed'] as const).map((layer) => (
+                <label key={layer} className={`layer-toggle layer-toggle--${layer}`}>
+                  <input
+                    type="checkbox"
+                    checked={layerFilters[layer]}
+                    onChange={(e) => setLayerFilters({ ...layerFilters, [layer]: e.target.checked })}
+                  />
+                  <span className="layer-toggle__swatch" aria-hidden="true" />
+                  {layer.charAt(0).toUpperCase() + layer.slice(1)}
+                </label>
+              ))}
             </div>
-          </div>
-
-          <div className="control-group export-buttons" style={{ marginLeft: 'auto' }}>
-            <button className="btn btn--outline btn--sm" onClick={() => console.log('Export JSON')}>
-              <Icon name="download" /> JSON
-            </button>
-            <button className="btn btn--outline btn--sm" onClick={() => console.log('Export PDF')}>
-              <Icon name="file-text" /> PDF
-            </button>
-          </div>
+          </fieldset>
         </div>
 
-        <div className="odontogram-chart" style={{ 
-          background: 'var(--color-bg)', 
-          borderRadius: 'var(--radius-lg)', 
-          padding: 'var(--space-24)',
-          border: '1px solid var(--color-border)'
-        }}>
-          <div className="jaw-section upper" style={{ marginBottom: 'var(--space-16)' }}>
-            <div className="jaw-label" style={{ textAlign: 'center', fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>Upper</div>
-            <div className="quadrant-row" style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-24)' }}>
-              <div className="quadrant upper-right">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>UR</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.upperRight.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
-              </div>
-              <div className="midline" style={{ width: '2px', background: 'var(--color-border)', margin: '0 var(--space-8)' }}></div>
-              <div className="quadrant upper-left">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>UL</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.upperLeft.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
+        <div className="odontogram-chart">
+          {([
+            ['Upper', ['UR', teeth.upperRight], ['UL', teeth.upperLeft]],
+            ['Lower', ['LR', teeth.lowerRight], ['LL', teeth.lowerLeft]],
+          ] as const).map(([jaw, right, left]) => (
+            <div className={`jaw-section jaw-section--${jaw.toLowerCase()}`} key={jaw}>
+              <div className="jaw-label">{jaw}</div>
+              <div className="quadrant-row">
+                {[right, left].map(([label, row], i) => (
+                  <div className="quadrant" key={label}>
+                    {i === 1 && <span className="midline" aria-hidden="true" />}
+                    <div className="quadrant-label">{label}</div>
+                    <div className="teeth-row">
+                      {row.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
-
-          <div className="jaw-section lower">
-            <div className="quadrant-row" style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-24)' }}>
-              <div className="quadrant lower-right">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>LR</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.lowerRight.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
-              </div>
-              <div className="midline" style={{ width: '2px', background: 'var(--color-border)', margin: '0 var(--space-8)' }}></div>
-              <div className="quadrant lower-left">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>LL</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.lowerLeft.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
-              </div>
-            </div>
-            <div className="jaw-label" style={{ textAlign: 'center', fontWeight: 'var(--font-weight-semibold)', marginTop: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>Lower</div>
-          </div>
+          ))}
         </div>
 
-        <div className="chart-legend" style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          gap: 'var(--space-32)',
-          marginTop: 'var(--space-16)',
-          padding: 'var(--space-12)',
-          background: 'var(--color-bg-1)',
-          borderRadius: 'var(--radius-md)'
-        }}>
+        <div className="chart-legend">
           <div className="legend-section">
-            <div className="legend-title" style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)', fontSize: 'var(--font-size-sm)' }}>Status</div>
-            <div className="legend-items" style={{ display: 'flex', gap: 'var(--space-16)' }}>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ width: '16px', height: '16px', background: '#EF4444', borderRadius: '3px' }}></span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Finding</span>
-              </div>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ width: '16px', height: '16px', background: '#F59E0B', borderRadius: '3px' }}></span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Planned</span>
-              </div>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ width: '16px', height: '16px', background: '#10B981', borderRadius: '3px' }}></span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Completed</span>
-              </div>
-            </div>
+            <div className="legend-title">Status</div>
+            <ul className="legend-items">
+              <li className="legend-item"><span className="legend-swatch legend-swatch--finding" />Finding</li>
+              <li className="legend-item"><span className="legend-swatch legend-swatch--planned" />Planned</li>
+              <li className="legend-item"><span className="legend-swatch legend-swatch--completed" />Completed</li>
+            </ul>
           </div>
           <div className="legend-section">
-            <div className="legend-title" style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)', fontSize: 'var(--font-size-sm)' }}>Source</div>
-            <div className="legend-items" style={{ display: 'flex', gap: 'var(--space-16)' }}>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ background: '#7C3AED', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold' }}>AI</span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>AI Detected</span>
-              </div>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ background: '#2563EB', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold' }}>Dr</span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Dentist Added</span>
-              </div>
-            </div>
+            <div className="legend-title">Source</div>
+            <ul className="legend-items">
+              <li className="legend-item"><span className="source-tag source-tag--ai">AI</span>AI detected</li>
+              <li className="legend-item"><span className="source-tag">Dr</span>Dentist added</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -1860,203 +1771,123 @@ const DentistDashboard = () => {
         
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Clinical Chart</h2>
-            
-            {/* Patient Selection */}
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header">
-                <h3 className="card-title"><Icon name="users" /> Select Patient</h3>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Charting</p>
+                <h1 className="ws-title">Clinical chart</h1>
+                <p className="ws-lede">Pick a patient to see their odontogram, findings and notes.</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-16)', flexWrap: 'wrap' }}>
+            </header>
+
+            <section className="card chart-picker" aria-label="Patient">
+              <label className="chart-picker__field">
+                <span className="control-group__label">Patient</span>
                 <select
+                  className="form-input"
                   value={selectedChartingPatient}
                   onChange={(e) => { setSelectedChartingPatient(e.target.value); setSelectedTooth(null); }}
-                  style={{
-                    padding: 'var(--space-12) var(--space-16)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '2px solid var(--color-border)',
-                    fontSize: 'var(--font-size-base)',
-                    minWidth: '300px',
-                    background: 'var(--color-bg)'
-                  }}
                 >
-                  <option value="">-- Select a patient --</option>
+                  <option value="">Choose a patient</option>
                   {chartingPatients.map(patient => (
                     <option key={patient.patient_user_id} value={patient.patient_user_id}>{patient.patient_name}</option>
                   ))}
                 </select>
-                
-                {chartingPatient && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '50%',
-                      background: 'var(--color-primary)',
-                      color: 'white',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 'var(--font-weight-bold)'
-                    }}>
-                      {chartingPatient.patient_name.split(' ').map(n => n[0]).join('')}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{chartingPatient.patient_name}</div>
-                      <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                        {Object.keys(patientToothData).length} teeth with findings
-                      </div>
-                    </div>
+              </label>
+              {chartingPatient && (
+                <div className="ws-case__who">
+                  <span className="ws-avatar ws-avatar--lg" aria-hidden="true">{chartingPatient.patient_name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                  <div className="ws-row__body">
+                    <div className="ws-row__title">{chartingPatient.patient_name}</div>
+                    <div className="ws-row__meta">{Object.keys(patientToothData).length} teeth with findings</div>
                   </div>
-                )}
-              </div>
-            </div>
+                </div>
+              )}
+              {chartingPatients.length === 0 && (
+                <p className="ws-row__meta">No connected patients yet. Accept a request in the patients hub first.</p>
+              )}
+            </section>
 
-            {/* Odontogram */}
             {selectedChartingPatient ? (
               chartDataAvailable ? (
-                <div style={{ display: 'grid', gridTemplateColumns: selectedTooth ? '2fr 1fr' : '1fr', gap: 'var(--space-24)' }}>
-                  <div className="card">
+                <div className={`chart-layout${selectedTooth ? ' chart-layout--detail' : ''}`}>
+                  <section className="card" aria-labelledby="chart-title">
                     <div className="card-header">
-                      <h3 className="card-title"><Icon name="tooth" /> Dental Chart - {chartingPatient?.patient_name}</h3>
+                      <h2 className="card-title" id="chart-title">Dental chart · {chartingPatient?.patient_name}</h2>
                     </div>
                     {renderDentistOdontogram()}
-                  </div>
+                  </section>
 
-                  {/* Tooth Details Panel (when in edit mode and tooth selected) */}
                   {selectedTooth && chartingMode === 'edit' && (
-                    <div className="card" style={{ alignSelf: 'start' }}>
+                    <section className="card tooth-panel" aria-labelledby="tooth-title">
                       <div className="card-header">
-                        <h3 className="card-title">Tooth #{selectedTooth}</h3>
+                        <h2 className="card-title" id="tooth-title">Tooth {selectedTooth}</h2>
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-                        <div>
-                          <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                            Condition
-                          </label>
-                          {patientToothData[selectedTooth]?.condition ? (
-                            <div style={{ 
-                              padding: 'var(--space-12)', 
-                              background: 'var(--color-bg-1)', 
-                              borderRadius: 'var(--radius-md)',
-                              border: '1px solid var(--color-border)'
-                            }}>
-                              {patientToothData[selectedTooth].condition}
-                            </div>
-                          ) : (
-                            <div style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-                              No conditions recorded
-                            </div>
-                          )}
-                        </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                          Notes
-                        </label>
+                      <div className="tooth-panel__group">
+                        <span className="control-group__label">Condition</span>
+                        {patientToothData[selectedTooth]?.condition ? (
+                          <p className="tooth-panel__condition">{patientToothData[selectedTooth].condition}</p>
+                        ) : (
+                          <p className="ws-row__meta">No conditions recorded.</p>
+                        )}
+                      </div>
+                      <label className="tooth-panel__group">
+                        <span className="control-group__label">Notes</span>
                         <textarea
+                          className="form-input tooth-panel__notes"
                           value={toothNotes[selectedTooth] || ''}
                           onChange={(e) => setToothNotes(prev => ({ ...prev, [selectedTooth]: e.target.value }))}
-                          placeholder="Add clinical notes..."
-                          style={{
-                            width: '100%',
-                            minHeight: '100px',
-                            padding: 'var(--space-12)',
-                            borderRadius: 'var(--radius-md)',
-                            border: '2px solid var(--color-border)',
-                            fontSize: 'var(--font-size-base)',
-                            resize: 'vertical'
-                          }}
+                          placeholder="Clinical notes for this tooth"
                         />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                          Quick Actions
-                        </label>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' }}>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark as missing')}>
-                            Mark Missing
-                          </button>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Add restoration')}>
-                            Add Restoration
-                          </button>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark implant')}>
-                            Mark Implant
-                          </button>
+                      </label>
+                      <div className="tooth-panel__group">
+                        <span className="control-group__label">Quick actions</span>
+                        <div className="ws-head__actions">
+                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark as missing')}>Mark missing</button>
+                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Add restoration')}>Add restoration</button>
+                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark implant')}>Mark implant</button>
                         </div>
                       </div>
-
-                        <button className="btn btn--primary btn--full" onClick={() => {
-                          console.log('Save tooth', selectedTooth, toothNotes[selectedTooth]);
-                          setSelectedTooth(null);
-                        }}>
-                          <Icon name="save" /> Save Changes
-                        </button>
-                      </div>
-                    </div>
+                      <button className="btn btn--primary" onClick={() => {
+                        console.log('Save tooth', selectedTooth, toothNotes[selectedTooth]);
+                        setSelectedTooth(null);
+                      }}>
+                        <Icon name="save" size={16} /> Save changes
+                      </button>
+                    </section>
                   )}
                 </div>
               ) : (
-                <div className="card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-                  <Icon name="tooth" />
-                  <h3 style={{ marginTop: 'var(--space-16)', marginBottom: 'var(--space-8)' }}>Chart Data Not Available</h3>
-                  <p style={{ color: 'var(--color-text-secondary)' }}>
-                    Clinical charting data is not available from the backend yet. Once chart data is connected, it will appear here.
-                  </p>
+                <div className="card ws-empty">
+                  <span className="ws-empty__mark"><Icon name="tooth" /></span>
+                  <p className="ws-empty__title">Charting is not connected yet</p>
+                  <p className="ws-empty__copy">The odontogram appears here once the backend provides chart data for this patient.</p>
                 </div>
               )
             ) : (
-              <div className="card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-                <Icon name="tooth" />
-                <h3 style={{ marginTop: 'var(--space-16)', marginBottom: 'var(--space-8)' }}>Select a Patient</h3>
-                <p style={{ color: 'var(--color-text-secondary)' }}>
-                  Choose a patient from the dropdown above to view and edit their dental chart.
-                </p>
+              <div className="card ws-empty">
+                <span className="ws-empty__mark"><Icon name="tooth" /></span>
+                <p className="ws-empty__title">Choose a patient</p>
+                <p className="ws-empty__copy">Their dental chart opens here, ready to view or edit.</p>
               </div>
             )}
 
-            {/* Conditions Summary */}
             {selectedChartingPatient && patientConditions.length > 0 && (
-              <div className="card" style={{ marginTop: 'var(--space-24)' }}>
+              <section className="card ws-section" aria-labelledby="conditions-title">
                 <div className="card-header">
-                  <h3 className="card-title"><Icon name="activity" /> Recorded Conditions</h3>
+                  <h2 className="card-title" id="conditions-title">Recorded conditions</h2>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 'var(--space-12)' }}>
+                <ul className="conditions-grid">
                   {patientConditions.map((cond, idx) => (
-                    <div key={idx} style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-12)',
-                      padding: 'var(--space-12)',
-                      background: 'var(--color-bg-1)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--color-border)'
-                    }}>
-                      <div style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        background: cond.source === 'AI' ? '#7C3AED' : '#2563EB',
-                        color: 'white',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 'var(--font-size-sm)',
-                        fontWeight: 'var(--font-weight-bold)'
-                      }}>
-                        {cond.tooth}
-                      </div>
+                    <li key={idx} className="condition-item">
+                      <span className={`source-tag${cond.source === 'AI' ? ' source-tag--ai' : ''} condition-item__tooth`}>{cond.tooth}</span>
                       <div>
-                        <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{cond.condition}</div>
-                        <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
-                          {cond.source === 'AI' ? 'AI Detected' : 'Dentist Confirmed'}
-                        </div>
+                        <div className="ws-row__title">{cond.condition}</div>
+                        <div className="ws-row__meta">{cond.source === 'AI' ? 'AI detected' : 'Dentist confirmed'}</div>
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              </div>
+                </ul>
+              </section>
             )}
           </>
         );

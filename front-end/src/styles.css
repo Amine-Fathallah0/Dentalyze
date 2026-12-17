@@ -2070,13 +2070,6 @@ button,
     justify-content: center;
 }
 
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    font-size: var(--font-size-sm);
-}
-
 .legend-color {
     width: 20px;
     height: 20px;
@@ -4432,36 +4425,6 @@ html.theme-transitioning *::after {
 
 /* Clinical Odontogram */
 
-.clinical-odontogram {
-    background: white;
-    border-radius: var(--radius-lg);
-    padding: var(--space-24);
-    border: 1px solid var(--color-card-border);
-}
-
-.odontogram-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-16);
-    align-items: center;
-    padding-bottom: var(--space-16);
-    border-bottom: 1px solid var(--color-card-border-inner);
-    margin-bottom: var(--space-20);
-}
-
-.control-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-}
-
-.control-group label {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-    white-space: nowrap;
-}
-
 .toggle-group {
     display: flex;
     border-radius: var(--radius-md);
@@ -4489,11 +4452,6 @@ html.theme-transitioning *::after {
 
 .toggle-btn:hover:not(.active) {
     background: var(--color-background-secondary);
-}
-
-.layer-toggles {
-    display: flex;
-    gap: var(--space-12);
 }
 
 .layer-toggle {
@@ -4529,56 +4487,9 @@ html.theme-transitioning *::after {
 
 /* Odontogram Chart Grid */
 
-.odontogram-chart {
-    padding: var(--space-20) 0;
-}
-
-.jaw-section {
-    margin-bottom: var(--space-16);
-}
-
-.jaw-section.lower {
-    margin-bottom: 0;
-}
-
-.jaw-label {
-    text-align: center;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-secondary);
-    margin-bottom: var(--space-8);
-}
-
-.quadrant-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-4);
-}
-
 .quadrant {
     flex: 1;
     max-width: 400px;
-}
-
-.quadrant-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-    text-align: center;
-    margin-bottom: var(--space-4);
-}
-
-.teeth-row {
-    display: flex;
-    gap: var(--space-4);
-    justify-content: center;
-}
-
-.midline {
-    width: 2px;
-    height: 60px;
-    background: linear-gradient(to bottom, var(--color-border), transparent, var(--color-border));
-    margin: 0 var(--space-8);
 }
 
 .jaw-divider {
@@ -4589,105 +4500,7 @@ html.theme-transitioning *::after {
 
 /* Tooth SVG Component */
 
-.tooth-svg-container {
-    position: relative;
-    cursor: pointer;
-    transition: all var(--duration-fast);
-    border-radius: var(--radius-sm);
-    padding: var(--space-4);
-    width: 50px;
-    height: 60px;
-}
-
-.tooth-svg-container .tooth-svg {
-    width: 40px;
-    height: 40px;
-}
-
-.tooth-svg-container:hover {
-    background: var(--color-background-secondary);
-    transform: scale(1.1);
-}
-
-.tooth-svg-container.selected {
-    background: rgba(59, 130, 246, 0.1);
-    box-shadow: 0 0 0 2px var(--color-primary);
-}
-
-.tooth-svg-container.tooth-urgent {
-    box-shadow: 0 0 0 2px #EF4444;
-}
-
-.tooth-svg-container.tooth-monitor {
-    box-shadow: 0 0 0 2px #F59E0B;
-}
-
-.tooth-svg {
-    display: block;
-}
-
-.tooth-base {
-    fill: white;
-    stroke: var(--color-border);
-    stroke-width: 1.5;
-}
-
-.tooth-base.missing {
-    fill: #F3F4F6;
-    stroke-dasharray: 3 2;
-}
-
-.tooth-surface {
-    fill: white;
-    stroke: var(--color-border);
-    stroke-width: 0.5;
-    cursor: pointer;
-    transition: fill var(--duration-fast);
-}
-
-.tooth-surface:hover {
-    fill: rgba(59, 130, 246, 0.2);
-}
-
 /* Surface state colors */
-
-.surface-finding,
-.surface-ai-finding {
-    fill: rgba(239, 68, 68, 0.3);
-    stroke: #EF4444;
-}
-
-.surface-ai-finding {
-    fill: rgba(139, 92, 246, 0.3);
-    stroke: #8B5CF6;
-}
-
-.surface-planned {
-    fill: rgba(59, 130, 246, 0.3);
-    stroke: #3B82F6;
-}
-
-.surface-completed {
-    fill: rgba(16, 185, 129, 0.3);
-    stroke: #10B981;
-}
-
-.surface-existing {
-    fill: rgba(107, 114, 128, 0.3);
-    stroke: #6B7280;
-}
-
-.tooth-number {
-    text-align: center;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-    margin-top: var(--space-2);
-}
-
-.ai-indicator {
-    animation: pulse 2s infinite;
-}
 
 @keyframes pulse {
     0%,
@@ -4714,36 +4527,6 @@ html.theme-transitioning *::after {
 }
 
 /* Chart Legend */
-
-.chart-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-24);
-    justify-content: center;
-    padding-top: var(--space-16);
-    border-top: 1px solid var(--color-card-border-inner);
-    margin-top: var(--space-16);
-}
-
-.legend-section {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-}
-
-.legend-title {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-secondary);
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-}
 
 .legend-swatch {
     width: 16px;
@@ -4805,22 +4588,6 @@ html.theme-transitioning *::after {
 
 /* Additional Odontogram Control Styles */
 
-.numbering-select {
-    padding: var(--space-6) var(--space-12);
-    font-size: var(--font-size-sm);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: white;
-    cursor: pointer;
-}
-
-.dentition-toggle {
-    display: flex;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-}
-
 .layer-checkbox {
     display: flex;
     align-items: center;
@@ -4854,16 +4621,6 @@ html.theme-transitioning *::after {
 .layer-swatch.completed {
     background: rgba(16, 185, 129, 0.6);
     border: 1px solid #10B981;
-}
-
-.export-buttons {
-    margin-left: auto;
-    gap: var(--space-8);
-}
-
-.legend-items {
-    display: flex;
-    gap: var(--space-12);
 }
 
 .source-badge {
@@ -4907,36 +4664,12 @@ html.theme-transitioning *::after {
 
 /* AI Indicator for Tooth SVG */
 
-.ai-indicator {
-    fill: #8B5CF6;
-}
-
-.ai-indicator-text {
-    fill: white;
-    font-size: 8px;
-    font-weight: bold;
-    text-anchor: middle;
-    dominant-baseline: middle;
-}
-
 /* Status indicators for missing/implant teeth */
 
 .status-indicator {
     stroke: #6B7280;
     stroke-width: 2;
     fill: none;
-}
-
-.missing-x {
-    stroke: #9CA3AF;
-}
-
-.implant-circle {
-    stroke: #3B82F6;
-}
-
-.implant-line {
-    stroke: #3B82F6;
 }
 
 /* Tooth Pad (Quick Actions Panel) */
@@ -5832,30 +5565,14 @@ html.theme-transitioning *::after {
         margin-top: var(--space-16);
         transform: none;
     }
-    .teeth-row {
-        flex-wrap: wrap;
-    }
+
     .perio-indices {
         flex-direction: column;
     }
 }
 
 @media (max-width: 768px) {
-    .odontogram-controls {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    .control-group {
-        justify-content: space-between;
-    }
-    .quadrant-row {
-        flex-direction: column;
-    }
-    .midline {
-        width: 100%;
-        height: 2px;
-        margin: var(--space-8) 0;
-    }
+
     .perio-flags {
         grid-template-columns: 1fr;
     }
