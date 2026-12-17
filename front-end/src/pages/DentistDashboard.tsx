@@ -1372,124 +1372,96 @@ const DentistDashboard = () => {
       case 'dentist-upload':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>New Analysis</h2>
-
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header">
-                <h3 className="card-title">Upload CT Scan</h3>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">AI analysis</p>
+                <h1 className="ws-title">New analysis</h1>
+                <p className="ws-lede">Upload a radiograph for one of your patients; the AI draft appears in their case once it is read.</p>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-                <div>
-                  <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                    Select Patient
-                  </label>
-                  <select
-                    value={selectedPatientForUpload}
-                    onChange={(e) => setSelectedPatientForUpload(e.target.value)}
-                    style={{
-                      padding: 'var(--space-12) var(--space-16)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '2px solid var(--color-border)',
-                      fontSize: 'var(--font-size-base)',
-                      minWidth: '300px',
-                      background: 'var(--color-bg)'
-                    }}
-                  >
-                    <option value="">-- Select a patient --</option>
-                    {activePatients.map(patient => (
-                      <option key={patient.id} value={patient.id}>{patient.patient_name}</option>
-                    ))}
-                  </select>
-                  {activePatients.length === 0 && (
-                    <p style={{ marginTop: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>
-                      No connected patients yet. Approve requests to upload scans.
-                    </p>
-                  )}
-                </div>
+            </header>
 
-                <div
-                  className={`upload-dropzone${isDragging ? ' is-dragging' : ''}`}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  style={{
-                    border: '2px dashed var(--color-border)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 'var(--space-32)',
-                    textAlign: 'center',
-                    background: isDragging ? 'var(--color-bg-1)' : 'transparent'
-                  }}
+            <section className="card upload-panel" aria-label="Upload a scan">
+              <label className="upload-panel__field">
+                <span className="control-group__label">Patient</span>
+                <select
+                  className="form-input"
+                  value={selectedPatientForUpload}
+                  onChange={(e) => setSelectedPatientForUpload(e.target.value)}
                 >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.dcm"
-                    onChange={handleInputChange}
-                    style={{ display: 'none' }}
-                  />
-
-                  {uploadPreview ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', alignItems: 'center' }}>
-                      <img
-                        src={uploadPreview}
-                        alt="Preview"
-                        style={{ maxWidth: '280px', borderRadius: 'var(--radius-md)' }}
-                      />
-                      <button className="btn btn--outline btn--sm" onClick={clearUpload}>
-                        Remove File
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <Icon name="upload" />
-                      <p style={{ marginTop: 'var(--space-12)' }}>Drag and drop a scan here, or</p>
-                      <button className="btn btn--outline btn--sm" onClick={() => fileInputRef.current?.click()}>
-                        Choose File
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {uploadedFile && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <strong>{uploadedFile.name}</strong>
-                      <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                        {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB
-                      </div>
-                    </div>
-                    <span className="status-badge" style={{ textTransform: 'capitalize' }}>{uploadStatus}</span>
-                  </div>
+                  <option value="">Choose a patient</option>
+                  {activePatients.map(patient => (
+                    <option key={patient.id} value={patient.id}>{patient.patient_name}</option>
+                  ))}
+                </select>
+                {activePatients.length === 0 && (
+                  <span className="ws-row__meta">No connected patients yet. Accept a request in the patients hub to upload scans.</span>
                 )}
+              </label>
 
-                {uploadStatus !== 'idle' && (
-                  <div style={{ width: '100%' }}>
-                    <div style={{ height: '8px', background: 'var(--color-bg-1)', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div style={{ width: `${uploadProgress}%`, height: '100%', background: 'var(--color-primary)' }} />
-                    </div>
+              <div
+                className={`upload-dropzone${isDragging ? ' is-dragging' : ''}${uploadPreview ? ' has-file' : ''}`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.dcm"
+                  onChange={handleInputChange}
+                  hidden
+                />
+                {uploadPreview ? (
+                  <div className="upload-dropzone__preview">
+                    <img src={uploadPreview} alt="The chosen scan" />
+                    <button className="btn btn--ghost btn--sm" onClick={clearUpload}>Remove file</button>
                   </div>
+                ) : (
+                  <>
+                    <span className="ws-empty__mark"><Icon name="upload" /></span>
+                    <p className="ws-empty__title">Drop a scan here</p>
+                    <p className="ws-empty__copy">JPG, PNG or DICOM</p>
+                    <button className="btn btn--outline btn--sm" onClick={() => fileInputRef.current?.click()}>Choose a file</button>
+                  </>
                 )}
-
-                {uploadError && (
-                  <div style={{ color: '#B91C1C', background: '#FEE2E2', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)' }}>
-                    {uploadError}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                  <button
-                    className="btn btn--primary"
-                    onClick={() => void handleUpload()}
-                    disabled={!uploadedFile || !selectedPatientForUpload || uploadStatus === 'uploading' || uploadStatus === 'processing'}
-                  >
-                    <Icon name="upload" /> Upload & Analyze
-                  </button>
-                  <button className="btn btn--outline" onClick={clearUpload} disabled={!uploadedFile}>
-                    Clear
-                  </button>
-                </div>
               </div>
-            </div>
+
+              {uploadedFile && (
+                <div className="upload-panel__file">
+                  <div className="ws-row__body">
+                    <div className="ws-row__title">{uploadedFile.name}</div>
+                    <div className="ws-row__meta">{(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB</div>
+                  </div>
+                  <span className="status-badge uploaded">{uploadStatus.charAt(0).toUpperCase() + uploadStatus.slice(1)}</span>
+                </div>
+              )}
+
+              {uploadStatus !== 'idle' && (
+                <div
+                  className="upload-progress"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={uploadProgress}
+                  aria-label="Upload progress"
+                >
+                  <div className="upload-progress__bar" style={{ width: `${uploadProgress}%` }} />
+                </div>
+              )}
+
+              {uploadError && <p className="ws-alert" role="alert">{uploadError}</p>}
+
+              <div className="upload-panel__actions">
+                <button className="btn btn--ghost" onClick={clearUpload} disabled={!uploadedFile}>Clear</button>
+                <button
+                  className="btn btn--primary"
+                  onClick={() => void handleUpload()}
+                  disabled={!uploadedFile || !selectedPatientForUpload || uploadStatus === 'uploading' || uploadStatus === 'processing'}
+                >
+                  <Icon name="upload" size={16} /> Upload and analyze
+                </button>
+              </div>
+            </section>
           </>
         );
 
@@ -1509,257 +1481,109 @@ const DentistDashboard = () => {
         );
 
       // ============== DENTIST PROFILE ==============
-      case 'dentist-profile':
+      case 'dentist-profile': {
+        const profileFields: { icon: string; label: string; value: string; code?: boolean }[] = [
+          { icon: 'users', label: 'Full name', value: profileForm.name },
+          { icon: 'mail', label: 'Email', value: profileForm.email },
+          { icon: 'hash', label: 'Dentist code', value: meData?.dentist_code ?? '—', code: true },
+          { icon: 'shield', label: 'License number', value: dentistProfile.licenseNumber },
+          { icon: 'briefcase', label: 'Clinic or practice', value: profileForm.clinic },
+          { icon: 'award', label: 'Specialization', value: profileForm.specialization },
+          { icon: 'phone', label: 'Phone', value: profileForm.phone },
+          { icon: 'map-pin', label: 'Address', value: profileForm.address },
+          { icon: 'clock', label: 'Availability', value: profileForm.availability },
+        ];
+        const editFields: { key: keyof typeof profileForm; label: string; type: string; wide?: boolean }[] = [
+          { key: 'name', label: 'Full name', type: 'text' },
+          { key: 'email', label: 'Email', type: 'email' },
+          { key: 'phone', label: 'Phone', type: 'tel' },
+          { key: 'clinic', label: 'Clinic or practice', type: 'text' },
+          { key: 'specialization', label: 'Specialization', type: 'text' },
+          { key: 'availability', label: 'Availability', type: 'text' },
+          { key: 'address', label: 'Address', type: 'text', wide: true },
+        ];
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>My Profile</h2>
-            
-            {/* Action Feedback Toast */}
-            {actionFeedback && (
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 'var(--space-12)', 
-                padding: 'var(--space-16)', 
-                background: actionFeedback.type === 'success' ? '#D1FAE5' : actionFeedback.type === 'error' ? '#FEE2E2' : '#DBEAFE',
-                color: actionFeedback.type === 'success' ? '#047857' : actionFeedback.type === 'error' ? '#B91C1C' : '#1D4ED8',
-                borderRadius: 'var(--radius-md)',
-                marginBottom: 'var(--space-16)',
-                borderLeft: `4px solid ${actionFeedback.type === 'success' ? '#10B981' : actionFeedback.type === 'error' ? '#EF4444' : '#3B82F6'}`
-              }}>
-                <Icon name={actionFeedback.type === 'success' ? 'check-circle' : 'info'} />
-                <span>{actionFeedback.message}</span>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Account</p>
+                <h1 className="ws-title">Your profile</h1>
+                <p className="ws-lede">What patients see when they look you up, and your dentist code to share with them.</p>
               </div>
-            )}
-            
-            <div className="profile-container">
-              <div className="card">
-                <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 className="card-title">Professional Information</h3>
-                  {!isEditingProfile ? (
-                    <button className="btn btn--primary btn--sm" onClick={() => setIsEditingProfile(true)}>
-                      <Icon name="edit" /> Edit Profile
-                    </button>
-                  ) : (
-                    <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                      <button className="btn btn--success btn--sm" onClick={handleProfileSave}>
-                        <Icon name="save" /> Save Changes
-                      </button>
-                      <button className="btn btn--outline btn--sm" onClick={handleProfileCancel}>
-                        <Icon name="x" /> Cancel
-                      </button>
-                    </div>
-                  )}
-                </div>
-                
+              <div className="ws-head__actions">
                 {!isEditingProfile ? (
-                  // View Mode
-                  <div className="profile-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-20)' }}>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="users" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Full Name</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.name}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="mail" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Email</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.email}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="hash" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Dentist Code</span>
-                        <span className="profile-value code" style={{ fontWeight: 'var(--font-weight-bold)', fontFamily: 'monospace', background: 'var(--color-primary)', color: 'white', padding: '4px 10px', borderRadius: 'var(--radius-sm)' }}>{meData?.dentist_code ?? '—'}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="shield" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>License Number</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{dentistProfile.licenseNumber}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="briefcase" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Clinic/Practice</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.clinic}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="award" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Specialization</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.specialization}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="phone" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Phone</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.phone}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="map-pin" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Address</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.address}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="clock" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Availability</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.availability}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: '#10B981', marginTop: '2px' }}><Icon name="check-circle" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Account Status</span>
-                        <span className={`status-badge ${dentistProfile.status}`} style={{ background: '#D1FAE5', color: '#047857', padding: '4px 12px', borderRadius: '12px', fontSize: 'var(--font-size-xs)', fontWeight: 'var(--font-weight-semibold)', textTransform: 'capitalize' }}>{dentistProfile.status}</span>
-                      </div>
-                    </div>
-                  </div>
+                  <button className="btn btn--primary" onClick={() => setIsEditingProfile(true)}>
+                    <Icon name="edit" size={16} /> Edit profile
+                  </button>
                 ) : (
-                  // Edit Mode
-                  <div className="profile-edit-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-20)' }}>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="users" /> Full Name
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.name}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, name: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="mail" /> Email
-                      </label>
-                      <input 
-                        type="email" 
-                        value={profileForm.email}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, email: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="phone" /> Phone
-                      </label>
-                      <input 
-                        type="tel" 
-                        value={profileForm.phone}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, phone: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="briefcase" /> Clinic/Practice
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.clinic}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, clinic: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="award" /> Specialization
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.specialization}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, specialization: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="clock" /> Availability
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.availability}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, availability: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="map-pin" /> Address
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.address}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, address: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    
-                    {/* Non-editable fields info */}
-                    <div style={{ gridColumn: 'span 2', padding: 'var(--space-16)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', marginTop: 'var(--space-8)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', marginBottom: 'var(--space-12)', color: 'var(--color-text-secondary)' }}>
-                        <Icon name="info" />
-                        <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>The following fields cannot be edited:</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: 'var(--space-24)', flexWrap: 'wrap' }}>
-                        <div><strong>Dentist Code:</strong> {meData?.dentist_code ?? '—'}</div>
-                        <div><strong>License Number:</strong> {dentistProfile.licenseNumber}</div>
-                        <div><strong>Status:</strong> {dentistProfile.status}</div>
-                      </div>
-                    </div>
-                  </div>
+                  <>
+                    <button className="btn btn--ghost" onClick={handleProfileCancel}>Cancel</button>
+                    <button className="btn btn--primary" onClick={handleProfileSave}>
+                      <Icon name="save" size={16} /> Save changes
+                    </button>
+                  </>
                 )}
               </div>
-              
-              <div className="card" style={{ marginTop: 'var(--space-24)' }}>
-                <div className="card-header">
-                  <h3 className="card-title">Statistics</h3>
-                </div>
-                <div className="stats-grid-small" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-16)' }}>
-                  <div className="stat-item" style={{ textAlign: 'center', padding: 'var(--space-20)', background: 'linear-gradient(135deg, var(--color-bg-1) 0%, rgba(59, 130, 246, 0.12) 100%)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(59, 130, 246, 0.1)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-8)' }}>
-                      <div style={{ width: '40px', height: '40px', background: 'var(--color-primary)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Icon name="users" />
-                      </div>
-                    </div>
-                    <span className="stat-number" style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', color: 'var(--color-primary)', display: 'block' }}>{activePatients.length}</span>
-                    <span className="stat-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>Active Patients</span>
-                  </div>
-                  <div className="stat-item" style={{ textAlign: 'center', padding: 'var(--space-20)', background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.15) 100%)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(245, 158, 11, 0.1)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-8)' }}>
-                      <div style={{ width: '40px', height: '40px', background: '#F59E0B', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Icon name="user-plus" />
-                      </div>
-                    </div>
-                    <span className="stat-number" style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', color: '#F59E0B', display: 'block' }}>{pendingRequestsState.length}</span>
-                    <span className="stat-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>Pending Requests</span>
-                  </div>
-                  <div className="stat-item" style={{ textAlign: 'center', padding: 'var(--space-20)', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.15) 100%)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(16, 185, 129, 0.1)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-8)' }}>
-                      <div style={{ width: '40px', height: '40px', background: '#10B981', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Icon name="activity" />
-                      </div>
-                    </div>
-                    <span className="stat-number" style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', color: '#10B981', display: 'block' }}>{casesThisMonth}</span>
-                    <span className="stat-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>Cases This Month</span>
-                  </div>
-                </div>
+            </header>
+
+            <ul className="ws-stats" aria-label="Your practice">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Active patients</span>
+                <span className="ws-stat__value">{activePatients.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Pending requests</span>
+                <span className="ws-stat__value">{pendingRequestsState.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Cases this month</span>
+                <span className="ws-stat__value">{casesThisMonth}</span>
+              </li>
+            </ul>
+
+            <section className="card" aria-labelledby="profile-title">
+              <div className="card-header">
+                <h2 className="card-title" id="profile-title">Professional information</h2>
+                <span className={`status-badge ${dentistProfile.status}`}>
+                  {dentistProfile.status.charAt(0).toUpperCase() + dentistProfile.status.slice(1)}
+                </span>
               </div>
-            </div>
+
+              {!isEditingProfile ? (
+                <dl className="profile-grid">
+                  {profileFields.map((field) => (
+                    <div className="profile-item" key={field.label}>
+                      <span className="ws-chip" aria-hidden="true"><Icon name={field.icon} /></span>
+                      <div>
+                        <dt className="profile-label">{field.label}</dt>
+                        <dd className={`profile-value${field.code ? ' profile-value--code' : ''}`}>{field.value}</dd>
+                      </div>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <div className="profile-grid">
+                  {editFields.map((field) => (
+                    <label className={`profile-field${field.wide ? ' profile-field--wide' : ''}`} key={field.key}>
+                      <span className="profile-label">{field.label}</span>
+                      <input
+                        className="form-input"
+                        type={field.type}
+                        value={profileForm[field.key]}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      />
+                    </label>
+                  ))}
+                  <p className="profile-locked">
+                    <Icon name="info" size={16} />
+                    Your dentist code ({meData?.dentist_code ?? '—'}), license number and account status are set by the clinic and cannot be changed here.
+                  </p>
+                </div>
+              )}
+            </section>
           </>
         );
+      }
 
       // ============== CLINICAL CHARTING ==============
       case 'dentist-charting': {
@@ -1940,6 +1764,11 @@ const DentistDashboard = () => {
           pendingRequestsState.length,
       }}
     >
+      {actionFeedback && (
+        <p className={`ws-alert ws-alert--${actionFeedback.type === 'success' ? 'ok' : actionFeedback.type === 'error' ? 'error' : 'info'}`} role="status">
+          {actionFeedback.message}
+        </p>
+      )}
       {renderContent()}
 
       {/* Appointment Scheduler Modal */}
