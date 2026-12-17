@@ -1299,253 +1299,163 @@ const DentistDashboard = () => {
         );
 
       // ============== DENTIST APPOINTMENTS ==============
-      case 'dentist-appointments':
+      case 'dentist-appointments': {
+        const todayStr = formatLocalDate(new Date());
+        const renderDay = (cell: Date) => {
+          const dateStr = formatLocalDate(cell);
+          const count = appointments.filter((a) => a.date === dateStr).length;
+          const classes = ['cal-day'];
+          if (dateStr === todayStr) classes.push('cal-day--today');
+          if (count > 0) classes.push('cal-day--busy');
+          return (
+            <button
+              key={dateStr}
+              className={classes.join(' ')}
+              aria-pressed={dateStr === selectedDateStr}
+              aria-label={`${cell.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${count} ${count === 1 ? 'appointment' : 'appointments'}`}
+              onClick={() => setSelectedDate(cell)}
+            >
+              <span className="cal-day__n">{cell.getDate()}</span>
+              <span className="cal-day__count">{count > 0 ? `${count} appt` : '·'}</span>
+            </button>
+          );
+        };
+        const shiftMonth = (delta: number) => {
+          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + delta, 1);
+          setCalendarMonth(next);
+          setSelectedDate(next);
+        };
+        const shiftWeek = (delta: number) => {
+          const next = new Date(weekStart);
+          next.setDate(weekStart.getDate() + delta * 7);
+          setSelectedDate(next);
+          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+        };
+        const shift = overviewMode === 'month' ? shiftMonth : shiftWeek;
+        const unit = overviewMode === 'month' ? 'month' : 'week';
         return (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-24)' }}>
-              <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', margin: 0 }}>Appointments</h2>
-              <button className="btn btn--outline" onClick={() => setShowAvailability(true)}>
-                Manage Availability
-              </button>
-            </div>
-            
-            {/* Today's Schedule Highlight */}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Schedule</p>
+                <h1 className="ws-title">Appointments</h1>
+                <p className="ws-lede">
+                  <strong>{todaysAppointments.length}</strong> today · <strong>{appointments.length}</strong> on the books
+                </p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => setShowAvailability(true)}>
+                  <Icon name="clock" size={16} /> Availability
+                </button>
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Schedule new
+                </button>
+              </div>
+            </header>
+
             {todaysAppointments.length > 0 && (
-              <div className="card" style={{ 
-                marginBottom: 'var(--space-24)',
-                background: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)',
-                border: '1px solid #F59E0B'
-              }}>
-                <div className="card-body" style={{ padding: 'var(--space-20)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', color: '#B45309', fontWeight: 'var(--font-weight-semibold)', marginBottom: '4px' }}>
-                        TODAY'S SCHEDULE
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: '4px' }}>
-                        {todaysAppointments.length} Appointment{todaysAppointments.length !== 1 ? 's' : ''} Today
-                      </div>
-                      <div style={{ color: 'var(--color-text-secondary)' }}>
-                        Next: {getAppointmentTypeLabel(todaysAppointments[0].type)} with {todaysAppointments[0].patientName} at {formatTime(todaysAppointments[0].time)}
-                      </div>
-                    </div>
-                    <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
-                      <Icon name="calendar" />
-                      Schedule New
-                    </button>
-                  </div>
+              <div className="ws-banner">
+                <div>
+                  <p className="ws-banner__kicker">Today</p>
+                  <p className="ws-banner__title">
+                    {todaysAppointments.length} {todaysAppointments.length === 1 ? 'appointment' : 'appointments'}
+                  </p>
+                  <p className="ws-banner__copy">
+                    Next: {getAppointmentTypeLabel(todaysAppointments[0].type)} with {todaysAppointments[0].patientName} at {formatTime(todaysAppointments[0].time)}
+                  </p>
                 </div>
               </div>
             )}
 
-            {/* Overview */}
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h3 className="card-title" style={{ margin: 0 }}>Overview</h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {overviewMode === 'month' ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
-                          setCalendarMonth(next);
-                          setSelectedDate(next);
-                        }}
-                        aria-label="Previous month"
-                      >
-                        ‹
-                      </button>
-                      <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{calendarLabel}</span>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
-                          setCalendarMonth(next);
-                          setSelectedDate(next);
-                        }}
-                        aria-label="Next month"
-                      >
-                        ›
-                      </button>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(weekStart);
-                          next.setDate(weekStart.getDate() - 7);
-                          setSelectedDate(next);
-                          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
-                        }}
-                        aria-label="Previous week"
-                      >
-                        ‹
-                      </button>
-                      <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{weekLabel}</span>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(weekStart);
-                          next.setDate(weekStart.getDate() + 7);
-                          setSelectedDate(next);
-                          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
-                        }}
-                        aria-label="Next week"
-                      >
-                        ›
-                      </button>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      className={`btn btn--sm ${overviewMode === 'week' ? 'btn--primary' : 'btn--outline'}`}
-                      onClick={() => setOverviewMode('week')}
-                    >
-                      Week
-                    </button>
-                    <button
-                      className={`btn btn--sm ${overviewMode === 'month' ? 'btn--primary' : 'btn--outline'}`}
-                      onClick={() => setOverviewMode('month')}
-                    >
-                      Month
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div style={{ padding: 'var(--space-16)' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 10 }}>
-                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                    <div key={day} style={{ fontSize: 'var(--font-size-xs)', textTransform: 'uppercase', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
-                      {day}
-                    </div>
-                  ))}
-                </div>
-                {overviewMode === 'month' ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
-                    {calendarCells.map((cell, idx) => {
-                      if (!cell) {
-                        return <div key={`blank-${idx}`} />;
-                      }
-                      const dateStr = formatLocalDate(cell);
-                      const dayAppointments = appointments.filter((a) => a.date === dateStr);
-                      const isSelected = dateStr === selectedDateStr;
-                      const isToday = dateStr === formatLocalDate(new Date());
-                      return (
-                        <button
-                          key={dateStr}
-                          onClick={() => setSelectedDate(cell)}
-                          style={{
-                            padding: '10px 8px',
-                            borderRadius: 'var(--radius-md)',
-                            border: `1px solid ${isSelected ? 'var(--color-primary)' : 'transparent'}`,
-                            background: isSelected ? 'var(--color-primary)' : 'var(--color-bg-1)',
-                            color: isSelected ? '#fff' : 'inherit',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            boxShadow: isToday ? 'inset 0 0 0 1px var(--color-primary)' : 'none',
-                          }}
-                        >
-                          <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{cell.getDate()}</div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', opacity: 0.7 }}>
-                            {dayAppointments.length} appt
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
-                    {weekDays.map((cell) => {
-                      const dateStr = formatLocalDate(cell);
-                      const dayAppointments = appointments.filter((a) => a.date === dateStr);
-                      const isSelected = dateStr === selectedDateStr;
-                      const isToday = dateStr === formatLocalDate(new Date());
-                      return (
-                        <button
-                          key={dateStr}
-                          onClick={() => setSelectedDate(cell)}
-                          style={{
-                            padding: '10px 8px',
-                            borderRadius: 'var(--radius-md)',
-                            border: `1px solid ${isSelected ? 'var(--color-primary)' : 'transparent'}`,
-                            background: isSelected ? 'var(--color-primary)' : 'var(--color-bg-1)',
-                            color: isSelected ? '#fff' : 'inherit',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            boxShadow: isToday ? 'inset 0 0 0 1px var(--color-primary)' : 'none',
-                          }}
-                        >
-                          <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{cell.getDate()}</div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', opacity: 0.7 }}>
-                            {dayAppointments.length} appt
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+            {appointmentsError && <p className="ws-alert" role="alert">{appointmentsError}</p>}
 
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header">
-                <h3 className="card-title">Appointments on {selectedDateStr}</h3>
-              </div>
-              <div style={{ padding: 'var(--space-16)' }}>
-                {selectedAppointments.length === 0 ? (
-                  <p style={{ color: 'var(--color-text-secondary)' }}>No appointments on this date.</p>
-                ) : (
-                  <div style={{ display: 'grid', gap: 10 }}>
-                    {selectedAppointments.map((appointment) => (
-                      <div key={appointment.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 12px' }}>
-                        <div>
-                          <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{appointment.patientName}</div>
-                          <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                            {getAppointmentTypeLabel(appointment.type)} · {appointment.duration} min
-                          </div>
-                        </div>
-                        <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{formatTime(appointment.time)}</div>
+            <div className="ws-split">
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="cal-title">
+                  <div className="card-header cal-head">
+                    <h2 className="card-title" id="cal-title">Calendar</h2>
+                    <div className="cal-tools">
+                      <div className="cal-nav">
+                        <button className="btn btn--outline btn--sm" onClick={() => shift(-1)} aria-label={`Previous ${unit}`}>
+                          <Icon name="chevron-left" size={16} />
+                        </button>
+                        <span className="cal-nav__label" aria-live="polite">{overviewMode === 'month' ? calendarLabel : weekLabel}</span>
+                        <button className="btn btn--outline btn--sm" onClick={() => shift(1)} aria-label={`Next ${unit}`}>
+                          <Icon name="chevron-right" size={16} />
+                        </button>
                       </div>
+                      <div className="ws-seg" role="group" aria-label="Calendar range">
+                        <button className="ws-seg__btn" aria-pressed={overviewMode === 'week'} onClick={() => setOverviewMode('week')}>Week</button>
+                        <button className="ws-seg__btn" aria-pressed={overviewMode === 'month'} onClick={() => setOverviewMode('month')}>Month</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="cal-grid" aria-hidden="true">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                      <div key={day} className="cal-dow">{day}</div>
                     ))}
                   </div>
+                  <div className="cal-grid">
+                    {overviewMode === 'month'
+                      ? calendarCells.map((cell, idx) => (cell ? renderDay(cell) : <div key={`blank-${idx}`} className="cal-blank" />))
+                      : weekDays.map(renderDay)}
+                  </div>
+                </section>
+
+                {appointmentsLoading ? (
+                  <div className="ws-empty" role="status">
+                    <span className="ws-empty__mark"><Icon name="loader" /></span>
+                    <p className="ws-empty__title">Loading appointments</p>
+                  </div>
+                ) : (
+                  <AppointmentList
+                    appointments={appointments}
+                    userRole="dentist"
+                    onRefresh={() => void loadAppointments()}
+                    onUpdateStatus={handleUpdateAppointmentStatus}
+                  />
                 )}
               </div>
-            </div>
 
-            <div style={{ marginBottom: 'var(--space-24)' }}>
-              <PendingRequestsWidget
-                appointments={appointmentDtos}
-                userRole="dentist"
-                onAccept={(id) => handleUpdateAppointmentStatus(String(id), 'confirmed')}
-                onDecline={(id) => handleUpdateAppointmentStatus(String(id), 'cancelled')}
-                onCounterPropose={handleCounterPropose}
-              />
-            </div>
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="day-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="day-title">
+                      {selectedDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+                    </h2>
+                  </div>
+                  {selectedAppointments.length === 0 ? (
+                    <div className="ws-empty ws-empty--inline">
+                      <p className="ws-empty__copy">Nothing booked on this day.</p>
+                    </div>
+                  ) : (
+                    <ul className="ws-list">
+                      {selectedAppointments.map((appointment) => (
+                        <li className="ws-row" key={appointment.id}>
+                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{appointment.patientName}</div>
+                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)} · {appointment.duration} min</div>
+                          </div>
+                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-            {/* Availability editor is now in a slide-over to reduce clutter. */}
-
-            {appointmentsLoading && (
-              <div className="card" style={{ marginBottom: 'var(--space-16)', padding: 'var(--space-16)' }}>
-                Loading appointments...
+                <PendingRequestsWidget
+                  appointments={appointmentDtos}
+                  userRole="dentist"
+                  onAccept={(id) => handleUpdateAppointmentStatus(String(id), 'confirmed')}
+                  onDecline={(id) => handleUpdateAppointmentStatus(String(id), 'cancelled')}
+                  onCounterPropose={handleCounterPropose}
+                />
               </div>
-            )}
-            {appointmentsError && (
-              <div className="card" style={{ marginBottom: 'var(--space-16)', padding: 'var(--space-16)', color: '#B91C1C' }}>
-                {appointmentsError}
-              </div>
-            )}
-
-            <AppointmentList
-              appointments={appointments}
-              userRole="dentist"
-              onRefresh={() => void loadAppointments()}
-              onScheduleNew={() => setShowScheduler(true)}
-              onUpdateStatus={handleUpdateAppointmentStatus}
-            />
+            </div>
           </>
         );
+      }
 
       // ============== DENTIST UPLOAD ==============
       case 'dentist-upload':
