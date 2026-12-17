@@ -30,7 +30,14 @@ wait_for() {
 
 backend_up() { [ "$(status_of "$BACKEND_URL/admin/login/")" = 200 ]; }
 frontend_up() { [ "$(status_of "$FRONTEND_URL/")" = 200 ]; }
-worker_pong() { docker compose exec -T worker celery -A mysite inspect ping --timeout 5 | grep -q pong; }
+# `celery inspect ping` prints "pong" as soon as the worker replies, but keeps writing until its
+# timeout ends. Piping it into `grep -q` would close the pipe early and fail the command with
+# SIGPIPE, so the whole output is captured first and searched afterwards.
+ping_output=""
+worker_pong() {
+  ping_output=$(docker compose exec -T worker celery -A mysite inspect ping --timeout 5 2>&1) &&
+    grep -q pong <<< "$ping_output"
+}
 
 # The backend runs its migrations before Daphne starts, so it is the slowest service to answer.
 echo "Waiting up to ${WAIT_SECONDS}s for the backend at $BACKEND_URL ..."
@@ -93,6 +100,8 @@ if wait_for worker_pong; then
   pass "Celery worker answers a ping through Redis"
 else
   fail "Celery worker answers a ping through Redis"
+  echo "Last ping output:"
+  echo "${ping_output:-<none>}"
 fi
 
 echo
