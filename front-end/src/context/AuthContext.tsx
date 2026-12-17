@@ -1,6 +1,5 @@
 import {
   createContext,
-  useContext,
   useState,
   useEffect,
   useCallback,
@@ -39,7 +38,9 @@ function readUserFromStorage(): User | null {
       const role: UserRole = roleStr === 'dentist' ? 'dentist' : roleStr === 'admin' ? 'admin' : 'patient';
       return { id, name, email: '', role };
     }
-  } catch {}
+  } catch {
+    // Storage unavailable or corrupt: treat the user as logged out.
+  }
   return null;
 }
 
@@ -119,14 +120,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 };
 
 export default AuthContext;

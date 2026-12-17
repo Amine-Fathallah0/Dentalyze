@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
-import api from '../lib/api';
+import { isAxiosError } from 'axios';
+import api, { type ApiErrorBody } from '../lib/api';
 import { toast } from 'sonner';
 import ThemeToggle from '../components/auth/ThemeToggle';
 import AuthBackdrop from '../components/auth/AuthBackdrop';
@@ -28,8 +29,8 @@ const RegisterDentist: React.FC = () => {
     });
   };
 
-  const getErrorMessage = (error: any, fallback: string) => {
-    const data = error.response?.data;
+  const getErrorMessage = (error: unknown, fallback: string) => {
+    const data = isAxiosError<ApiErrorBody>(error) ? error.response?.data : undefined;
     if (!data) return fallback;
     if (typeof data === 'string') return data;
     if (data.detail) return data.detail;
@@ -63,7 +64,7 @@ const RegisterDentist: React.FC = () => {
       await api.post('dentists/register/', payload);
       toast.success('Dentist registered successfully! Please login.');
       navigate('/login');
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
       toast.error(getErrorMessage(error, 'Registration failed. Please check your inputs.'));
     } finally {

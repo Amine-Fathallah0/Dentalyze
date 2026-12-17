@@ -388,15 +388,16 @@ if __name__ == "__main__":
         {"class": "dental_filling",        "confidence": 0.44, "region": "lower_jaw", "tooth_number": "36"},
     ]
 
+    # Placeholder details, not a real patient.
     sample_patient = {
-        "name": "Ahmed Ben Salah",
-        "dob": "1985-03-14",
-        "exam_date": "2026-04-24",
-        "dentist": "Dr. Hanen Balti",
+        "name": "Example Patient",
+        "dob": "1990-01-01",
+        "exam_date": "2026-01-01",
+        "dentist": "Dr. Example Dentist",
     }
 
-    # Get your free key at https://aistudio.google.com/app/apikey
-    gen = DentalReportGenerator(api_key=os.getenv("GEMINI_API_KEY"))
+    # OpenRouter key from the API_KEY environment variable (see pcdental/.env.example).
+    gen = DentalReportGenerator(api_key=os.getenv("API_KEY"))
     report = gen.generate(sample_detections, sample_patient)
     print(report)
     report.save_txt("sample_report.txt")

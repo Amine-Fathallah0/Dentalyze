@@ -3,7 +3,6 @@ import {
   useRef, 
   useCallback, 
   memo,
-  type ReactNode,
   type KeyboardEvent
 } from 'react';
 import { useClickOutside } from '../../hooks';

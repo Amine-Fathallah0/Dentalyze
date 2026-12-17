@@ -20,6 +20,13 @@ db.sqlite3
 db.sqlite3-journal
 /static/
 /media/
+# Django uploads + generated AI outputs (patient scans: never commit)
+pcdental/media/
+
+# Generated reports from the standalone report prototype (contain patient
+# details); only the placeholder *.example.txt is committed, like .env.example
+/Report Generation/**/*.txt
+!/Report Generation/**/*.example.txt
 
 # IDE
 .vscode/

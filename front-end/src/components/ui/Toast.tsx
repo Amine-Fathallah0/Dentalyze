@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback, createContext, useContext, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
+import { ToastContext, type ToastType } from './toastContext';
 import './Toast.css';
-
-type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 interface Toast {
   id: string;
@@ -11,18 +10,6 @@ interface Toast {
   message: string;
   duration?: number;
 }
-
-interface ToastContextType {
-  showToast: (type: ToastType, message: string, duration?: number) => void;
-}
-
-const ToastContext = createContext<ToastContextType | null>(null);
-
-export const useToast = () => {
-  const context = useContext(ToastContext);
-  if (!context) throw new Error('useToast must be used within ToastProvider');
-  return context;
-};
 
 const iconMap: Record<ToastType, string> = {
   success: 'check-circle',
@@ -50,11 +37,6 @@ const ToastItem = ({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const showToast = useCallback((type: ToastType, message: string, duration = 4000) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -68,7 +50,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {mounted && createPortal(
+      {createPortal(
         <div className="toast-container" aria-live="polite">
           {toasts.map(toast => (
             <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />

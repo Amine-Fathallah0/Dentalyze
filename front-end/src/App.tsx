@@ -8,7 +8,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import RegisterDentist from './pages/RegisterDentist';
-import { useAuth } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 
 type AllowedRole = 'patient' | 'dentist' | 'admin';
 

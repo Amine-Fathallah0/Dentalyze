@@ -3,11 +3,8 @@
 // ============================================
 
 import type {
-  User,
   Finding,
   Case,
-  Notification,
-  AssignmentRequest,
   Appointment,
   NotificationItem,
   Message,

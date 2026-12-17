@@ -1,4 +1,4 @@
-import { memo, type JSX } from 'react';
+import { memo } from 'react';
 import { Icon } from '../components/ui';
 import { formatDate, formatDateTime, type Case, type Finding } from '../data/database';
 import './FullReportModal.css';

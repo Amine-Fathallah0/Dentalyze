@@ -70,4 +70,7 @@ api.interceptors.response.use(
   }
 );
 
+/** Error body returned by the Django REST API: a plain message, or `detail` and/or field errors. */
+export type ApiErrorBody = string | { detail?: string; [field: string]: unknown };
+
 export default api;

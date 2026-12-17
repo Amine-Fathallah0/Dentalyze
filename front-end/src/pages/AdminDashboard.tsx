@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, type JSX } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import {
   fetchAdminStats,
   fetchAdminDentists,

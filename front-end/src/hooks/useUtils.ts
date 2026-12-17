@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 
 export function useToggle(initialValue = false): [boolean, () => void, (value: boolean) => void] {
   const [value, setValue] = useState(initialValue);
@@ -7,16 +7,6 @@ export function useToggle(initialValue = false): [boolean, () => void, (value: b
   const set = useCallback((v: boolean) => setValue(v), []);
   
   return [value, toggle, set];
-}
-
-export function usePrevious<T>(value: T): T | undefined {
-  const ref = useRef<T | undefined>(undefined);
-  
-  useEffect(() => {
-    ref.current = value;
-  }, [value]);
-  
-  return ref.current;
 }
 
 export function useMediaQuery(query: string): boolean {
