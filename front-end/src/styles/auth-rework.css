@@ -1,16 +1,38 @@
 /* Hallmark · dismissed 49 · the account-type buttons are choice tiles whose description is meant to wrap, and .authx-link sets nowrap below */
 /* Sign-in screens: login, signup and register-dentist.
-   The film ground and nothing on it but the work: a short statement of what
-   the workspace holds, and the form in one panel beside it. No orbs, no
-   floating clip-art, no glass; the panel is one step up from the ground. */
+   A short statement of what the workspace holds and the form beside it, over
+   the landing page's backdrop: a teal and amber glow on the film ground, the
+   drifting orbs and the floating tooth images. */
 
 .authx-page {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
-  background: var(--color-paper);
+  overflow: hidden;
+  background:
+    radial-gradient(1000px circle at 8% 6%, oklch(70% 0.12 185 / 0.2), transparent 60%),
+    radial-gradient(900px circle at 92% 0%, oklch(78% 0.14 65 / 0.16), transparent 55%),
+    var(--color-paper);
   color: var(--color-ink);
+}
+:root.light .authx-page {
+  background:
+    radial-gradient(1000px circle at 8% 6%, oklch(70% 0.12 185 / 0.2), transparent 60%),
+    radial-gradient(900px circle at 92% 0%, oklch(80% 0.14 65 / 0.2), transparent 55%),
+    var(--color-paper);
+}
+
+/* Behind everything; the images and orbs never take a click. */
+.authx-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .authx-shell {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto 1fr;
   width: 100%;

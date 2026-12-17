@@ -4,6 +4,7 @@ import { useTheme } from 'next-themes';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import ThemeToggle from '../components/auth/ThemeToggle';
+import AuthBackdrop from '../components/auth/AuthBackdrop';
 import '../styles/auth-rework.css';
 
 const Login: React.FC = () => {
@@ -70,6 +71,7 @@ const Login: React.FC = () => {
 
   return (
     <div className="authx-page">
+      <AuthBackdrop />
       <div className="authx-shell">
         <header className="authx-topbar">
           <Link to="/" className="authx-brand">

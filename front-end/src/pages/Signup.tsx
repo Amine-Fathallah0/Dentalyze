@@ -4,6 +4,7 @@ import { useTheme } from 'next-themes';
 import api from '../lib/api';
 import { toast } from 'sonner';
 import ThemeToggle from '../components/auth/ThemeToggle';
+import AuthBackdrop from '../components/auth/AuthBackdrop';
 import { useAuth } from '../context/AuthContext';
 import '../styles/auth-rework.css';
 
@@ -200,6 +201,7 @@ const Signup: React.FC = () => {
   if (!userType) {
     return (
       <div className="authx-page">
+        <AuthBackdrop />
         <div className="authx-shell">
           {topbar}
 
@@ -250,6 +252,7 @@ const Signup: React.FC = () => {
 
   return (
     <div className="authx-page">
+      <AuthBackdrop />
       <div className="authx-shell">
         {topbar}
 
