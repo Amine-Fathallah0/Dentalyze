@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import AuthenticatedScanImage from './AuthenticatedScanImage';
 import AuthenticatedScanOverlay from './AuthenticatedScanOverlay';
 import { Icon } from './ui';
-import { getBackendJobStatusLabel } from '../lib/jobUtils';
+import { getBackendJobStatusClass, getBackendJobStatusLabel } from '../lib/jobUtils';
 import { formatDate } from '../data/database';
 import type { AIJobDto } from '../lib/backendApi';
 import './DentistCaseDetailView.css';
@@ -15,19 +15,6 @@ interface DentistCaseDetailViewProps {
   onGenerateDraft: (job: AIJobDto) => Promise<void>;
   onReview: (decision: 'reviewed' | 'finalized') => Promise<void>;
   loading: boolean;
-}
-
-function statusPillClass(status: AIJobDto['status']): string {
-  switch (status) {
-    case 'draft_ready':
-    case 'failed':
-      return 'cdv-pill--amber';
-    case 'dentist_reviewed':
-    case 'finalized':
-      return 'cdv-pill--green';
-    default:
-      return 'cdv-pill--sky';
-  }
 }
 
 function formatReportText(text: string): ReactNode {
@@ -113,151 +100,125 @@ const DentistCaseDetailView = ({
 
   return (
     <div className="cdv-root">
-      {/* ── Top bar ─────────────────────────────────────────── */}
-      <div className="cdv-topbar">
-        <button className="cdv-back" onClick={onBack}>
-          <Icon name="chevron-left" size={15} />
-          Back to Patients
+      <header className="cdv-topbar">
+        <button className="btn btn--ghost btn--sm cdv-back" onClick={onBack}>
+          <Icon name="chevron-left" size={16} />
+          Patients
         </button>
-
         <div className="cdv-meta">
-          <h2 className="cdv-meta__title">Scan #{job.ct_scan_id}</h2>
-          <div className="cdv-meta__sub">
-            {job.patient_name || 'Unknown Patient'} · Uploaded {formatDate(job.created_at)}
-          </div>
+          <p className="ws-kicker">Case review</p>
+          <h1 className="ws-title">Scan #{job.ct_scan_id}</h1>
+          <p className="cdv-meta__sub">
+            {job.patient_name || 'Unknown patient'} · uploaded {formatDate(job.created_at)}
+          </p>
         </div>
-
-        <span className={`cdv-pill ${statusPillClass(job.status)}`}>
+        <span className={`status-badge ${getBackendJobStatusClass(job.status)}`}>
           {getBackendJobStatusLabel(job.status)}
         </span>
-      </div>
+      </header>
 
-      {/* ── Two-column layout ───────────────────────────────── */}
       <div className="cdv-layout">
-        {/* LEFT — scan viewer */}
-        <div className="cdv-viewer">
-          {legendEntries.length > 0 && (
-            <div className="cdv-legend">
-              {legendEntries.map(({ label, color }) => (
-                <span key={label} className="cdv-legend-chip">
-                  <span className="cdv-legend-swatch" style={{ background: color }} />
-                  {label}
-                </span>
-              ))}
-            </div>
-          )}
-
+        {/* The lightbox: always dark, so the radiograph is the brightest
+            thing on the screen in either theme. */}
+        <section className="cdv-viewer" aria-label="Radiograph">
           <div className="cdv-canvas-wrap">
             {baseImageUrl ? (
               overlayUrl ? (
                 <AuthenticatedScanOverlay
                   baseSrc={baseImageUrl}
                   maskSrc={overlayUrl}
-                  alt="Dental Scan"
+                  alt={`Radiograph, scan ${job.ct_scan_id}`}
                   labelMap={job.mask_label_map}
                   style={{ width: '100%', display: 'block' }}
                 />
               ) : (
                 <AuthenticatedScanImage
                   src={annotatedFallbackUrl || baseImageUrl}
-                  alt="Dental Scan"
-                  style={{ width: '100%', display: 'block', background: '#000' }}
+                  alt={`Radiograph, scan ${job.ct_scan_id}`}
+                  style={{ width: '100%', display: 'block' }}
                 />
               )
             ) : (
               <div className="cdv-no-scan">
-                <Icon name="activity" size={32} />
-                <p>Scan image will appear here once processed.</p>
+                <Icon name="activity" size={28} />
+                <p>The radiograph appears here once it has been processed.</p>
               </div>
             )}
           </div>
-        </div>
+          {legendEntries.length > 0 && (
+            <ul className="cdv-legend" aria-label="Segmentation legend">
+              {legendEntries.map(({ label, color }) => (
+                <li key={label} className="cdv-legend-chip">
+                  <span className="cdv-legend-swatch" style={{ background: color }} />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-        {/* RIGHT — frosted glass panel */}
-        <div className="cdv-panel">
-          {/* AI Draft Report + inline action buttons */}
-          <div className="cdv-section">
-            <div className="cdv-report-head">
-              <span className="cdv-section__label">AI Draft Report</span>
+        <section className="cdv-panel" aria-labelledby="cdv-report-title">
+          <div className="cdv-report-head">
+            <h2 className="cdv-section__label" id="cdv-report-title">AI draft report</h2>
+            <button
+              className="btn btn--outline btn--sm"
+              onClick={() => setNotesOpen(o => !o)}
+              aria-expanded={notesOpen}
+              aria-controls="cdv-notes"
+            >
+              <Icon name="edit" size={14} />
+              Notes
+            </button>
+          </div>
 
-              <div className="cdv-report-actions">
-                {/* Dentist Notes toggle */}
-                <button
-                  className={`cdv-icon-btn cdv-icon-btn--notes${notesOpen ? ' is-active' : ''}`}
-                  onClick={() => setNotesOpen(o => !o)}
-                  title="Dentist Notes"
-                >
-                  <Icon name="edit" size={13} />
-                  <span className="cdv-icon-btn__label">Dentist Notes</span>
-                </button>
-
-                {/* Mark Reviewed */}
-                {canReview && (
-                  <button
-                    className="cdv-icon-btn cdv-icon-btn--review"
-                    onClick={() => void onReview('reviewed')}
-                    disabled={loading}
-                    title="Mark Reviewed"
-                  >
-                    <Icon name="check-circle" size={13} />
-                    <span className="cdv-icon-btn__label">Mark Reviewed</span>
-                  </button>
-                )}
-
-                {/* Finalize & Send */}
-                {canFinalize && (
-                  <button
-                    className="cdv-icon-btn cdv-icon-btn--send"
-                    onClick={() => void onReview('finalized')}
-                    disabled={loading}
-                    title="Finalize & Send"
-                  >
-                    <Icon name="send" size={13} />
-                    <span className="cdv-icon-btn__label">Finalize &amp; Send</span>
-                  </button>
-                )}
-              </div>
+          {job.draft_report ? (
+            <div className={`cdv-report${notesOpen ? ' cdv-report--collapsed' : ''}`}>
+              {formatReportText(job.draft_report)}
             </div>
+          ) : (
+            <p className="cdv-report-empty">
+              {canGenerateDraft
+                ? 'No report yet. Generate a draft to start the review.'
+                : 'No report is available for this scan.'}
+            </p>
+          )}
 
-            {/* Report body — collapses when notes are open */}
-            {job.draft_report ? (
-              <div className={`cdv-report${notesOpen ? ' cdv-report--collapsed' : ''}`}>
-                {formatReportText(job.draft_report)}
-              </div>
-            ) : (
-              <p className="cdv-report-empty">
-                {canGenerateDraft
-                  ? 'No report yet — generate a draft below.'
-                  : 'Report not available.'}
-              </p>
-            )}
-
-            {/* Notes drawer — slides in below the report */}
-            <div className={`cdv-notes-drawer${notesOpen ? ' is-open' : ''}`}>
+          <div className={`cdv-notes-drawer${notesOpen ? ' is-open' : ''}`}>
+            <div>
+              <label className="visually-hidden" htmlFor="cdv-notes">Your notes</label>
               <textarea
                 id="cdv-notes"
                 className="cdv-notes"
                 value={reviewNotes}
                 onChange={(e) => onNotesChange(e.target.value)}
-                placeholder="Add your notes before sending to the patient…"
+                placeholder="Add your notes before the report goes to the patient"
               />
             </div>
           </div>
 
-          {/* Generate Draft — only shown when job needs it */}
-          {canGenerateDraft && (
+          {(canGenerateDraft || canReview || canFinalize) && (
             <div className="cdv-actions">
-              <button
-                className="cdv-btn cdv-btn--ghost cdv-btn--full"
-                onClick={() => void onGenerateDraft(job)}
-                disabled={loading}
-              >
-                <Icon name="activity" size={15} />
-                Generate Draft
-              </button>
+              {canGenerateDraft && (
+                <button className="btn btn--primary" onClick={() => void onGenerateDraft(job)} disabled={loading}>
+                  <Icon name="activity" size={16} />
+                  {job.status === 'failed' ? 'Try the draft again' : 'Generate draft'}
+                </button>
+              )}
+              {canReview && (
+                <button className="btn btn--outline" onClick={() => void onReview('reviewed')} disabled={loading}>
+                  <Icon name="check-circle" size={16} />
+                  Mark reviewed
+                </button>
+              )}
+              {canFinalize && (
+                <button className="btn btn--primary" onClick={() => void onReview('finalized')} disabled={loading}>
+                  <Icon name="send" size={16} />
+                  Finalize and send
+                </button>
+              )}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
