@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Icon } from '../components/ui';
+import { Icon, Modal } from '../components/ui';
 import { formatDate, formatDateTime, type Case, type Finding } from '../data/database';
 import './FullReportModal.css';
 
@@ -96,17 +96,8 @@ const FullReportModal = memo<FullReportModalProps>(({ caseData, onClose }) => {
   const recommendationsCount = caseData.report?.recommendations?.length || 0;
 
   return (
-    <div className="report-modal-container">
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal report-modal">
-        <div className="modal-header">
-          <h2 className="modal-title">Full Dental Analysis Report</h2>
-          <button className="close-modal" onClick={onClose} aria-label="Close modal">
-            <Icon name="x" />
-          </button>
-        </div>
-
-        <div className="modal-body">
+    <Modal isOpen onClose={onClose} title="Full dental analysis report" size="xl">
+        <div className="report-modal">
           {/* Report Header */}
           <div className="report-header">
             <div className="report-header__content">
@@ -210,15 +201,14 @@ const FullReportModal = memo<FullReportModalProps>(({ caseData, onClose }) => {
         </div>
 
         <div className="report-modal-footer">
-          <button className="btn btn--outline" onClick={() => window.print()}>
-            <Icon name="download" /> Download PDF
+          <button className="btn btn--ghost" onClick={() => window.print()}>
+            <Icon name="printer" size={16} /> Print
           </button>
           <button className="btn btn--primary" onClick={onClose}>
-            Close Report
+            Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 });
 

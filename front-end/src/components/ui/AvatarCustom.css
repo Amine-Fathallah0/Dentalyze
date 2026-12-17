@@ -91,17 +91,17 @@
 }
 
 .avatar-custom__status--online {
-    background: #22c55e;
+    background: var(--color-ok);
 }
 
 .avatar-custom__status--offline {
-    background: #9ca3af;
+    background: var(--color-muted);
 }
 
 .avatar-custom__status--away {
-    background: #f59e0b;
+    background: var(--color-caution);
 }
 
 .avatar-custom__status--busy {
-    background: #ef4444;
+    background: var(--color-danger);
 }

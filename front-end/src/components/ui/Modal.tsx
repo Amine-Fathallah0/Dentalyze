@@ -1,4 +1,4 @@
-import { useEffect, useCallback, type ReactNode } from 'react';
+import { useEffect, useCallback, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import './Modal.css';
@@ -37,26 +37,30 @@ const Modal = ({
     };
   }, [isOpen, handleEscape]);
 
+  const titleId = useId();
+
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="modal-overlay" onClick={closeOnOverlay ? onClose : undefined} role="dialog" aria-modal="true">
+    <div className="ui-modal-root">
+      <div className="ui-modal-scrim" onClick={closeOnOverlay ? onClose : undefined} aria-hidden="true" />
       <div
-        className={`modal modal--${size}`}
-        onClick={e => e.stopPropagation()}
-        role="document"
+        className={`ui-modal ui-modal--${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
       >
         {(title || showCloseButton) && (
-          <div className="modal__header">
-            {title && <h2 className="modal__title">{title}</h2>}
+          <div className="ui-modal__head">
+            {title && <h2 className="ui-modal__title" id={titleId}>{title}</h2>}
             {showCloseButton && (
-              <button className="modal__close" onClick={onClose} aria-label="Close modal">
-                <Icon name="x" size={20} />
+              <button className="btn btn--ghost btn--sm" onClick={onClose} aria-label="Close">
+                <Icon name="x" size={18} />
               </button>
             )}
           </div>
         )}
-        <div className="modal__body">{children}</div>
+        <div className="ui-modal__body">{children}</div>
       </div>
     </div>,
     document.body

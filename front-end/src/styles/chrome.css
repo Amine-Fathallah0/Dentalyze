@@ -47,3 +47,19 @@
 :is(.authx-page, .main-app) .theme-toggle--dark .theme-toggle__thumb { transform: translateX(32px); background: var(--color-paper); }
 :is(.authx-page, .main-app) .theme-toggle:not(.theme-toggle--dark) .theme-toggle__icon--sun,
 :is(.authx-page, .main-app) .theme-toggle--dark .theme-toggle__icon--moon { color: var(--color-ink); }
+
+/* Toasts (Sonner): frosted, with a coloured edge per kind. They render
+   outside .main-app, so they use the base tokens only. */
+[data-sonner-toaster] [data-sonner-toast] {
+  border-left: 3px solid var(--color-accent);
+  background: color-mix(in oklab, var(--color-paper-2) 88%, transparent);
+  box-shadow: var(--shadow-pop);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] { border-left-color: var(--color-ok); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] { border-left-color: var(--color-danger); }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] { border-left-color: var(--color-caution); }
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] { color: var(--color-ok); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] { color: var(--color-danger); }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] { color: var(--color-caution); }
