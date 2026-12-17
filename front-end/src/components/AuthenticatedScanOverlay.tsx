@@ -19,7 +19,7 @@ const placeholderStyle = (style?: React.CSSProperties): React.CSSProperties => (
   alignItems: 'center',
   justifyContent: 'center',
   color: 'oklch(76% 0.016 210)',
-  fontSize: 'var(--font-size-sm)',
+  fontSize: 'var(--text-sm)',
   textAlign: 'center',
   padding: 'var(--space-12)',
   ...style,
@@ -229,7 +229,7 @@ export const AuthenticatedScanOverlay = ({
             border: '1px solid rgba(20, 184, 166, 0.45)',
             borderRadius: '999px',
             padding: '5px 12px',
-            fontSize: 'var(--font-size-xs)',
+            fontSize: 'var(--text-xs)',
             cursor: 'pointer',
             transition: 'border-color 150ms, background 150ms',
           }}
@@ -247,7 +247,7 @@ export const AuthenticatedScanOverlay = ({
             color: '#F8FAFC',
             padding: '6px 10px',
             borderRadius: '8px',
-            fontSize: 'var(--font-size-xs)',
+            fontSize: 'var(--text-xs)',
             pointerEvents: 'none',
             boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
           }}

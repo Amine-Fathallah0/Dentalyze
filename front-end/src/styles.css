@@ -341,34 +341,34 @@ h4,
 h5,
 h6 {
     margin: 0;
-    font-weight: var(--font-weight-semibold);
+    font-weight: 600;
     line-height: var(--line-height-tight);
-    color: var(--color-text);
+    color: var(--color-ink);
     letter-spacing: var(--letter-spacing-tight);
 }
 
 h1 {
-    font-size: var(--font-size-4xl);
+    font-size: var(--text-3xl);
 }
 
 h2 {
-    font-size: var(--font-size-3xl);
+    font-size: var(--text-2xl);
 }
 
 h3 {
-    font-size: var(--font-size-2xl);
+    font-size: var(--text-xl);
 }
 
 h4 {
-    font-size: var(--font-size-xl);
+    font-size: var(--text-lg);
 }
 
 h5 {
-    font-size: var(--font-size-lg);
+    font-size: var(--text-md);
 }
 
 h6 {
-    font-size: var(--font-size-md);
+    font-size: var(--text-md);
 }
 
 p {
@@ -376,20 +376,20 @@ p {
 }
 
 a {
-    color: var(--color-primary);
+    color: var(--color-accent);
     text-decoration: none;
-    transition: color var(--duration-fast) var(--ease-standard);
+    transition: color var(--dur-micro) var(--ease-out);
 }
 
 a:hover {
-    color: var(--color-primary-hover);
+    color: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
 }
 
 code,
 pre {
-    font-family: var(--font-family-mono);
-    font-size: calc(var(--font-size-base) * 0.95);
-    background-color: var(--color-secondary);
+    font-family: var(--font-body);
+    font-size: calc(var(--text-md) * 0.95);
+    background-color: var(--color-paper-3);
     border-radius: var(--radius-sm);
 }
 
@@ -401,7 +401,7 @@ pre {
     padding: var(--space-16);
     margin: var(--space-16) 0;
     overflow: auto;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
 }
 
 pre code {
@@ -558,7 +558,7 @@ pre code {
 }
 
 :focus-visible {
-    outline: var(--focus-outline);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
 
@@ -693,11 +693,11 @@ pre code {
 }
 
 body {
-    font-family: var(--font-family-base);
-    font-size: var(--font-size-base);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
     line-height: var(--line-height-normal);
-    color: var(--color-text);
-    background-color: var(--color-background);
+    color: var(--color-ink);
+    background-color: var(--color-paper);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -815,7 +815,7 @@ body {
 
 .landing-title {
     font-size: clamp(22px, 2.4vw, 32px);
-    font-family: "Sora", var(--font-family-base);
+    font-family: "Sora", var(--font-body);
     font-weight: 700;
     letter-spacing: -0.02em;
     color: #0f172a;
@@ -1413,7 +1413,7 @@ body {
 }
 
 .auth-title {
-    font-family: "Sora", var(--font-family-base);
+    font-family: "Sora", var(--font-body);
     font-size: 24px;
     font-weight: 700;
     color: #0f172a;
@@ -1441,7 +1441,7 @@ body {
     background: rgba(255, 255, 255, 0.9);
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
     text-align: left;
-    transition: transform var(--duration-normal) var(--ease-standard), box-shadow var(--duration-normal) var(--ease-standard);
+    transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
 }
 
 .role-choice:hover {
@@ -1572,11 +1572,11 @@ button,
 }
 
 .stat-card {
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     border-radius: var(--radius-lg);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
     padding: var(--space-20);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-card);
 }
 
 .stat-header {
@@ -1587,8 +1587,8 @@ button,
 }
 
 .stat-label {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     font-weight: var(--font-weight-medium);
 }
 
@@ -1602,23 +1602,23 @@ button,
 }
 
 .stat-value {
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--color-ink);
     margin-bottom: var(--space-4);
 }
 
 .stat-change {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 .stat-change.positive {
-    color: var(--color-medical-green);
+    color: var(--color-ok);
 }
 
 .stat-change.negative {
-    color: var(--color-medical-red);
+    color: var(--color-danger);
 }
 
 /* Dentist dashboard overview */
@@ -1636,10 +1636,10 @@ button,
     min-width: 26px;
     padding: 2px 8px;
     border-radius: var(--radius-full);
-    background: var(--color-bg-2);
-    color: var(--color-text);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    background: var(--color-caution-wash);
+    color: var(--color-ink);
+    font-size: var(--text-xs);
+    font-weight: 600;
 }
 
 .dashboard-count-chip--warning {
@@ -1648,9 +1648,9 @@ button,
 }
 
 .dashboard-pending-count {
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--color-ink);
 }
 
 .dashboard-empty {
@@ -1660,8 +1660,8 @@ button,
 }
 
 .dashboard-inbox-indicator {
-    border: 1px solid var(--color-card-border);
-    background: var(--color-bg-1);
+    border: 1px solid var(--color-rule);
+    background: var(--color-accent-wash);
     border-radius: var(--radius-md);
     padding: var(--space-12);
     display: flex;
@@ -1669,23 +1669,23 @@ button,
     justify-content: space-between;
     gap: var(--space-8);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text);
+    color: var(--color-ink);
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
 .dashboard-inbox-indicator:hover {
     transform: translateY(-1px);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-card);
 }
 
 .dashboard-inbox-indicator__label {
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .dashboard-inbox-indicator__count {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+    font-weight: 600;
     padding: 2px 8px;
     border-radius: var(--radius-full);
     background: rgba(255, 255, 255, 0.6);
@@ -1734,8 +1734,8 @@ button,
 
 .dashboard-inbox-hint {
     margin: 0;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .dashboard-inbox-details {
@@ -1757,8 +1757,8 @@ button,
 }
 
 .dashboard-inbox-details-meta {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
     margin-top: 4px;
 }
 
@@ -1778,7 +1778,7 @@ button,
     background: white;
     border-radius: var(--radius-lg);
     padding: var(--space-20);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
 }
 
 .image-preview img {
@@ -1795,7 +1795,7 @@ button,
     background: rgba(37, 99, 235, 0.9);
     color: white;
     border-radius: var(--radius-base);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
 }
 
@@ -1807,7 +1807,7 @@ button,
     background: rgba(16, 185, 129, 0.9);
     color: white;
     border-radius: var(--radius-base);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
 }
 
@@ -1816,7 +1816,7 @@ button,
 .tabs {
     display: flex;
     gap: var(--space-8);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
     margin-bottom: var(--space-24);
 }
 
@@ -1824,21 +1824,21 @@ button,
     padding: var(--space-12) var(--space-20);
     background: transparent;
     border: none;
-    font-size: var(--font-size-base);
+    font-size: var(--text-md);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     cursor: pointer;
     border-bottom: 2px solid transparent;
-    transition: all var(--duration-fast) var(--ease-standard);
+    transition: all var(--dur-micro) var(--ease-out);
 }
 
 .tab:hover {
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .tab.active {
-    color: var(--color-medical-blue);
-    border-bottom-color: var(--color-medical-blue);
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
 }
 
 .tab-content {
@@ -1859,21 +1859,21 @@ button,
 
 .detection-item {
     background: white;
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-base);
     padding: var(--space-16);
 }
 
 .detection-item.high-urgency {
-    border-left: 4px solid var(--color-medical-red);
+    border-left: 4px solid var(--color-danger);
 }
 
 .detection-item.medium-urgency {
-    border-left: 4px solid var(--color-medical-yellow);
+    border-left: 4px solid var(--color-caution);
 }
 
 .detection-item.low-urgency {
-    border-left: 4px solid var(--color-medical-green);
+    border-left: 4px solid var(--color-ok);
 }
 
 .detection-header {
@@ -1884,39 +1884,39 @@ button,
 }
 
 .detection-title {
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--color-ink);
 }
 
 .urgency-badge {
     padding: var(--space-4) var(--space-12);
     border-radius: var(--radius-full);
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
     text-transform: uppercase;
 }
 
 .urgency-badge.high {
     background: rgba(239, 68, 68, 0.1);
-    color: var(--color-medical-red);
+    color: var(--color-danger);
 }
 
 .urgency-badge.medium {
     background: rgba(245, 158, 11, 0.1);
-    color: var(--color-medical-yellow);
+    color: var(--color-caution);
 }
 
 .urgency-badge.low {
     background: rgba(16, 185, 129, 0.1);
-    color: var(--color-medical-green);
+    color: var(--color-ok);
 }
 
 .detection-details {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-12);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .detection-detail {
@@ -1925,12 +1925,12 @@ button,
 }
 
 .detection-detail-label {
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     margin-bottom: var(--space-4);
 }
 
 .detection-detail-value {
-    color: var(--color-text);
+    color: var(--color-ink);
     font-weight: var(--font-weight-medium);
 }
 
@@ -1943,33 +1943,33 @@ button,
 .confidence-bar-label {
     display: flex;
     justify-content: space-between;
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     margin-bottom: var(--space-6);
 }
 
 .confidence-bar {
     height: 8px;
-    background: var(--color-secondary);
+    background: var(--color-paper-3);
     border-radius: var(--radius-full);
     overflow: hidden;
 }
 
 .confidence-fill {
     height: 100%;
-    background: var(--color-medical-green);
-    transition: width var(--duration-normal) var(--ease-standard);
+    background: var(--color-ok);
+    transition: width var(--dur-short) var(--ease-out);
 }
 
 .confidence-fill.high {
-    background: var(--color-medical-green);
+    background: var(--color-ok);
 }
 
 .confidence-fill.medium {
-    background: var(--color-medical-yellow);
+    background: var(--color-caution);
 }
 
 .confidence-fill.low {
-    background: var(--color-medical-red);
+    background: var(--color-danger);
 }
 
 /* Odontogram */
@@ -1978,7 +1978,7 @@ button,
     background: white;
     border-radius: var(--radius-lg);
     padding: var(--space-24);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
 }
 
 .odontogram-grid {
@@ -1990,39 +1990,39 @@ button,
 
 .tooth {
     aspect-ratio: 1;
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-rule);
     border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
     cursor: pointer;
-    transition: all var(--duration-fast) var(--ease-standard);
+    transition: all var(--dur-micro) var(--ease-out);
     background: white;
 }
 
 .tooth:hover {
     transform: scale(1.1);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-pop);
 }
 
 .tooth.healthy {
     background: rgba(16, 185, 129, 0.1);
-    border-color: var(--color-medical-green);
-    color: var(--color-medical-green);
+    border-color: var(--color-ok);
+    color: var(--color-ok);
 }
 
 .tooth.monitor {
     background: rgba(245, 158, 11, 0.1);
-    border-color: var(--color-medical-yellow);
-    color: var(--color-medical-yellow);
+    border-color: var(--color-caution);
+    color: var(--color-caution);
 }
 
 .tooth.urgent {
     background: rgba(239, 68, 68, 0.1);
-    border-color: var(--color-medical-red);
-    color: var(--color-medical-red);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
 }
 
 .odontogram-legend {
@@ -2050,20 +2050,20 @@ button,
     background: white;
     border-radius: var(--radius-lg);
     padding: var(--space-20);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
 }
 
 .hitl-section h3 {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-md);
+    font-weight: 600;
     margin-bottom: var(--space-16);
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .finding-review {
     margin-bottom: var(--space-16);
     padding-bottom: var(--space-16);
-    border-bottom: 1px solid var(--color-card-border-inner);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .finding-review:last-child {
@@ -2092,29 +2092,29 @@ button,
 
 .finding-name {
     font-weight: var(--font-weight-medium);
-    color: var(--color-text);
+    color: var(--color-ink);
     margin-bottom: var(--space-4);
 }
 
 .finding-meta {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 .notes-area {
     width: 100%;
     min-height: 100px;
     padding: var(--space-12);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-base);
-    font-family: var(--font-family-base);
-    font-size: var(--font-size-base);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
     resize: vertical;
 }
 
 .notes-area:focus {
-    outline: 2px solid var(--color-medical-blue);
-    border-color: var(--color-medical-blue);
+    outline: 2px solid var(--color-accent);
+    border-color: var(--color-accent);
 }
 
 /* Timeline */
@@ -2131,7 +2131,7 @@ button,
     top: 0;
     bottom: 0;
     width: 2px;
-    background: var(--color-border);
+    background: var(--color-rule);
 }
 
 .timeline-item {
@@ -2147,9 +2147,9 @@ button,
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--color-medical-blue);
+    background: var(--color-accent);
     border: 2px solid white;
-    box-shadow: 0 0 0 2px var(--color-medical-blue);
+    box-shadow: 0 0 0 2px var(--color-accent);
 }
 
 /* Toast Notifications */
@@ -2178,15 +2178,15 @@ button,
 }
 
 .toast.success {
-    border-left-color: var(--color-medical-green);
+    border-left-color: var(--color-ok);
 }
 
 .toast.error {
-    border-left-color: var(--color-medical-red);
+    border-left-color: var(--color-danger);
 }
 
 .toast.info {
-    border-left-color: var(--color-medical-blue);
+    border-left-color: var(--color-accent);
 }
 
 .toast-icon {
@@ -2198,14 +2198,14 @@ button,
 }
 
 .toast-title {
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-weight: 600;
+    color: var(--color-ink);
     margin-bottom: var(--space-4);
 }
 
 .toast-message {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 /* Modal */
@@ -2234,7 +2234,7 @@ button,
 
 .modal {
     position: relative;
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     border-radius: var(--radius-lg);
     max-width: 600px;
     width: 90%;
@@ -2245,16 +2245,16 @@ button,
 
 .modal-header {
     padding: var(--space-24);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
 
 .modal-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-ink);
 }
 
 .modal-body {
@@ -2263,7 +2263,7 @@ button,
 
 .modal-footer {
     padding: var(--space-24);
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-rule);
     display: flex;
     gap: var(--space-12);
     justify-content: flex-end;
@@ -2272,8 +2272,8 @@ button,
 .close-modal {
     background: none;
     border: none;
-    font-size: var(--font-size-2xl);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xl);
+    color: var(--color-muted);
     cursor: pointer;
     padding: 0;
     width: 32px;
@@ -2285,7 +2285,7 @@ button,
 }
 
 .close-modal:hover {
-    background: var(--color-secondary);
+    background: var(--color-paper-3);
 }
 
 /* Loading Spinner */
@@ -2294,8 +2294,8 @@ button,
     display: inline-block;
     width: 40px;
     height: 40px;
-    border: 4px solid var(--color-secondary);
-    border-top-color: var(--color-medical-blue);
+    border: 4px solid var(--color-paper-3);
+    border-top-color: var(--color-accent);
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
@@ -2316,8 +2316,8 @@ button,
 }
 
 .loading-text {
-    font-size: var(--font-size-base);
-    color: var(--color-text-secondary);
+    font-size: var(--text-md);
+    color: var(--color-muted);
 }
 
 /* Alert */
@@ -2330,34 +2330,34 @@ button,
 }
 
 .alert.info {
-    background: var(--color-bg-1);
-    border-left-color: var(--color-medical-blue);
-    color: var(--color-medical-blue);
+    background: var(--color-accent-wash);
+    border-left-color: var(--color-accent);
+    color: var(--color-accent);
 }
 
 .alert.success {
-    background: var(--color-bg-3);
-    border-left-color: var(--color-medical-green);
-    color: var(--color-medical-green);
+    background: var(--color-ok-wash);
+    border-left-color: var(--color-ok);
+    color: var(--color-ok);
 }
 
 .alert.warning {
-    background: var(--color-bg-2);
-    border-left-color: var(--color-medical-yellow);
-    color: var(--color-medical-yellow);
+    background: var(--color-caution-wash);
+    border-left-color: var(--color-caution);
+    color: var(--color-caution);
 }
 
 .alert.danger {
-    background: var(--color-bg-4);
-    border-left-color: var(--color-medical-red);
-    color: var(--color-medical-red);
+    background: var(--color-danger-wash);
+    border-left-color: var(--color-danger);
+    color: var(--color-danger);
 }
 
 /* Treatment Plan */
 
 .treatment-plan {
     background: white;
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-base);
     padding: var(--space-16);
     margin-bottom: var(--space-16);
@@ -2371,49 +2371,49 @@ button,
 }
 
 .treatment-name {
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-weight: 600;
+    color: var(--color-ink);
     margin-bottom: var(--space-4);
 }
 
 .treatment-code {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-    font-family: var(--font-family-mono);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    font-family: var(--font-body);
 }
 
 .priority-badge {
     padding: var(--space-4) var(--space-12);
     border-radius: var(--radius-full);
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
 }
 
 .priority-badge.high {
     background: rgba(239, 68, 68, 0.1);
-    color: var(--color-medical-red);
+    color: var(--color-danger);
 }
 
 .priority-badge.medium {
     background: rgba(245, 158, 11, 0.1);
-    color: var(--color-medical-yellow);
+    color: var(--color-caution);
 }
 
 .priority-badge.low {
     background: rgba(16, 185, 129, 0.1);
-    color: var(--color-medical-green);
+    color: var(--color-ok);
 }
 
 .treatment-description {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     margin-bottom: var(--space-12);
 }
 
 .treatment-cost {
-    font-size: var(--font-size-base);
+    font-size: var(--text-md);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 /* ============================================
@@ -2444,12 +2444,12 @@ button,
     content: '';
     flex: 1;
     height: 1px;
-    background: var(--color-border);
+    background: var(--color-rule);
 }
 
 .auth-divider span {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 /* Form Styles */
@@ -2463,7 +2463,7 @@ button,
 .form-section {
     margin-bottom: var(--space-24);
     padding-bottom: var(--space-24);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .form-section:last-of-type {
@@ -2473,15 +2473,15 @@ button,
 }
 
 .form-section-title {
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--color-ink);
     margin-bottom: var(--space-16);
 }
 
 .form-help-text {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     margin-bottom: var(--space-12);
 }
 
@@ -2498,11 +2498,11 @@ button,
     align-items: center;
     gap: var(--space-8);
     cursor: pointer;
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .radio-option input[type="radio"] {
-    accent-color: var(--color-primary);
+    accent-color: var(--color-accent);
 }
 
 /* Status Badges */
@@ -2512,10 +2512,10 @@ button,
 /* Nav Badge */
 
 .nav-badge {
-    background: var(--color-error);
+    background: var(--color-danger);
     color: white;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
     padding: 2px 8px;
     border-radius: var(--radius-full);
     margin-left: auto;
@@ -2531,8 +2531,8 @@ button,
 }
 
 .pending-patient-card {
-    background: var(--color-background);
-    border: 1px solid var(--color-border);
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
     padding: var(--space-20);
 }
@@ -2549,21 +2549,21 @@ button,
 }
 
 .patient-message {
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     border-radius: var(--radius-base);
     padding: var(--space-12);
     margin-bottom: var(--space-16);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .patient-message strong {
     display: block;
     margin-bottom: var(--space-4);
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .patient-message p {
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     margin: 0;
 }
 
@@ -2574,15 +2574,15 @@ button,
 }
 
 .detail-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
 .detail-value {
-    font-size: var(--font-size-sm);
-    color: var(--color-text);
+    font-size: var(--text-sm);
+    color: var(--color-ink);
 }
 
 .pending-actions {
@@ -2597,17 +2597,17 @@ button,
     display: flex;
     align-items: center;
     gap: var(--space-12);
-    background: var(--color-background);
-    border: 1px dashed var(--color-border);
+    background: var(--color-paper);
+    border: 1px dashed var(--color-rule);
     border-radius: var(--radius-base);
     padding: var(--space-12) var(--space-16);
 }
 
 .dentist-code-display code {
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-accent);
     letter-spacing: 0.1em;
 }
 
@@ -2634,7 +2634,7 @@ button,
     justify-content: center;
     padding: var(--space-32);
     text-align: center;
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .empty-state svg {
@@ -2645,9 +2645,9 @@ button,
 }
 
 .empty-state h3 {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--color-ink);
     margin-bottom: var(--space-8);
 }
 
@@ -2669,8 +2669,8 @@ button,
 }
 
 .dentist-card {
-    background: var(--color-background);
-    border: 1px solid var(--color-border);
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
     padding: var(--space-20);
 }
@@ -2691,13 +2691,13 @@ button,
     width: 56px;
     height: 56px;
     border-radius: var(--radius-full);
-    background: var(--color-primary);
-    color: var(--color-btn-primary-text);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: var(--font-weight-semibold);
-    font-size: var(--font-size-lg);
+    font-weight: 600;
+    font-size: var(--text-md);
 }
 
 .dentist-avatar.pending {
@@ -2715,14 +2715,14 @@ button,
 }
 
 .dentist-name {
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
-    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--color-ink);
+    font-size: var(--text-md);
 }
 
 .dentist-meta {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     margin-top: 2px;
 }
 
@@ -2745,14 +2745,14 @@ button,
 }
 
 .dentist-stat .stat-value {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--color-ink);
 }
 
 .dentist-stat .stat-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .dentist-actions {
@@ -2774,7 +2774,7 @@ button,
     align-items: center;
     gap: var(--space-12);
     padding: var(--space-12) 0;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .recent-item:last-child {
@@ -2785,13 +2785,13 @@ button,
     width: 40px;
     height: 40px;
     border-radius: var(--radius-full);
-    background: var(--color-secondary);
-    color: var(--color-text);
+    background: var(--color-paper-3);
+    color: var(--color-ink);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: var(--font-weight-medium);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .recent-info {
@@ -2800,13 +2800,13 @@ button,
 
 .recent-name {
     font-weight: var(--font-weight-medium);
-    color: var(--color-text);
-    font-size: var(--font-size-sm);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
 }
 
 .recent-meta {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 /* Data Table */
@@ -2824,25 +2824,25 @@ button,
 .data-table td {
     padding: var(--space-12) var(--space-16);
     text-align: left;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .data-table th {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-muted);
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    background: var(--color-background);
+    background: var(--color-paper);
 }
 
 .data-table td {
-    font-size: var(--font-size-sm);
-    color: var(--color-text);
+    font-size: var(--text-sm);
+    color: var(--color-ink);
 }
 
 .data-table tbody tr:hover {
-    background: var(--color-background);
+    background: var(--color-paper);
 }
 
 .table-user {
@@ -2855,13 +2855,13 @@ button,
     width: 32px;
     height: 32px;
     border-radius: var(--radius-full);
-    background: var(--color-secondary);
-    color: var(--color-text);
+    background: var(--color-paper-3);
+    color: var(--color-ink);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: var(--font-weight-medium);
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
 }
 
 /* Settings */
@@ -2876,7 +2876,7 @@ button,
     align-items: center;
     justify-content: space-between;
     padding: var(--space-16) 0;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .setting-item:last-child {
@@ -2889,13 +2889,13 @@ button,
 
 .setting-name {
     font-weight: var(--font-weight-medium);
-    color: var(--color-text);
+    color: var(--color-ink);
     margin-bottom: var(--space-2);
 }
 
 .setting-desc {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 /* Toggle Switch */
@@ -2920,8 +2920,8 @@ button,
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: var(--color-secondary);
-    transition: var(--duration-fast);
+    background-color: var(--color-paper-3);
+    transition: var(--dur-micro);
     border-radius: var(--radius-full);
 }
 
@@ -2933,12 +2933,12 @@ button,
     left: 3px;
     bottom: 3px;
     background-color: white;
-    transition: var(--duration-fast);
+    transition: var(--dur-micro);
     border-radius: var(--radius-full);
 }
 
 .toggle input:checked+.toggle-slider {
-    background-color: var(--color-primary);
+    background-color: var(--color-accent);
 }
 
 .toggle input:checked+.toggle-slider:before {
@@ -2980,7 +2980,7 @@ button,
     display: flex;
     gap: var(--space-8);
     margin-bottom: var(--space-24);
-    border-bottom: 2px solid var(--color-border);
+    border-bottom: 2px solid var(--color-rule);
     padding-bottom: var(--space-8);
 }
 
@@ -2989,9 +2989,9 @@ button,
     background: transparent;
     border: none;
     border-radius: var(--radius-base) var(--radius-base) 0 0;
-    font-size: var(--font-size-base);
+    font-size: var(--text-md);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -3000,23 +3000,23 @@ button,
 }
 
 .inbox-tab:hover {
-    color: var(--color-text);
-    background: var(--color-secondary);
+    color: var(--color-ink);
+    background: var(--color-paper-3);
 }
 
 .inbox-tab.active {
-    color: var(--color-primary);
-    border-bottom: 2px solid var(--color-primary);
+    color: var(--color-accent);
+    border-bottom: 2px solid var(--color-accent);
     margin-bottom: -2px;
 }
 
 .tab-badge {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
     padding: 2px 8px;
     border-radius: 12px;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
 }
 
 .tab-badge.urgent {
@@ -3034,15 +3034,15 @@ button,
 }
 
 .case-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-card-border);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
     padding: var(--space-16);
     transition: all 0.2s ease;
 }
 
 .case-card:hover {
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
@@ -3067,29 +3067,29 @@ button,
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+    font-weight: 600;
 }
 
 .case-patient-name {
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
+    font-weight: 600;
+    color: var(--color-ink);
 }
 
 .case-meta {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 .case-card-body {
     padding: var(--space-12) 0;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
     margin: var(--space-12) 0;
 }
 
@@ -3104,13 +3104,13 @@ button,
 }
 
 .case-stat .stat-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .case-date {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -3132,13 +3132,13 @@ button,
     justify-content: space-between;
     align-items: center;
     padding: var(--space-12);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
     cursor: pointer;
     transition: background 0.2s ease;
 }
 
 .recent-case-item:hover {
-    background: var(--color-secondary);
+    background: var(--color-paper-3);
 }
 
 .recent-case-item:last-child {
@@ -3155,18 +3155,18 @@ button,
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
 }
 
 .case-type {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 .case-status {
@@ -3192,7 +3192,7 @@ button,
 
 .case-review-title h2 {
     margin: 0;
-    font-size: var(--font-size-2xl);
+    font-size: var(--text-xl);
 }
 
 .case-review-container {
@@ -3233,8 +3233,8 @@ button,
 }
 
 .finding-review-item {
-    background: var(--color-background);
-    border: 1px solid var(--color-border);
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-base);
     padding: var(--space-12);
     margin-bottom: var(--space-12);
@@ -3270,19 +3270,19 @@ button,
 }
 
 .finding-title {
-    font-weight: var(--font-weight-semibold);
+    font-weight: 600;
     display: flex;
     align-items: center;
     gap: var(--space-8);
 }
 
 .tooth-badge {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
     padding: 2px 8px;
     border-radius: 4px;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
 }
 
 .finding-details {
@@ -3296,11 +3296,11 @@ button,
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .finding-detail .label {
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .finding-detail .value {
@@ -3308,8 +3308,8 @@ button,
 }
 
 .finding-detail .value.code {
-    font-family: var(--font-family-mono);
-    background: var(--color-secondary);
+    font-family: var(--font-body);
+    background: var(--color-paper-3);
     padding: 2px 6px;
     border-radius: 4px;
 }
@@ -3317,7 +3317,7 @@ button,
 .confidence-bar-small {
     flex: 1;
     height: 6px;
-    background: var(--color-secondary);
+    background: var(--color-paper-3);
     border-radius: 3px;
     overflow: hidden;
     max-width: 80px;
@@ -3332,20 +3332,20 @@ button,
     display: flex;
     gap: var(--space-8);
     padding-top: var(--space-8);
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-rule);
 }
 
 .finding-status-display {
     padding-top: var(--space-8);
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-rule);
 }
 
 .finding-status-badge {
     display: inline-block;
     padding: 4px 12px;
     border-radius: 4px;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
     text-transform: uppercase;
 }
 
@@ -3371,14 +3371,14 @@ button,
 
 .dentist-note {
     margin-top: var(--space-8);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     font-style: italic;
 }
 
 .add-finding-section {
     padding: var(--space-16);
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-rule);
 }
 
 .case-review-footer {
@@ -3417,14 +3417,14 @@ button,
     align-items: center;
     gap: var(--space-12);
     padding: var(--space-12);
-    background: var(--color-background);
+    background: var(--color-paper);
     border-radius: var(--radius-base);
     margin-bottom: var(--space-8);
 }
 
 .finding-tooth {
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-primary);
+    font-weight: 600;
+    color: var(--color-accent);
 }
 
 .finding-condition {
@@ -3463,32 +3463,32 @@ button,
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--color-border);
-    border: 2px solid var(--color-border);
+    background: var(--color-rule);
+    border: 2px solid var(--color-rule);
 }
 
 .progress-step.complete .step-dot {
-    background: var(--color-primary);
-    border-color: var(--color-primary);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
 }
 
 .progress-step span {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .progress-step.complete span {
-    color: var(--color-primary);
+    color: var(--color-accent);
 }
 
 .progress-line {
     flex: 1;
     height: 2px;
-    background: var(--color-border);
+    background: var(--color-rule);
 }
 
 .progress-line.complete {
-    background: var(--color-primary);
+    background: var(--color-accent);
 }
 
 /* ============================================
@@ -3507,7 +3507,7 @@ button,
 .report-header-section {
     text-align: center;
     padding-bottom: var(--space-16);
-    border-bottom: 2px solid var(--color-border);
+    border-bottom: 2px solid var(--color-rule);
     margin-bottom: var(--space-16);
 }
 
@@ -3516,14 +3516,14 @@ button,
 }
 
 .report-date {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
 }
 
 .report-section {
     margin-bottom: var(--space-16);
     padding-bottom: var(--space-16);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .report-section:last-child {
@@ -3532,11 +3532,11 @@ button,
 
 .report-section h4 {
     margin: 0 0 var(--space-8) 0;
-    color: var(--color-primary);
+    color: var(--color-accent);
 }
 
 .report-section.highlight {
-    background: var(--color-bg-3);
+    background: var(--color-ok-wash);
     padding: var(--space-16);
     border-radius: var(--radius-base);
     border: none;
@@ -3544,7 +3544,7 @@ button,
 
 .report-finding {
     padding: var(--space-8);
-    background: var(--color-background);
+    background: var(--color-paper);
     border-radius: var(--radius-base);
     margin-bottom: var(--space-8);
 }
@@ -3660,14 +3660,14 @@ button,
 }
 
 .charting-title h2 {
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--text-2xl);
+    font-weight: 600;
     margin-bottom: var(--space-4);
 }
 
 .charting-title p {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
 }
 
 /* Force theme tokens late in cascade so duplicated light :root blocks do not override dark mode. */
@@ -3945,24 +3945,24 @@ html.theme-transitioning *::after {
     display: flex;
     border-radius: var(--radius-md);
     overflow: hidden;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
 }
 
 .toggle-btn {
     padding: var(--space-6) var(--space-12);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     background: white;
     border: none;
     cursor: pointer;
-    transition: all var(--duration-fast);
+    transition: all var(--dur-micro);
 }
 
 .toggle-btn:not(:last-child) {
-    border-right: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-rule);
 }
 
 .toggle-btn.active {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
 }
 
@@ -3974,7 +3974,7 @@ html.theme-transitioning *::after {
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     cursor: pointer;
 }
 
@@ -4010,7 +4010,7 @@ html.theme-transitioning *::after {
 
 .jaw-divider {
     height: 2px;
-    background: linear-gradient(to right, transparent, var(--color-border), transparent);
+    background: linear-gradient(to right, transparent, var(--color-rule), transparent);
     margin: var(--space-16) 0;
 }
 
@@ -4035,7 +4035,7 @@ html.theme-transitioning *::after {
 @keyframes highlightPulse {
     0%,
     100% {
-        box-shadow: 0 0 0 2px var(--color-primary);
+        box-shadow: 0 0 0 2px var(--color-accent);
     }
     50% {
         box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3);
@@ -4074,7 +4074,7 @@ html.theme-transitioning *::after {
     padding: 2px 6px;
     border-radius: var(--radius-sm);
     font-size: 9px;
-    font-weight: var(--font-weight-bold);
+    font-weight: 600;
 }
 
 .legend-badge.ai {
@@ -4108,7 +4108,7 @@ html.theme-transitioning *::after {
     display: flex;
     align-items: center;
     gap: var(--space-6);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     cursor: pointer;
 }
 
@@ -4147,7 +4147,7 @@ html.theme-transitioning *::after {
     height: 20px;
     border-radius: var(--radius-sm);
     font-size: 9px;
-    font-weight: var(--font-weight-bold);
+    font-weight: 600;
     color: white;
 }
 
@@ -4199,9 +4199,9 @@ html.theme-transitioning *::after {
     background: white;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-xl);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
     z-index: 100;
-    animation: slideIn var(--duration-normal) var(--ease-spring);
+    animation: slideIn var(--dur-short) var(--ease-spring);
 }
 
 @keyframes slideIn {
@@ -4220,12 +4220,12 @@ html.theme-transitioning *::after {
     justify-content: space-between;
     align-items: center;
     padding: var(--space-12) var(--space-16);
-    border-bottom: 1px solid var(--color-card-border-inner);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .tooth-pad-header h4 {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-md);
+    font-weight: 600;
     margin: 0;
 }
 
@@ -4234,7 +4234,7 @@ html.theme-transitioning *::after {
 .tooth-pad-procedures,
 .tooth-pad-state {
     padding: var(--space-12) var(--space-16);
-    border-bottom: 1px solid var(--color-card-border-inner);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .tooth-pad-status label,
@@ -4242,9 +4242,9 @@ html.theme-transitioning *::after {
 .tooth-pad-procedures label,
 .tooth-pad-state label {
     display: block;
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     margin-bottom: var(--space-8);
 }
 
@@ -4257,12 +4257,12 @@ html.theme-transitioning *::after {
     width: 32px;
     height: 32px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     background: white;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
     cursor: pointer;
-    transition: all var(--duration-fast);
+    transition: all var(--dur-micro);
 }
 
 .surface-btn:hover {
@@ -4270,9 +4270,9 @@ html.theme-transitioning *::after {
 }
 
 .surface-btn.active {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
 }
 
 .surface-btn.all {
@@ -4292,16 +4292,16 @@ html.theme-transitioning *::after {
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-8);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
     background: white;
     cursor: pointer;
-    transition: all var(--duration-fast);
+    transition: all var(--dur-micro);
 }
 
 .procedure-btn:hover {
     background: var(--color-background-secondary);
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
 }
 
 .procedure-icon {
@@ -4310,7 +4310,7 @@ html.theme-transitioning *::after {
 
 .procedure-label {
     font-size: 9px;
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     text-align: center;
 }
 
@@ -4323,12 +4323,12 @@ html.theme-transitioning *::after {
     flex: 1;
     padding: var(--space-8);
     border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     background: white;
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
     cursor: pointer;
-    transition: all var(--duration-fast);
+    transition: all var(--dur-micro);
 }
 
 .state-btn.planned:hover,
@@ -4358,7 +4358,7 @@ html.theme-transitioning *::after {
     background: white;
     border-radius: var(--radius-lg);
     overflow: hidden;
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
 }
 
 .stv-header {
@@ -4367,13 +4367,13 @@ html.theme-transitioning *::after {
     gap: var(--space-16);
     padding: var(--space-16) var(--space-20);
     background: var(--color-background-secondary);
-    border-bottom: 1px solid var(--color-card-border-inner);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .stv-header h3 {
     flex: 1;
     margin: 0;
-    font-size: var(--font-size-xl);
+    font-size: var(--text-lg);
 }
 
 .stv-content {
@@ -4398,8 +4398,8 @@ html.theme-transitioning *::after {
     display: grid;
     grid-template-areas: ". top ." "left center right" ". bottom .";
     gap: var(--space-8);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .surface-label.top {
@@ -4431,7 +4431,7 @@ html.theme-transitioning *::after {
 .stv-tabs {
     display: flex;
     gap: var(--space-4);
-    border-bottom: 1px solid var(--color-card-border-inner);
+    border-bottom: 1px solid var(--color-rule);
     margin-bottom: var(--space-16);
 }
 
@@ -4439,21 +4439,21 @@ html.theme-transitioning *::after {
     padding: var(--space-12) var(--space-16);
     background: none;
     border: none;
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     cursor: pointer;
     border-bottom: 2px solid transparent;
-    transition: all var(--duration-fast);
+    transition: all var(--dur-micro);
 }
 
 .stv-tab:hover {
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .stv-tab.active {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
 }
 
 .stv-tab-content {
@@ -4475,7 +4475,7 @@ html.theme-transitioning *::after {
 
 .finding-card,
 .procedure-card {
-    border: 1px solid var(--color-card-border-inner);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
     overflow: hidden;
 }
@@ -4499,11 +4499,11 @@ html.theme-transitioning *::after {
 
 .finding-condition,
 .procedure-type {
-    font-weight: var(--font-weight-semibold);
+    font-weight: 600;
 }
 
 .source-badge {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     padding: 2px 8px;
     border-radius: var(--radius-full);
 }
@@ -4519,7 +4519,7 @@ html.theme-transitioning *::after {
 }
 
 .state-badge {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     padding: 2px 8px;
     border-radius: var(--radius-full);
 }
@@ -4548,18 +4548,18 @@ html.theme-transitioning *::after {
 .procedure-detail {
     display: flex;
     gap: var(--space-8);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     margin-bottom: var(--space-4);
 }
 
 .finding-detail span:first-child,
 .procedure-detail span:first-child {
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     min-width: 80px;
 }
 
 .severity-badge {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     padding: 2px 6px;
     border-radius: var(--radius-sm);
 }
@@ -4583,7 +4583,7 @@ html.theme-transitioning *::after {
     display: flex;
     gap: var(--space-8);
     padding: var(--space-12);
-    border-top: 1px solid var(--color-card-border-inner);
+    border-top: 1px solid var(--color-rule);
     background: var(--color-background-secondary);
 }
 
@@ -4602,7 +4602,7 @@ html.theme-transitioning *::after {
 .empty-state-sm {
     text-align: center;
     padding: var(--space-24);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .empty-state-sm p {
@@ -4624,8 +4624,8 @@ html.theme-transitioning *::after {
 }
 
 .perio-section h5 {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+    font-weight: 600;
     margin-bottom: var(--space-12);
 }
 
@@ -4643,8 +4643,8 @@ html.theme-transitioning *::after {
 
 .row-label {
     width: 60px;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .probing-point {
@@ -4664,9 +4664,9 @@ html.theme-transitioning *::after {
     width: 40px;
     height: 32px;
     text-align: center;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-sm);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
 }
 
@@ -4710,7 +4710,7 @@ html.theme-transitioning *::after {
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     cursor: pointer;
 }
 
@@ -4757,13 +4757,13 @@ html.theme-transitioning *::after {
     width: 40px;
     height: 28px;
     text-align: center;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-sm);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .perio-updated {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     color: var(--color-text-tertiary);
     text-align: right;
 }
@@ -4774,7 +4774,7 @@ html.theme-transitioning *::after {
     background: white;
     border-radius: var(--radius-lg);
     padding: var(--space-24);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
 }
 
 .perio-header {
@@ -4785,8 +4785,8 @@ html.theme-transitioning *::after {
 }
 
 .perio-header h3 {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--text-lg);
+    font-weight: 600;
     margin: 0;
 }
 
@@ -4812,8 +4812,8 @@ html.theme-transitioning *::after {
 }
 
 .index-value {
-    font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--text-xl);
+    font-weight: 600;
 }
 
 .index-card.bleeding .index-value {
@@ -4825,8 +4825,8 @@ html.theme-transitioning *::after {
 }
 
 .index-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
 }
 
 .perio-full-chart {
@@ -4843,9 +4843,9 @@ html.theme-transitioning *::after {
 }
 
 .perio-jaw-label {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .perio-teeth-row {
@@ -4862,7 +4862,7 @@ html.theme-transitioning *::after {
     padding: var(--space-4);
     cursor: pointer;
     border-radius: var(--radius-sm);
-    transition: background var(--duration-fast);
+    transition: background var(--dur-micro);
 }
 
 .perio-tooth-col:hover {
@@ -4870,9 +4870,9 @@ html.theme-transitioning *::after {
 }
 
 .perio-tooth-num {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-muted);
 }
 
 .perio-depths {
@@ -4933,7 +4933,7 @@ html.theme-transitioning *::after {
     gap: var(--space-16);
     justify-content: center;
     padding-top: var(--space-16);
-    border-top: 1px solid var(--color-card-border-inner);
+    border-top: 1px solid var(--color-rule);
     margin-top: var(--space-16);
 }
 
@@ -4972,7 +4972,7 @@ html.theme-transitioning *::after {
     background: white;
     border-radius: var(--radius-lg);
     padding: var(--space-20);
-    border: 1px solid var(--color-card-border);
+    border: 1px solid var(--color-rule);
 }
 
 .history-header {
@@ -4983,8 +4983,8 @@ html.theme-transitioning *::after {
 }
 
 .history-header h3 {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-md);
+    font-weight: 600;
     margin: 0;
 }
 
@@ -4996,10 +4996,10 @@ html.theme-transitioning *::after {
 
 .history-item {
     padding: var(--space-12) var(--space-16);
-    border: 1px solid var(--color-card-border-inner);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
     cursor: pointer;
-    transition: all var(--duration-fast);
+    transition: all var(--dur-micro);
 }
 
 .history-item:hover {
@@ -5008,21 +5008,21 @@ html.theme-transitioning *::after {
 
 .history-item.active {
     background: rgba(59, 130, 246, 0.1);
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
 }
 
 .history-date {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+    font-weight: 600;
 }
 
 .history-label {
-    font-size: var(--font-size-sm);
-    color: var(--color-text);
+    font-size: var(--text-sm);
+    color: var(--color-ink);
 }
 
 .history-case {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     color: var(--color-text-tertiary);
 }
 
@@ -5035,7 +5035,7 @@ html.theme-transitioning *::after {
     border: 1px solid #F59E0B;
     border-radius: var(--radius-md);
     margin-top: var(--space-16);
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     color: #D97706;
 }
 
@@ -5056,7 +5056,7 @@ html.theme-transitioning *::after {
 }
 
 .history-entry-date {
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     color: var(--color-text-tertiary);
 }
 
@@ -5066,8 +5066,8 @@ html.theme-transitioning *::after {
 }
 
 .history-entry-details {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 /* Form Select Small */
@@ -5131,11 +5131,11 @@ html.theme-transitioning *::after {
     border-radius: var(--radius-md);
     transition: all 0.2s ease;
     position: relative;
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .notification-bell:hover {
-    background: var(--color-secondary);
+    background: var(--color-paper-3);
 }
 
 .reminder-bell {
@@ -5150,11 +5150,11 @@ html.theme-transitioning *::after {
     border-radius: var(--radius-md);
     transition: all 0.2s ease;
     position: relative;
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .reminder-bell:hover {
-    background: var(--color-secondary);
+    background: var(--color-paper-3);
 }
 
 .notification-badge {
@@ -5166,7 +5166,7 @@ html.theme-transitioning *::after {
     background: #EF4444;
     color: white;
     font-size: 10px;
-    font-weight: var(--font-weight-bold);
+    font-weight: 600;
     border-radius: 9px;
     display: flex;
     align-items: center;
@@ -5184,7 +5184,7 @@ html.theme-transitioning *::after {
     background: #F59E0B;
     color: white;
     font-size: 10px;
-    font-weight: var(--font-weight-bold);
+    font-weight: 600;
     border-radius: 9px;
     display: flex;
     align-items: center;
@@ -5209,8 +5209,8 @@ html.theme-transitioning *::after {
     margin-top: 0;
     width: min(320px, 82vw);
     max-height: min(420px, 72vh);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
     overflow: hidden;
@@ -5224,8 +5224,8 @@ html.theme-transitioning *::after {
     margin-top: 0;
     width: min(300px, 78vw);
     max-height: min(380px, 68vh);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
     overflow: hidden;
@@ -5237,7 +5237,7 @@ html.theme-transitioning *::after {
     align-items: center;
     justify-content: space-between;
     padding: var(--space-16);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .reminder-header {
@@ -5245,19 +5245,19 @@ html.theme-transitioning *::after {
     align-items: center;
     justify-content: space-between;
     padding: var(--space-16);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .notification-header h3 {
     margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-md);
+    font-weight: 600;
 }
 
 .reminder-header h3 {
     margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-md);
+    font-weight: 600;
 }
 
 .mark-all-read {
@@ -5267,15 +5267,15 @@ html.theme-transitioning *::after {
     padding: 6px 12px;
     border: none;
     background: transparent;
-    color: var(--color-primary);
-    font-size: var(--font-size-sm);
+    color: var(--color-accent);
+    font-size: var(--text-sm);
     cursor: pointer;
     border-radius: var(--radius-md);
     transition: background 0.2s;
 }
 
 .mark-all-read:hover {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
 }
 
 .notification-list {
@@ -5292,13 +5292,13 @@ html.theme-transitioning *::after {
 
 .notification-list::-webkit-scrollbar-track,
 .reminder-list::-webkit-scrollbar-track {
-    background: color-mix(in oklab, var(--color-bg-1) 88%, transparent);
+    background: color-mix(in oklab, var(--color-accent-wash) 88%, transparent);
     border-radius: 999px;
 }
 
 .notification-list::-webkit-scrollbar-thumb,
 .reminder-list::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--color-border) 80%, transparent);
+    background: color-mix(in oklab, var(--color-rule) 80%, transparent);
     border-radius: 999px;
 }
 
@@ -5316,7 +5316,7 @@ html.theme-transitioning *::after {
     padding: var(--space-12) var(--space-16);
     cursor: pointer;
     transition: background 0.2s;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
     position: relative;
 }
 
@@ -5325,7 +5325,7 @@ html.theme-transitioning *::after {
 }
 
 .notification-item:hover {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
 }
 
 .notification-item.unread {
@@ -5348,14 +5348,14 @@ html.theme-transitioning *::after {
 }
 
 .notification-title {
-    font-weight: var(--font-weight-semibold);
-    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-size: var(--text-sm);
     margin-bottom: 2px;
 }
 
 .notification-message {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     line-height: 1.4;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -5365,8 +5365,8 @@ html.theme-transitioning *::after {
 }
 
 .notification-time {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
     margin-top: 4px;
 }
 
@@ -5377,7 +5377,7 @@ html.theme-transitioning *::after {
     transform: translateY(-50%);
     width: 8px;
     height: 8px;
-    background: var(--color-primary);
+    background: var(--color-accent);
     border-radius: 50%;
 }
 
@@ -5390,7 +5390,7 @@ html.theme-transitioning *::after {
     cursor: pointer;
     transition: background 0.2s;
     border: none;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
     text-align: left;
     background: transparent;
     color: inherit;
@@ -5401,7 +5401,7 @@ html.theme-transitioning *::after {
 }
 
 .reminder-item:hover {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
 }
 
 .reminder-item.is-done {
@@ -5427,14 +5427,14 @@ html.theme-transitioning *::after {
 }
 
 .reminder-item__title {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+    font-weight: 600;
 }
 
 .reminder-item__meta {
     margin-top: 2px;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
 }
 
 .reminder-empty {
@@ -5443,7 +5443,7 @@ html.theme-transitioning *::after {
     align-items: center;
     justify-content: center;
     padding: var(--space-48);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .reminder-empty .empty-icon {
@@ -5453,7 +5453,7 @@ html.theme-transitioning *::after {
 
 .reminder-empty p {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 .notification-empty {
@@ -5462,7 +5462,7 @@ html.theme-transitioning *::after {
     align-items: center;
     justify-content: center;
     padding: var(--space-48);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .notification-empty .empty-icon {
@@ -5472,7 +5472,7 @@ html.theme-transitioning *::after {
 
 .notification-empty p {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
 }
 
 /* ============================================ */
@@ -5482,9 +5482,9 @@ html.theme-transitioning *::after {
 /* ============================================ */
 
 .tab-badge {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
-    font-size: var(--font-size-xs);
+    font-size: var(--text-xs);
     padding: 2px 8px;
     border-radius: 10px;
 }
@@ -5507,7 +5507,7 @@ html.theme-transitioning *::after {
     justify-content: center;
     gap: var(--space-8);
     padding: var(--space-20);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
     margin-bottom: var(--space-24);
 }
 
@@ -5532,16 +5532,16 @@ html.theme-transitioning *::after {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-size: var(--text-sm);
 }
 
 .scheduler-step.active .step-number {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
 }
 
@@ -5551,14 +5551,14 @@ html.theme-transitioning *::after {
 }
 
 .scheduler-step span {
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
 }
 
 .step-line {
     width: 60px;
     height: 2px;
-    background: var(--color-border);
+    background: var(--color-rule);
 }
 
 .scheduler-section {
@@ -5566,7 +5566,7 @@ html.theme-transitioning *::after {
 }
 
 .calendar-container {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
     border-radius: var(--radius-lg);
     padding: var(--space-16);
 }
@@ -5580,7 +5580,7 @@ html.theme-transitioning *::after {
 
 .calendar-header h3 {
     margin: 0;
-    font-size: var(--font-size-lg);
+    font-size: var(--text-md);
 }
 
 .calendar-nav {
@@ -5590,14 +5590,14 @@ html.theme-transitioning *::after {
     align-items: center;
     justify-content: center;
     border: none;
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     border-radius: var(--radius-sm);
     cursor: pointer;
     transition: background 0.2s;
 }
 
 .calendar-nav:hover {
-    background: var(--color-border);
+    background: var(--color-rule);
 }
 
 .calendar-weekdays {
@@ -5609,9 +5609,9 @@ html.theme-transitioning *::after {
 
 .weekday {
     text-align: center;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-muted);
     padding: var(--space-8);
 }
 
@@ -5632,7 +5632,7 @@ html.theme-transitioning *::after {
     align-items: center;
     justify-content: center;
     border: none;
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     border-radius: var(--radius-sm);
     cursor: pointer;
     font-weight: var(--font-weight-medium);
@@ -5640,12 +5640,12 @@ html.theme-transitioning *::after {
 }
 
 .calendar-day:hover:not(.disabled) {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
 }
 
 .calendar-day.selected {
-    background: var(--color-primary);
+    background: var(--color-accent);
     color: white;
 }
 
@@ -5662,7 +5662,7 @@ html.theme-transitioning *::after {
 .selected-time-display {
     margin-top: var(--space-16);
     padding: var(--space-12);
-    background: var(--color-bg-3);
+    background: var(--color-ok-wash);
     border-radius: var(--radius-md);
     text-align: center;
     color: #047857;
@@ -5676,29 +5676,29 @@ html.theme-transitioning *::after {
 
 .time-slot {
     padding: var(--space-12);
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     cursor: pointer;
     font-weight: var(--font-weight-medium);
     transition: all 0.2s;
 }
 
 .time-slot:hover {
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
 }
 
 .time-slot.selected {
-    border-color: var(--color-primary);
-    background: var(--color-bg-1);
-    color: var(--color-primary);
+    border-color: var(--color-accent);
+    background: var(--color-accent-wash);
+    color: var(--color-accent);
 }
 
 .appointment-summary {
     display: flex;
     gap: var(--space-16);
     padding: var(--space-16);
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
     border-radius: var(--radius-md);
     margin-bottom: var(--space-24);
 }
@@ -5710,7 +5710,7 @@ html.theme-transitioning *::after {
 }
 
 .summary-icon {
-    color: var(--color-primary);
+    color: var(--color-accent);
 }
 
 .type-options,
@@ -5723,25 +5723,25 @@ html.theme-transitioning *::after {
 .type-option,
 .duration-option {
     padding: var(--space-8) var(--space-12);
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     cursor: pointer;
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
     transition: all 0.2s;
 }
 
 .type-option:hover,
 .duration-option:hover {
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
 }
 
 .type-option.selected,
 .duration-option.selected {
-    border-color: var(--color-primary);
-    background: var(--color-bg-1);
-    color: var(--color-primary);
+    border-color: var(--color-accent);
+    background: var(--color-accent-wash);
+    color: var(--color-accent);
 }
 
 .modal-footer .footer-left,
@@ -5830,28 +5830,28 @@ html.theme-transitioning *::after {
     display: inline-block;
     width: 16px;
     height: 16px;
-    border: 2px solid var(--color-border);
-    border-top-color: var(--color-primary);
+    border: 2px solid var(--color-rule);
+    border-top-color: var(--color-accent);
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
 
 .progress-bar {
     height: 8px;
-    background: var(--color-border);
+    background: var(--color-rule);
     border-radius: 4px;
     overflow: hidden;
 }
 
 .progress-bar-fill {
     height: 100%;
-    background: var(--color-primary);
+    background: var(--color-accent);
     border-radius: 4px;
     transition: width 0.3s ease;
 }
 
 .progress-bar-fill.processing {
-    background: linear-gradient( 90deg, var(--color-primary) 0%, rgba(59, 130, 246, 0.5) 50%, var(--color-primary) 100%);
+    background: linear-gradient( 90deg, var(--color-accent) 0%, rgba(59, 130, 246, 0.5) 50%, var(--color-accent) 100%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
 }

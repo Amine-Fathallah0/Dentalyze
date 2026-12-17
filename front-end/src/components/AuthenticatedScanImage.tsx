@@ -18,7 +18,7 @@ const placeholderStyle = (style?: CSSProperties): CSSProperties => ({
   alignItems: 'center',
   justifyContent: 'center',
   color: 'oklch(76% 0.016 210)',
-  fontSize: 'var(--font-size-sm)',
+  fontSize: 'var(--text-sm)',
   textAlign: 'center',
   padding: 'var(--space-12)',
   ...style,

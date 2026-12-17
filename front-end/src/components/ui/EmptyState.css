@@ -17,13 +17,13 @@
     margin: 0 0 8px;
     font-size: 18px;
     font-weight: 600;
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .empty-state__description {
     margin: 0;
     max-width: 360px;
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     line-height: 1.5;
 }
 

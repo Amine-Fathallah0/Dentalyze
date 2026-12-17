@@ -8,7 +8,6 @@
    is imported from here as it is rebuilt. */
 @import "./tokens.css";
 @import "./base.css" layer(base);
-@import "./legacy-bridge.css";
 @import "./chrome.css";
 @import "./shell.css";
 @import "./workspace.css";
