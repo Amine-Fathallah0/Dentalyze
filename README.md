@@ -94,6 +94,10 @@ Each linked dentist and patient share a conversation. Messages are stored in Pos
 - Report sections: patient information, examination context, regional findings, summary, recommendations and an AI disclaimer
 - The dentist edits and confirms the report. Confirmed reports can't be edited again.
 
+### Treatment plans and tooth charts
+- The dentist proposes a costed plan, the patient accepts it, and the dentist marks each procedure done
+- Clinical chart per patient: missing teeth, implants, surface findings and notes, in FDI or Universal numbering
+
 ### Real-time messaging
 - One conversation per dentist-patient link
 - WebSocket push for new messages and read status (Django Channels + Redis channel layer)
@@ -101,7 +105,7 @@ Each linked dentist and patient share a conversation. Messages are stored in Pos
 
 ### Administration
 - Admin dashboard with platform statistics
-- Dentist verification and suspension
+- Dentist verification, rejection and suspension. Only verified dentists can take new patients; existing patients stay connected.
 - Patient listing
 
 ---
@@ -309,7 +313,7 @@ pcdent/
 | Model | Role |
 |---|---|
 | `User` | Custom user model (UUID primary key, unique email) |
-| `Patient` / `Dentist` | Profiles linked one-to-one to a user. Dentists have a unique code and a verification flag. |
+| `Patient` / `Dentist` | Profiles linked one-to-one to a user. Dentists have a unique code and a verification status (pending, verified, rejected or suspended). |
 | `DentistPatientLink` | Clinical relationship between a dentist and a patient |
 | `Appointment` | Appointment on a link, with request / counter-proposal workflow and soft delete |
 | `DentistSchedule` / `DentistAvailabilityOverride` | Weekly working hours and date-specific exceptions |
@@ -318,6 +322,8 @@ pcdent/
 | `AIProcessingJob` | AI workflow status, annotated image, mask and label map for a scan |
 | `AnnotatedScan` | Generated overlay image |
 | `DentalReport` | AI-generated, edited and confirmed report with raw detections |
+| `TreatmentPlan` / `TreatmentProcedure` | Costed plan on a link and its procedures. The status follows from what was accepted, done or cancelled. |
+| `ToothRecord` | What a dentist charted on one tooth of one patient |
 | `Conversation` / `Message` | Dentist-patient chat |
 
 ---
@@ -410,6 +416,20 @@ The backend root is `http://localhost:8000`. Only registration, login and token 
 </details>
 
 <details>
+<summary><b>Treatment plans and tooth charts</b></summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` / `POST` | `/treatment-plans/` | List your plans / propose one with its procedures (dentist) |
+| `POST` | `/treatment-plans/<id>/accept/` | Accept a proposed plan (patient) |
+| `POST` | `/treatment-plans/<id>/cancel/` | Cancel a plan that is not completed (dentist) |
+| `POST` | `/treatment-plans/<id>/procedures/<procedure_id>/complete/` | Mark a procedure done, once the plan is accepted (dentist) |
+| `GET` | `/links/<link_id>/chart/` | Every charted tooth of one patient (dentist) |
+| `PUT` | `/links/<link_id>/chart/<tooth>/` | Save one tooth by FDI number. An empty record is removed. (dentist) |
+
+</details>
+
+<details>
 <summary><b>Messaging</b></summary>
 
 | Method | Endpoint | Description |
@@ -429,7 +449,8 @@ The backend root is `http://localhost:8000`. Only registration, login and token 
 | `GET` | `/platform-admin/stats/` | Platform statistics |
 | `GET` | `/platform-admin/dentists/` | List dentists |
 | `POST` | `/platform-admin/dentists/<dentist_id>/verify/` | Verify a dentist |
-| `POST` | `/platform-admin/dentists/<dentist_id>/suspend/` | Suspend a dentist |
+| `POST` | `/platform-admin/dentists/<dentist_id>/reject/` | Reject a dentist who is waiting for verification |
+| `POST` | `/platform-admin/dentists/<dentist_id>/suspend/` | Suspend a verified dentist |
 | `GET` | `/platform-admin/patients/` | List patients |
 
 </details>
