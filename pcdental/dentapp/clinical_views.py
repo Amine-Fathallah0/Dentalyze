@@ -1,14 +1,15 @@
-"""Treatment plans: the dentist proposes, the patient accepts, the dentist
-marks each procedure done."""
+"""Treatment plans (the dentist proposes, the patient accepts, the dentist
+marks each procedure done) and the dentist's tooth chart."""
 from django.db import transaction
+from django.http import Http404
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import TreatmentPlan
-from .serializers import TreatmentPlanSerializer
+from .models import FDI_TEETH, DentistPatientLink, ToothRecord, TreatmentPlan
+from .serializers import ToothRecordSerializer, TreatmentPlanSerializer
 from .views import _get_role_profiles
 
 
@@ -95,3 +96,40 @@ class TreatmentProcedureCompleteView(_PlanActionView):
             return 'The patient has to accept the plan first.'
         procedure.completed_at = timezone.now()
         procedure.save(update_fields=['completed_at'])
+
+
+def _own_active_link(request, link_id):
+    """The signed-in dentist's link to a connected patient, or 404."""
+    dentist, _ = _get_role_profiles(request)
+    if not dentist:
+        raise Http404
+    return generics.get_object_or_404(DentistPatientLink, pk=link_id, dentist=dentist, is_active=True)
+
+
+class ToothChartView(APIView):
+    """Every tooth the dentist has charted for one patient."""
+
+    def get(self, request, link_id):
+        link = _own_active_link(request, link_id)
+        return Response(ToothRecordSerializer(link.tooth_records.all(), many=True).data)
+
+
+class ToothRecordView(APIView):
+    """Replace what is charted on one tooth. An empty record is removed."""
+
+    def put(self, request, link_id, tooth):
+        link = _own_active_link(request, link_id)
+        if tooth not in FDI_TEETH:
+            raise Http404
+        serializer = ToothRecordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        record = {
+            'status': serializer.validated_data.get('status', ''),
+            'surfaces': serializer.validated_data.get('surfaces', {}),
+            'notes': serializer.validated_data.get('notes', ''),
+        }
+        if any(record.values()):
+            ToothRecord.objects.update_or_create(dentist_patient_link=link, tooth=tooth, defaults=record)
+        else:
+            link.tooth_records.filter(tooth=tooth).delete()
+        return Response({'tooth': tooth, **record})

@@ -15,6 +15,7 @@ from .models import (
     Message,
     Notification,
     Patient,
+    ToothRecord,
     TreatmentPlan,
     TreatmentProcedure,
     User,
@@ -579,3 +580,25 @@ class TreatmentPlanSerializer(serializers.ModelSerializer):
             for procedure in procedures:
                 TreatmentProcedure.objects.create(plan=plan, **procedure)
         return plan
+
+
+# ─── Tooth chart ─────────────────────────────────────────────────────────────
+
+class ToothRecordSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ToothRecord
+        fields = ['tooth', 'status', 'surfaces', 'notes']
+        read_only_fields = ['tooth']
+
+    def validate_surfaces(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError('Surfaces must map a surface to its state.')
+        for surface, state in value.items():
+            if surface not in ToothRecord.SURFACES or state not in ToothRecord.SURFACE_STATES:
+                raise serializers.ValidationError(f'{surface}: {state} is not a surface and state.')
+        return value
+
+    def validate(self, attrs):
+        if attrs.get('status') == 'missing' and attrs.get('surfaces'):
+            raise serializers.ValidationError({'detail': 'A missing tooth has no surfaces to chart.'})
+        return attrs

@@ -504,3 +504,33 @@ class TreatmentProcedure(models.Model):
 
     def __str__(self):
         return self.description
+
+
+class ToothRecord(models.Model):
+    """What a dentist has charted on one tooth of one patient."""
+    STATUS_CHOICES = [
+        ('', 'Present'),
+        ('missing', 'Missing'),
+        ('implant', 'Implant'),
+    ]
+    # Buccal, mesial, distal, lingual, occlusal.
+    SURFACES = ('B', 'M', 'D', 'L', 'O')
+    SURFACE_STATES = ('finding', 'planned', 'completed', 'existing')
+
+    dentist_patient_link = models.ForeignKey(
+        DentistPatientLink, on_delete=models.PROTECT, related_name='tooth_records'
+    )
+    tooth = models.PositiveSmallIntegerField(validators=[validate_fdi_tooth])
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='', blank=True)
+    surfaces = models.JSONField(default=dict, blank=True)
+    notes = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['tooth']
+        constraints = [
+            models.UniqueConstraint(fields=['dentist_patient_link', 'tooth'], name='one_record_per_tooth'),
+        ]
+
+    def __str__(self):
+        return f"Tooth {self.tooth} ({self.dentist_patient_link})"

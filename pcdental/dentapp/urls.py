@@ -55,6 +55,9 @@ urlpatterns = [
     # AnnotatedScan endpoints
     path('annotated-scans/', views.AnnotatedScanListView.as_view(), name='annotated-scan-list'),
     path('annotated-scans/<int:pk>/image/', views.AnnotatedScanImageView.as_view(), name='annotated-scan-image'),
+    # Tooth chart
+    path('links/<int:link_id>/chart/', clinical_views.ToothChartView.as_view(), name='tooth-chart'),
+    path('links/<int:link_id>/chart/<int:tooth>/', clinical_views.ToothRecordView.as_view(), name='tooth-record'),
     # Treatment plans
     path('treatment-plans/', clinical_views.TreatmentPlanListCreateView.as_view(), name='treatment-plans'),
     path('treatment-plans/<int:pk>/accept/', clinical_views.TreatmentPlanAcceptView.as_view(), name='treatment-plan-accept'),
