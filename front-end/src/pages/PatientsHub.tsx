@@ -126,9 +126,15 @@ export default function PatientsHub({
     <div className="ph-root">
       {/* ── Main column ──────────────────────────────────── */}
       <div className="ph-main">
-        <div className="ph-topbar">
-          <h2 className="ph-heading">Patients</h2>
-          <button className="ph-refresh" onClick={onRefresh} disabled={loading}>
+        <header className="ws-head">
+          <div className="ws-head__text">
+            <p className="ws-kicker">Patients hub</p>
+            <h1 className="ws-title">Patients</h1>
+            <p className="ws-lede">
+              <strong>{rows.length}</strong> {rows.length === 1 ? 'patient' : 'patients'}{rows.length > 0 && ' · pick a stage to see its cases'}
+            </p>
+          </div>
+          <button className="btn btn--outline btn--sm" onClick={onRefresh} disabled={loading}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="23 4 23 10 17 10"/>
               <polyline points="1 20 1 14 7 14"/>
@@ -136,7 +142,7 @@ export default function PatientsHub({
             </svg>
             {loading ? 'Loading…' : 'Refresh'}
           </button>
-        </div>
+        </header>
 
         <div className="ph-list">
           <AnimatePresence mode="sync" initial={false}>

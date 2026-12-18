@@ -1,6 +1,7 @@
-﻿import { useState, useRef, useCallback, useEffect, useMemo, type JSX } from 'react';
+﻿import { cloneElement, useState, useRef, useCallback, useEffect, useMemo, type JSX } from 'react';
 import { useAuth } from '../context/useAuth';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import UiIcon from '../components/ui/Icon';
 import AppointmentList from '../components/appointments/AppointmentList';
 import AppointmentScheduler from '../components/appointments/AppointmentScheduler';
 import PendingRequestsWidget from '../components/appointments/PendingRequestsWidget';
@@ -58,7 +59,12 @@ const icons: Record<string, JSX.Element> = {
   shield: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
 };
 
-const Icon = ({ name }: { name: string }) => icons[name] || <span>{name}</span>;
+// The page's own drawings first; any other name comes from the shared set.
+const Icon = ({ name, size }: { name: string; size?: number }) => {
+  const icon = icons[name];
+  if (!icon) return <UiIcon name={name} size={size ?? 20} />;
+  return size ? cloneElement(icon, { width: size, height: size }) : icon;
+};
 
 type InboxTab = 'new-uploads' | 'needs-review' | 'finalized';
 
@@ -142,6 +148,13 @@ const DentistDashboard = () => {
   const [jobActionLoading, setJobActionLoading] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [showAvailability, setShowAvailability] = useState(false);
+  // The availability slide-over closes on Escape.
+  useEffect(() => {
+    if (!showAvailability) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowAvailability(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAvailability]);
   const [overviewMode, setOverviewMode] = useState<'week' | 'month'>('week');
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const d = new Date();
@@ -718,120 +731,102 @@ const DentistDashboard = () => {
     }
   };
 
+  const openCase = (job: AIJobDto) => {
+    setReviewingJob(job);
+    setReviewNotes(job.dentist_notes || '');
+    setActiveView('case-detail');
+  };
+
   const renderInboxJobs = ({ showRefresh = false, compact = false }: { showRefresh?: boolean; compact?: boolean } = {}) => {
     const jobs = getCurrentTabJobs();
-    const minCardWidth = compact ? 300 : 360;
-    const gridGap = compact ? 'var(--space-12)' : 'var(--space-16)';
 
     return (
       <>
         {showRefresh && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-16)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-md)' }}>
             <button className="btn btn--outline btn--sm" onClick={() => setRefreshKey(prev => prev + 1)}>
-              <Icon name="activity" /> Refresh
+              <Icon name="refresh" size={16} /> Refresh
             </button>
           </div>
         )}
 
         {backendJobsLoading ? (
-          <div className="empty-state card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-            <h3>Loading cases...</h3>
+          <div className="ws-empty" role="status">
+            <span className="ws-empty__mark"><Icon name="loader" /></span>
+            <p className="ws-empty__title">Loading cases</p>
           </div>
         ) : backendJobsError ? (
-          <div className="empty-state card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-            <h3 style={{ color: '#B91C1C' }}>Unable to load cases</h3>
-            <p>{backendJobsError}</p>
+          <div className="ws-empty ws-empty--error" role="alert">
+            <span className="ws-empty__mark"><Icon name="alert-triangle" /></span>
+            <p className="ws-empty__title">Cases could not be loaded</p>
+            <p className="ws-empty__copy">{backendJobsError}</p>
+            <button className="btn btn--outline btn--sm" onClick={() => setRefreshKey(prev => prev + 1)}>Try again</button>
           </div>
         ) : jobs.length > 0 ? (
-          <div className="case-cards-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${minCardWidth}px, 1fr))`, gap: gridGap }}>
+          <div className={`ws-cases${compact ? ' ws-cases--compact' : ''}`}>
             {jobs.map(job => (
-              <div className="case-card card" key={job.job_id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
-                {/* Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--color-primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'var(--font-weight-bold)', fontSize: 'var(--font-size-lg)' }}>
-                      {job.patient_name ? job.patient_name.split(' ').map((n: string) => n[0]).join('') : '?'}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{job.patient_name || 'Unknown Patient'}</div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>Scan #{job.ct_scan_id} · {formatDate(job.created_at)}</div>
+              <article className="ws-case card" key={job.job_id}>
+                <div className="ws-case__head">
+                  <div className="ws-case__who">
+                    <span className={`ws-avatar${compact ? '' : ' ws-avatar--lg'}`} aria-hidden="true">
+                      {job.patient_name ? job.patient_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2) : '?'}
+                    </span>
+                    <div className="ws-row__body">
+                      <div className="ws-row__title">{job.patient_name || 'Unknown patient'}</div>
+                      <div className="ws-row__meta">Scan #{job.ct_scan_id} · {formatDate(job.created_at)}</div>
                     </div>
                   </div>
-                  <span className={`status-badge ${getBackendJobStatusClass(job.status)}`} style={{ fontSize: 'var(--font-size-xs)', padding: '4px 10px', borderRadius: '12px', whiteSpace: 'nowrap' }}>
+                  <span className={`status-badge ${getBackendJobStatusClass(job.status)}`}>
                     {getBackendJobStatusLabel(job.status)}
                   </span>
                 </div>
 
-                {/* Draft report preview */}
-                {job.draft_report && (
-                  <div style={{ fontSize: 'var(--font-size-sm)', padding: 'var(--space-10)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
+                {job.draft_report && !compact && (
+                  <p className="ws-case__excerpt">
                     {job.draft_report.slice(0, 180)}{job.draft_report.length > 180 ? '…' : ''}
-                  </div>
+                  </p>
                 )}
 
-                {/* Actions */}
-                <div style={{ display: 'flex', gap: 'var(--space-8)', marginTop: 'auto' }}>
+                <div className="ws-case__actions">
                   {(job.status === 'segmentation_pending' || job.status === 'queued' || job.status === 'report_requested') && (
-                    <button
-                      className="btn btn--primary btn--sm btn--full"
-                      onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                      disabled={jobActionLoading}
-                    >
-                      <Icon name="file-text" /> Open Case
+                    <button className="btn btn--primary btn--sm" onClick={() => openCase(job)} disabled={jobActionLoading}>
+                      <Icon name="file-text" size={16} /> Open case
                     </button>
                   )}
                   {job.status === 'draft_ready' && (
-                    <button
-                      className="btn btn--primary btn--sm btn--full"
-                      onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                    >
-                      <Icon name="eye" /> Review Report
+                    <button className="btn btn--primary btn--sm" onClick={() => openCase(job)}>
+                      <Icon name="eye" size={16} /> Review report
                     </button>
                   )}
                   {job.status === 'dentist_reviewed' && (
                     <>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        style={{ flex: 1 }}
-                        onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                      >
-                        <Icon name="eye" /> View
+                      <button className="btn btn--outline btn--sm" onClick={() => openCase(job)}>
+                        <Icon name="eye" size={16} /> View
                       </button>
-                      <button
-                        className="btn btn--primary btn--sm"
-                        style={{ flex: 1 }}
-                        onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                      >
-                        <Icon name="check-circle" /> Finalize
+                      <button className="btn btn--primary btn--sm" onClick={() => openCase(job)}>
+                        <Icon name="check-circle" size={16} /> Finalize
                       </button>
                     </>
                   )}
                   {job.status === 'finalized' && (
-                    <button
-                      className="btn btn--outline btn--sm btn--full"
-                      onClick={() => { setReviewingJob(job); setReviewNotes(job.dentist_notes || ''); setActiveView('case-detail'); }}
-                    >
-                      <Icon name="file-text" /> View Report
+                    <button className="btn btn--outline btn--sm" onClick={() => openCase(job)}>
+                      <Icon name="file-text" size={16} /> View report
                     </button>
                   )}
                   {job.status === 'failed' && (
-                    <button
-                      className="btn btn--outline btn--sm btn--full"
-                      onClick={() => void handleGenerateDraftForJob(job)}
-                      disabled={jobActionLoading}
-                    >
-                      <Icon name="activity" /> Retry
+                    <button className="btn btn--outline btn--sm" onClick={() => void handleGenerateDraftForJob(job)} disabled={jobActionLoading}>
+                      <Icon name="refresh" size={16} /> Retry
                     </button>
                   )}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         ) : (
-          <div className="empty-state card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-            <Icon name="check-circle" />
-            <h3>All Caught Up!</h3>
-            <p>No cases in this category.</p>
+          <div className="ws-empty">
+            <span className="ws-empty__mark"><Icon name="check-circle" /></span>
+            <p className="ws-empty__title">All caught up</p>
+            <p className="ws-empty__copy">No cases are waiting here. New uploads appear as soon as they arrive.</p>
           </div>
         )}
       </>
@@ -937,15 +932,18 @@ const DentistDashboard = () => {
     };
 
     return (
-      <div 
-        className={`tooth-svg-container ${isSelected ? 'selected' : ''}`} 
-        key={toothNumber} 
+      <button
+        type="button"
+        className={`tooth-svg-container ${isSelected ? 'selected' : ''}`}
+        key={toothNumber}
         data-tooth={toothNumber}
-        onClick={() => chartingMode === 'edit' && setSelectedTooth(isSelected ? null : toothNumber)}
-        style={{ cursor: chartingMode === 'edit' ? 'pointer' : 'default' }}
+        disabled={chartingMode !== 'edit'}
+        aria-pressed={isSelected}
+        aria-label={`Tooth ${toothNumber}`}
+        onClick={() => setSelectedTooth(isSelected ? null : toothNumber)}
       >
-        <svg viewBox="0 0 50 50" className={`tooth-svg ${isSelected ? 'tooth-selected' : ''}`}>
-          <rect className="tooth-base" x="5" y="5" width="40" height="40" rx="4" style={isSelected ? { stroke: '#2563EB', strokeWidth: 3 } : {}} />
+        <svg viewBox="0 0 50 50" className="tooth-svg" aria-hidden="true">
+          <rect className="tooth-base" x="5" y="5" width="40" height="40" rx="4" />
           <polygon className={`tooth-surface surface-B ${getSurfaceClass('B')}`} points="10,10 40,10 35,18 15,18" />
           <polygon className={`tooth-surface surface-M ${getSurfaceClass('M')}`} points="10,10 15,18 15,32 10,40" />
           <polygon className={`tooth-surface surface-D ${getSurfaceClass('D')}`} points="40,10 40,40 35,32 35,18" />
@@ -972,8 +970,8 @@ const DentistDashboard = () => {
             </>
           )}
         </svg>
-        <div className="tooth-number">{toothNumber}</div>
-      </div>
+        <span className="tooth-number">{toothNumber}</span>
+      </button>
     );
   };
 
@@ -999,181 +997,89 @@ const DentistDashboard = () => {
     return (
       <div className="clinical-odontogram">
         <div className="odontogram-controls">
-          <div className="control-group">
-            <label>Numbering:</label>
-            <select 
-              value={numberingSystem} 
+          <label className="control-group">
+            <span className="control-group__label">Numbering</span>
+            <select
+              className="form-input"
+              value={numberingSystem}
               onChange={(e) => setNumberingSystem(e.target.value as 'FDI' | 'Universal')}
-              className="numbering-select"
-              style={{ padding: 'var(--space-8)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
             >
               <option value="FDI">FDI (ISO)</option>
               <option value="Universal">Universal</option>
             </select>
-          </div>
+          </label>
 
           <div className="control-group">
-            <label>Dentition:</label>
-            <div className="dentition-toggle" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-              <button 
-                className={`btn btn--sm ${dentitionType === 'adult' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => setDentitionType('adult')}
-              >
-                Adult (32)
-              </button>
-              <button 
-                className={`btn btn--sm ${dentitionType === 'child' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => setDentitionType('child')}
-              >
-                Child (20)
-              </button>
+            <span className="control-group__label">Dentition</span>
+            <div className="ws-seg" role="group" aria-label="Dentition">
+              <button className="ws-seg__btn" aria-pressed={dentitionType === 'adult'} onClick={() => setDentitionType('adult')}>Adult (32)</button>
+              <button className="ws-seg__btn" aria-pressed={dentitionType === 'child'} onClick={() => setDentitionType('child')}>Child (20)</button>
             </div>
           </div>
 
           <div className="control-group">
-            <label>Mode:</label>
-            <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
-              <button 
-                className={`btn btn--sm ${chartingMode === 'view' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => { setChartingMode('view'); setSelectedTooth(null); }}
-              >
-                <Icon name="eye" /> View
-              </button>
-              <button 
-                className={`btn btn--sm ${chartingMode === 'edit' ? 'btn--primary' : 'btn--outline'}`}
-                onClick={() => setChartingMode('edit')}
-              >
-                <Icon name="edit" /> Edit
-              </button>
+            <span className="control-group__label">Mode</span>
+            <div className="ws-seg" role="group" aria-label="Mode">
+              <button className="ws-seg__btn" aria-pressed={chartingMode === 'view'} onClick={() => { setChartingMode('view'); setSelectedTooth(null); }}>View</button>
+              <button className="ws-seg__btn" aria-pressed={chartingMode === 'edit'} onClick={() => setChartingMode('edit')}>Edit</button>
             </div>
           </div>
 
-          <div className="control-group">
-            <label>Layers:</label>
-            <div className="layer-toggles" style={{ display: 'flex', gap: 'var(--space-12)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={layerFilters.findings} 
-                  onChange={(e) => setLayerFilters({...layerFilters, findings: e.target.checked})}
-                />
-                <span style={{ width: '12px', height: '12px', background: '#EF4444', borderRadius: '2px' }}></span>
-                Findings
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={layerFilters.planned} 
-                  onChange={(e) => setLayerFilters({...layerFilters, planned: e.target.checked})}
-                />
-                <span style={{ width: '12px', height: '12px', background: '#F59E0B', borderRadius: '2px' }}></span>
-                Planned
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={layerFilters.completed} 
-                  onChange={(e) => setLayerFilters({...layerFilters, completed: e.target.checked})}
-                />
-                <span style={{ width: '12px', height: '12px', background: '#10B981', borderRadius: '2px' }}></span>
-                Completed
-              </label>
+          <fieldset className="control-group">
+            <legend className="control-group__label">Layers</legend>
+            <div className="layer-toggles">
+              {(['findings', 'planned', 'completed'] as const).map((layer) => (
+                <label key={layer} className={`layer-toggle layer-toggle--${layer}`}>
+                  <input
+                    type="checkbox"
+                    checked={layerFilters[layer]}
+                    onChange={(e) => setLayerFilters({ ...layerFilters, [layer]: e.target.checked })}
+                  />
+                  <span className="layer-toggle__swatch" aria-hidden="true" />
+                  {layer.charAt(0).toUpperCase() + layer.slice(1)}
+                </label>
+              ))}
             </div>
-          </div>
-
-          <div className="control-group export-buttons" style={{ marginLeft: 'auto' }}>
-            <button className="btn btn--outline btn--sm" onClick={() => console.log('Export JSON')}>
-              <Icon name="download" /> JSON
-            </button>
-            <button className="btn btn--outline btn--sm" onClick={() => console.log('Export PDF')}>
-              <Icon name="file-text" /> PDF
-            </button>
-          </div>
+          </fieldset>
         </div>
 
-        <div className="odontogram-chart" style={{ 
-          background: 'var(--color-bg)', 
-          borderRadius: 'var(--radius-lg)', 
-          padding: 'var(--space-24)',
-          border: '1px solid var(--color-border)'
-        }}>
-          <div className="jaw-section upper" style={{ marginBottom: 'var(--space-16)' }}>
-            <div className="jaw-label" style={{ textAlign: 'center', fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>Upper</div>
-            <div className="quadrant-row" style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-24)' }}>
-              <div className="quadrant upper-right">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>UR</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.upperRight.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
-              </div>
-              <div className="midline" style={{ width: '2px', background: 'var(--color-border)', margin: '0 var(--space-8)' }}></div>
-              <div className="quadrant upper-left">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>UL</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.upperLeft.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
+        <div className="odontogram-chart">
+          {([
+            ['Upper', ['UR', teeth.upperRight], ['UL', teeth.upperLeft]],
+            ['Lower', ['LR', teeth.lowerRight], ['LL', teeth.lowerLeft]],
+          ] as const).map(([jaw, right, left]) => (
+            <div className={`jaw-section jaw-section--${jaw.toLowerCase()}`} key={jaw}>
+              <div className="jaw-label">{jaw}</div>
+              <div className="quadrant-row">
+                {[right, left].map(([label, row], i) => (
+                  <div className="quadrant" key={label}>
+                    {i === 1 && <span className="midline" aria-hidden="true" />}
+                    <div className="quadrant-label">{label}</div>
+                    <div className="teeth-row">
+                      {row.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
-
-          <div className="jaw-section lower">
-            <div className="quadrant-row" style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-24)' }}>
-              <div className="quadrant lower-right">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>LR</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.lowerRight.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
-              </div>
-              <div className="midline" style={{ width: '2px', background: 'var(--color-border)', margin: '0 var(--space-8)' }}></div>
-              <div className="quadrant lower-left">
-                <div className="quadrant-label" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', textAlign: 'center', marginBottom: 'var(--space-4)' }}>LL</div>
-                <div className="teeth-row" style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  {teeth.lowerLeft.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                </div>
-              </div>
-            </div>
-            <div className="jaw-label" style={{ textAlign: 'center', fontWeight: 'var(--font-weight-semibold)', marginTop: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>Lower</div>
-          </div>
+          ))}
         </div>
 
-        <div className="chart-legend" style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          gap: 'var(--space-32)',
-          marginTop: 'var(--space-16)',
-          padding: 'var(--space-12)',
-          background: 'var(--color-bg-1)',
-          borderRadius: 'var(--radius-md)'
-        }}>
+        <div className="chart-legend">
           <div className="legend-section">
-            <div className="legend-title" style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)', fontSize: 'var(--font-size-sm)' }}>Status</div>
-            <div className="legend-items" style={{ display: 'flex', gap: 'var(--space-16)' }}>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ width: '16px', height: '16px', background: '#EF4444', borderRadius: '3px' }}></span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Finding</span>
-              </div>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ width: '16px', height: '16px', background: '#F59E0B', borderRadius: '3px' }}></span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Planned</span>
-              </div>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ width: '16px', height: '16px', background: '#10B981', borderRadius: '3px' }}></span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Completed</span>
-              </div>
-            </div>
+            <div className="legend-title">Status</div>
+            <ul className="legend-items">
+              <li className="legend-item"><span className="legend-swatch legend-swatch--finding" />Finding</li>
+              <li className="legend-item"><span className="legend-swatch legend-swatch--planned" />Planned</li>
+              <li className="legend-item"><span className="legend-swatch legend-swatch--completed" />Completed</li>
+            </ul>
           </div>
           <div className="legend-section">
-            <div className="legend-title" style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)', fontSize: 'var(--font-size-sm)' }}>Source</div>
-            <div className="legend-items" style={{ display: 'flex', gap: 'var(--space-16)' }}>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ background: '#7C3AED', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold' }}>AI</span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>AI Detected</span>
-              </div>
-              <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ background: '#2563EB', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold' }}>Dr</span>
-                <span style={{ fontSize: 'var(--font-size-sm)' }}>Dentist Added</span>
-              </div>
-            </div>
+            <div className="legend-title">Source</div>
+            <ul className="legend-items">
+              <li className="legend-item"><span className="source-tag source-tag--ai">AI</span>AI detected</li>
+              <li className="legend-item"><span className="source-tag">Dr</span>Dentist added</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -1183,94 +1089,113 @@ const DentistDashboard = () => {
   const renderContent = () => {
     switch (activeView) {
       // ============== DENTIST DASHBOARD ==============
-      case 'dentist-dashboard':
+      case 'dentist-dashboard': {
+        const hour = new Date().getHours();
+        const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+        const firstName = currentDentistName.split(' ')[0];
+        const nextAppointment = todaysAppointments[0];
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Clinic Dashboard</h2>
-            <div className="dentist-home-top-row">
-              <article className="card dentist-main-card">
-                <div className="card-header">
-                  <h3 className="card-title">Quick actions</h3>
-                </div>
-                <div className="dentist-actions-grid">
-                  <button className="btn btn--primary btn--full" onClick={() => setActiveView('dentist-upload')}>
-                    <Icon name="upload" /> New Analysis
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('dentist-patients')}>
-                    <Icon name="inbox" /> Open Patients Hub
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('dentist-appointments')}>
-                    <Icon name="calendar" /> Appointments
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('dentist-patients')}>
-                    <Icon name="users" /> Patients
-                  </button>
-                </div>
-              </article>
-
-              <article className="card dentist-summary-card">
-                <div className="card-header">
-                  <h3 className="card-title">Practice snapshot</h3>
-                </div>
-                <ul className="dentist-summary-list">
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Active Patients</span>
-                    <span className="dentist-summary-item__value">{activePatients.length}</span>
-                  </li>
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Pending Requests</span>
-                    <span className="dentist-summary-item__value">{pendingRequestsState.length}</span>
-                  </li>
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Needs Review</span>
-                    <span className="dentist-summary-item__value">{backendNeedsReview.length}</span>
-                  </li>
-                  <li className="dentist-summary-item">
-                    <span className="dentist-summary-item__label">Cases This Month</span>
-                    <span className="dentist-summary-item__value">{casesThisMonth}</span>
-                  </li>
-                </ul>
-              </article>
-            </div>
-
-            <div className="dentist-dashboard-lower-row">
-              <div className="card dentist-today-card">
-                <div className="card-header">
-                  <h3 className="card-title">Today</h3>
-                  <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-appointments')}>
-                    View Schedule
-                  </button>
-                </div>
-                {todaysAppointments.length > 0 ? (
-                  <div className="dashboard-patients-list">
-                    {todaysAppointments.slice(0, 4).map(appointment => (
-                      <div className="dashboard-patient-row" key={appointment.id}>
-                        <div className="dashboard-patient-avatar">{appointment.patientName.split(' ').map(n => n[0]).join('')}</div>
-                        <div className="dashboard-patient-info">
-                          <div className="dashboard-patient-name">{appointment.patientName}</div>
-                          <div className="dashboard-patient-meta">{getAppointmentTypeLabel(appointment.type)}</div>
-                        </div>
-                        <div className="dashboard-patient-date">{formatTime(appointment.time)}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="dashboard-muted">No appointments scheduled for today.</p>
-                )}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <h1 className="ws-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
+                <p className="ws-lede">
+                  <strong>{backendNeedsReview.length}</strong> {backendNeedsReview.length === 1 ? 'case needs' : 'cases need'} your review
+                  {' · '}
+                  <strong>{todaysAppointments.length}</strong> {todaysAppointments.length === 1 ? 'appointment' : 'appointments'} today
+                </p>
               </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => setActiveView('dentist-appointments')}>
+                  <Icon name="calendar" size={16} /> Schedule
+                </button>
+                <button className="btn btn--primary" onClick={() => setActiveView('dentist-upload')}>
+                  <Icon name="upload" size={16} /> New analysis
+                </button>
+              </div>
+            </header>
 
-              <div className="card dentist-recent-card">
+            <ul className="ws-stats" aria-label="Practice snapshot">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Active patients</span>
+                <span className="ws-stat__value">{activePatients.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--coral">
+                <span className="ws-stat__label">Needs review</span>
+                <span className="ws-stat__value">{backendNeedsReview.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Pending requests</span>
+                <span className="ws-stat__value">{pendingRequestsState.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Cases this month</span>
+                <span className="ws-stat__value">{casesThisMonth}</span>
+              </li>
+            </ul>
+
+            <div className="ws-split">
+              <section className="card" aria-labelledby="dentist-recent-title">
                 <div className="card-header">
-                  <h3 className="card-title">Recent Cases</h3>
+                  <h2 className="card-title" id="dentist-recent-title">Recent cases</h2>
                   <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-patients')}>
-                    View All
+                    View all
                   </button>
                 </div>
                 {renderInboxJobs({ compact: true })}
+              </section>
+
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="dentist-today-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="dentist-today-title">Today</h2>
+                    {nextAppointment && <span className="ws-row__meta">Next at {formatTime(nextAppointment.time)}</span>}
+                  </div>
+                  {todaysAppointments.length > 0 ? (
+                    <ul className="ws-list">
+                      {todaysAppointments.slice(0, 4).map(appointment => (
+                        <li className="ws-row" key={appointment.id}>
+                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{appointment.patientName}</div>
+                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)}</div>
+                          </div>
+                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="ws-empty ws-empty--inline">
+                      <p className="ws-empty__copy">Nothing booked for today.</p>
+                    </div>
+                  )}
+                </section>
+
+                <section className="card" aria-labelledby="dentist-actions-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="dentist-actions-title">Quick actions</h2>
+                  </div>
+                  <div className="ws-actions">
+                    <button className="ws-action" onClick={() => setActiveView('dentist-upload')}>
+                      <span className="ws-chip"><Icon name="upload" /></span> New analysis
+                    </button>
+                    <button className="ws-action ws-action--cyan" onClick={() => setActiveView('dentist-patients')}>
+                      <span className="ws-chip"><Icon name="inbox" /></span> Patients hub
+                    </button>
+                    <button className="ws-action ws-action--amber" onClick={() => setActiveView('dentist-appointments')}>
+                      <span className="ws-chip"><Icon name="calendar" /></span> Appointments
+                    </button>
+                    <button className="ws-action ws-action--coral" onClick={() => setActiveView('dentist-messages')}>
+                      <span className="ws-chip"><Icon name="message-circle" /></span> Messages
+                    </button>
+                  </div>
+                </section>
               </div>
             </div>
           </>
         );
+      }
 
       // ============== DENTIST PATIENTS HUB ==============
       case 'dentist-patients':
@@ -1292,376 +1217,258 @@ const DentistDashboard = () => {
         );
 
       // ============== DENTIST APPOINTMENTS ==============
-      case 'dentist-appointments':
+      case 'dentist-appointments': {
+        const todayStr = formatLocalDate(new Date());
+        const renderDay = (cell: Date) => {
+          const dateStr = formatLocalDate(cell);
+          const count = appointments.filter((a) => a.date === dateStr).length;
+          const classes = ['cal-day'];
+          if (dateStr === todayStr) classes.push('cal-day--today');
+          if (count > 0) classes.push('cal-day--busy');
+          return (
+            <button
+              key={dateStr}
+              className={classes.join(' ')}
+              aria-pressed={dateStr === selectedDateStr}
+              aria-label={`${cell.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${count} ${count === 1 ? 'appointment' : 'appointments'}`}
+              onClick={() => setSelectedDate(cell)}
+            >
+              <span className="cal-day__n">{cell.getDate()}</span>
+              <span className="cal-day__count">{count > 0 ? `${count} appt` : '·'}</span>
+            </button>
+          );
+        };
+        const shiftMonth = (delta: number) => {
+          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + delta, 1);
+          setCalendarMonth(next);
+          setSelectedDate(next);
+        };
+        const shiftWeek = (delta: number) => {
+          const next = new Date(weekStart);
+          next.setDate(weekStart.getDate() + delta * 7);
+          setSelectedDate(next);
+          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+        };
+        const shift = overviewMode === 'month' ? shiftMonth : shiftWeek;
+        const unit = overviewMode === 'month' ? 'month' : 'week';
         return (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-24)' }}>
-              <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', margin: 0 }}>Appointments</h2>
-              <button className="btn btn--outline" onClick={() => setShowAvailability(true)}>
-                Manage Availability
-              </button>
-            </div>
-            
-            {/* Today's Schedule Highlight */}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Schedule</p>
+                <h1 className="ws-title">Appointments</h1>
+                <p className="ws-lede">
+                  <strong>{todaysAppointments.length}</strong> today · <strong>{appointments.length}</strong> on the books
+                </p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => setShowAvailability(true)}>
+                  <Icon name="clock" size={16} /> Availability
+                </button>
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Schedule new
+                </button>
+              </div>
+            </header>
+
             {todaysAppointments.length > 0 && (
-              <div className="card" style={{ 
-                marginBottom: 'var(--space-24)',
-                background: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)',
-                border: '1px solid #F59E0B'
-              }}>
-                <div className="card-body" style={{ padding: 'var(--space-20)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', color: '#B45309', fontWeight: 'var(--font-weight-semibold)', marginBottom: '4px' }}>
-                        TODAY'S SCHEDULE
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: '4px' }}>
-                        {todaysAppointments.length} Appointment{todaysAppointments.length !== 1 ? 's' : ''} Today
-                      </div>
-                      <div style={{ color: 'var(--color-text-secondary)' }}>
-                        Next: {getAppointmentTypeLabel(todaysAppointments[0].type)} with {todaysAppointments[0].patientName} at {formatTime(todaysAppointments[0].time)}
-                      </div>
-                    </div>
-                    <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
-                      <Icon name="calendar" />
-                      Schedule New
-                    </button>
-                  </div>
+              <div className="ws-banner">
+                <div>
+                  <p className="ws-banner__kicker">Today</p>
+                  <p className="ws-banner__title">
+                    {todaysAppointments.length} {todaysAppointments.length === 1 ? 'appointment' : 'appointments'}
+                  </p>
+                  <p className="ws-banner__copy">
+                    Next: {getAppointmentTypeLabel(todaysAppointments[0].type)} with {todaysAppointments[0].patientName} at {formatTime(todaysAppointments[0].time)}
+                  </p>
                 </div>
               </div>
             )}
 
-            {/* Overview */}
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h3 className="card-title" style={{ margin: 0 }}>Overview</h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {overviewMode === 'month' ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
-                          setCalendarMonth(next);
-                          setSelectedDate(next);
-                        }}
-                        aria-label="Previous month"
-                      >
-                        ‹
-                      </button>
-                      <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{calendarLabel}</span>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
-                          setCalendarMonth(next);
-                          setSelectedDate(next);
-                        }}
-                        aria-label="Next month"
-                      >
-                        ›
-                      </button>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(weekStart);
-                          next.setDate(weekStart.getDate() - 7);
-                          setSelectedDate(next);
-                          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
-                        }}
-                        aria-label="Previous week"
-                      >
-                        ‹
-                      </button>
-                      <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{weekLabel}</span>
-                      <button
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          const next = new Date(weekStart);
-                          next.setDate(weekStart.getDate() + 7);
-                          setSelectedDate(next);
-                          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
-                        }}
-                        aria-label="Next week"
-                      >
-                        ›
-                      </button>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      className={`btn btn--sm ${overviewMode === 'week' ? 'btn--primary' : 'btn--outline'}`}
-                      onClick={() => setOverviewMode('week')}
-                    >
-                      Week
-                    </button>
-                    <button
-                      className={`btn btn--sm ${overviewMode === 'month' ? 'btn--primary' : 'btn--outline'}`}
-                      onClick={() => setOverviewMode('month')}
-                    >
-                      Month
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div style={{ padding: 'var(--space-16)' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 10 }}>
-                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                    <div key={day} style={{ fontSize: 'var(--font-size-xs)', textTransform: 'uppercase', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
-                      {day}
-                    </div>
-                  ))}
-                </div>
-                {overviewMode === 'month' ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
-                    {calendarCells.map((cell, idx) => {
-                      if (!cell) {
-                        return <div key={`blank-${idx}`} />;
-                      }
-                      const dateStr = formatLocalDate(cell);
-                      const dayAppointments = appointments.filter((a) => a.date === dateStr);
-                      const isSelected = dateStr === selectedDateStr;
-                      const isToday = dateStr === formatLocalDate(new Date());
-                      return (
-                        <button
-                          key={dateStr}
-                          onClick={() => setSelectedDate(cell)}
-                          style={{
-                            padding: '10px 8px',
-                            borderRadius: 'var(--radius-md)',
-                            border: `1px solid ${isSelected ? 'var(--color-primary)' : 'transparent'}`,
-                            background: isSelected ? 'var(--color-primary)' : 'var(--color-bg-1)',
-                            color: isSelected ? '#fff' : 'inherit',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            boxShadow: isToday ? 'inset 0 0 0 1px var(--color-primary)' : 'none',
-                          }}
-                        >
-                          <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{cell.getDate()}</div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', opacity: 0.7 }}>
-                            {dayAppointments.length} appt
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
-                    {weekDays.map((cell) => {
-                      const dateStr = formatLocalDate(cell);
-                      const dayAppointments = appointments.filter((a) => a.date === dateStr);
-                      const isSelected = dateStr === selectedDateStr;
-                      const isToday = dateStr === formatLocalDate(new Date());
-                      return (
-                        <button
-                          key={dateStr}
-                          onClick={() => setSelectedDate(cell)}
-                          style={{
-                            padding: '10px 8px',
-                            borderRadius: 'var(--radius-md)',
-                            border: `1px solid ${isSelected ? 'var(--color-primary)' : 'transparent'}`,
-                            background: isSelected ? 'var(--color-primary)' : 'var(--color-bg-1)',
-                            color: isSelected ? '#fff' : 'inherit',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            boxShadow: isToday ? 'inset 0 0 0 1px var(--color-primary)' : 'none',
-                          }}
-                        >
-                          <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{cell.getDate()}</div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', opacity: 0.7 }}>
-                            {dayAppointments.length} appt
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+            {appointmentsError && <p className="ws-alert" role="alert">{appointmentsError}</p>}
 
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header">
-                <h3 className="card-title">Appointments on {selectedDateStr}</h3>
-              </div>
-              <div style={{ padding: 'var(--space-16)' }}>
-                {selectedAppointments.length === 0 ? (
-                  <p style={{ color: 'var(--color-text-secondary)' }}>No appointments on this date.</p>
-                ) : (
-                  <div style={{ display: 'grid', gap: 10 }}>
-                    {selectedAppointments.map((appointment) => (
-                      <div key={appointment.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 12px' }}>
-                        <div>
-                          <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{appointment.patientName}</div>
-                          <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                            {getAppointmentTypeLabel(appointment.type)} · {appointment.duration} min
-                          </div>
-                        </div>
-                        <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{formatTime(appointment.time)}</div>
+            <div className="ws-split">
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="cal-title">
+                  <div className="card-header cal-head">
+                    <h2 className="card-title" id="cal-title">Calendar</h2>
+                    <div className="cal-tools">
+                      <div className="cal-nav">
+                        <button className="btn btn--outline btn--sm" onClick={() => shift(-1)} aria-label={`Previous ${unit}`}>
+                          <Icon name="chevron-left" size={16} />
+                        </button>
+                        <span className="cal-nav__label" aria-live="polite">{overviewMode === 'month' ? calendarLabel : weekLabel}</span>
+                        <button className="btn btn--outline btn--sm" onClick={() => shift(1)} aria-label={`Next ${unit}`}>
+                          <Icon name="chevron-right" size={16} />
+                        </button>
                       </div>
+                      <div className="ws-seg" role="group" aria-label="Calendar range">
+                        <button className="ws-seg__btn" aria-pressed={overviewMode === 'week'} onClick={() => setOverviewMode('week')}>Week</button>
+                        <button className="ws-seg__btn" aria-pressed={overviewMode === 'month'} onClick={() => setOverviewMode('month')}>Month</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="cal-grid" aria-hidden="true">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                      <div key={day} className="cal-dow">{day}</div>
                     ))}
                   </div>
+                  <div className="cal-grid">
+                    {overviewMode === 'month'
+                      ? calendarCells.map((cell, idx) => (cell ? renderDay(cell) : <div key={`blank-${idx}`} className="cal-blank" />))
+                      : weekDays.map(renderDay)}
+                  </div>
+                </section>
+
+                {appointmentsLoading ? (
+                  <div className="ws-empty" role="status">
+                    <span className="ws-empty__mark"><Icon name="loader" /></span>
+                    <p className="ws-empty__title">Loading appointments</p>
+                  </div>
+                ) : (
+                  <AppointmentList
+                    appointments={appointments}
+                    userRole="dentist"
+                    onRefresh={() => void loadAppointments()}
+                    onUpdateStatus={handleUpdateAppointmentStatus}
+                  />
                 )}
               </div>
-            </div>
 
-            <div style={{ marginBottom: 'var(--space-24)' }}>
-              <PendingRequestsWidget
-                appointments={appointmentDtos}
-                userRole="dentist"
-                onAccept={(id) => handleUpdateAppointmentStatus(String(id), 'confirmed')}
-                onDecline={(id) => handleUpdateAppointmentStatus(String(id), 'cancelled')}
-                onCounterPropose={handleCounterPropose}
-              />
-            </div>
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="day-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="day-title">
+                      {selectedDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+                    </h2>
+                  </div>
+                  {selectedAppointments.length === 0 ? (
+                    <div className="ws-empty ws-empty--inline">
+                      <p className="ws-empty__copy">Nothing booked on this day.</p>
+                    </div>
+                  ) : (
+                    <ul className="ws-list">
+                      {selectedAppointments.map((appointment) => (
+                        <li className="ws-row" key={appointment.id}>
+                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{appointment.patientName}</div>
+                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)} · {appointment.duration} min</div>
+                          </div>
+                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-            {/* Availability editor is now in a slide-over to reduce clutter. */}
-
-            {appointmentsLoading && (
-              <div className="card" style={{ marginBottom: 'var(--space-16)', padding: 'var(--space-16)' }}>
-                Loading appointments...
+                <PendingRequestsWidget
+                  appointments={appointmentDtos}
+                  userRole="dentist"
+                  onAccept={(id) => handleUpdateAppointmentStatus(String(id), 'confirmed')}
+                  onDecline={(id) => handleUpdateAppointmentStatus(String(id), 'cancelled')}
+                  onCounterPropose={handleCounterPropose}
+                />
               </div>
-            )}
-            {appointmentsError && (
-              <div className="card" style={{ marginBottom: 'var(--space-16)', padding: 'var(--space-16)', color: '#B91C1C' }}>
-                {appointmentsError}
-              </div>
-            )}
-
-            <AppointmentList
-              appointments={appointments}
-              userRole="dentist"
-              onRefresh={() => void loadAppointments()}
-              onScheduleNew={() => setShowScheduler(true)}
-              onUpdateStatus={handleUpdateAppointmentStatus}
-            />
+            </div>
           </>
         );
+      }
 
       // ============== DENTIST UPLOAD ==============
       case 'dentist-upload':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>New Analysis</h2>
-
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header">
-                <h3 className="card-title">Upload CT Scan</h3>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">AI analysis</p>
+                <h1 className="ws-title">New analysis</h1>
+                <p className="ws-lede">Upload a radiograph for one of your patients; the AI draft appears in their case once it is read.</p>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-                <div>
-                  <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                    Select Patient
-                  </label>
-                  <select
-                    value={selectedPatientForUpload}
-                    onChange={(e) => setSelectedPatientForUpload(e.target.value)}
-                    style={{
-                      padding: 'var(--space-12) var(--space-16)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '2px solid var(--color-border)',
-                      fontSize: 'var(--font-size-base)',
-                      minWidth: '300px',
-                      background: 'var(--color-bg)'
-                    }}
-                  >
-                    <option value="">-- Select a patient --</option>
-                    {activePatients.map(patient => (
-                      <option key={patient.id} value={patient.id}>{patient.patient_name}</option>
-                    ))}
-                  </select>
-                  {activePatients.length === 0 && (
-                    <p style={{ marginTop: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>
-                      No connected patients yet. Approve requests to upload scans.
-                    </p>
-                  )}
-                </div>
+            </header>
 
-                <div
-                  className={`upload-dropzone${isDragging ? ' is-dragging' : ''}`}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  style={{
-                    border: '2px dashed var(--color-border)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 'var(--space-32)',
-                    textAlign: 'center',
-                    background: isDragging ? 'var(--color-bg-1)' : 'transparent'
-                  }}
+            <section className="card upload-panel" aria-label="Upload a scan">
+              <label className="upload-panel__field">
+                <span className="control-group__label">Patient</span>
+                <select
+                  className="form-input"
+                  value={selectedPatientForUpload}
+                  onChange={(e) => setSelectedPatientForUpload(e.target.value)}
                 >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.dcm"
-                    onChange={handleInputChange}
-                    style={{ display: 'none' }}
-                  />
-
-                  {uploadPreview ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', alignItems: 'center' }}>
-                      <img
-                        src={uploadPreview}
-                        alt="Preview"
-                        style={{ maxWidth: '280px', borderRadius: 'var(--radius-md)' }}
-                      />
-                      <button className="btn btn--outline btn--sm" onClick={clearUpload}>
-                        Remove File
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <Icon name="upload" />
-                      <p style={{ marginTop: 'var(--space-12)' }}>Drag and drop a scan here, or</p>
-                      <button className="btn btn--outline btn--sm" onClick={() => fileInputRef.current?.click()}>
-                        Choose File
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {uploadedFile && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <strong>{uploadedFile.name}</strong>
-                      <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                        {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB
-                      </div>
-                    </div>
-                    <span className="status-badge" style={{ textTransform: 'capitalize' }}>{uploadStatus}</span>
-                  </div>
+                  <option value="">Choose a patient</option>
+                  {activePatients.map(patient => (
+                    <option key={patient.id} value={patient.id}>{patient.patient_name}</option>
+                  ))}
+                </select>
+                {activePatients.length === 0 && (
+                  <span className="ws-row__meta">No connected patients yet. Accept a request in the patients hub to upload scans.</span>
                 )}
+              </label>
 
-                {uploadStatus !== 'idle' && (
-                  <div style={{ width: '100%' }}>
-                    <div style={{ height: '8px', background: 'var(--color-bg-1)', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div style={{ width: `${uploadProgress}%`, height: '100%', background: 'var(--color-primary)' }} />
-                    </div>
+              <div
+                className={`upload-dropzone${isDragging ? ' is-dragging' : ''}${uploadPreview ? ' has-file' : ''}`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.dcm"
+                  onChange={handleInputChange}
+                  hidden
+                />
+                {uploadPreview ? (
+                  <div className="upload-dropzone__preview">
+                    <img src={uploadPreview} alt="The chosen scan" />
+                    <button className="btn btn--ghost btn--sm" onClick={clearUpload}>Remove file</button>
                   </div>
+                ) : (
+                  <>
+                    <span className="ws-empty__mark"><Icon name="upload" /></span>
+                    <p className="ws-empty__title">Drop a scan here</p>
+                    <p className="ws-empty__copy">JPG, PNG or DICOM</p>
+                    <button className="btn btn--outline btn--sm" onClick={() => fileInputRef.current?.click()}>Choose a file</button>
+                  </>
                 )}
-
-                {uploadError && (
-                  <div style={{ color: '#B91C1C', background: '#FEE2E2', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)' }}>
-                    {uploadError}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                  <button
-                    className="btn btn--primary"
-                    onClick={() => void handleUpload()}
-                    disabled={!uploadedFile || !selectedPatientForUpload || uploadStatus === 'uploading' || uploadStatus === 'processing'}
-                  >
-                    <Icon name="upload" /> Upload & Analyze
-                  </button>
-                  <button className="btn btn--outline" onClick={clearUpload} disabled={!uploadedFile}>
-                    Clear
-                  </button>
-                </div>
               </div>
-            </div>
+
+              {uploadedFile && (
+                <div className="upload-panel__file">
+                  <div className="ws-row__body">
+                    <div className="ws-row__title">{uploadedFile.name}</div>
+                    <div className="ws-row__meta">{(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB</div>
+                  </div>
+                  <span className="status-badge uploaded">{uploadStatus.charAt(0).toUpperCase() + uploadStatus.slice(1)}</span>
+                </div>
+              )}
+
+              {uploadStatus !== 'idle' && (
+                <div
+                  className="upload-progress"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={uploadProgress}
+                  aria-label="Upload progress"
+                >
+                  <div className="upload-progress__bar" style={{ width: `${uploadProgress}%` }} />
+                </div>
+              )}
+
+              {uploadError && <p className="ws-alert" role="alert">{uploadError}</p>}
+
+              <div className="upload-panel__actions">
+                <button className="btn btn--ghost" onClick={clearUpload} disabled={!uploadedFile}>Clear</button>
+                <button
+                  className="btn btn--primary"
+                  onClick={() => void handleUpload()}
+                  disabled={!uploadedFile || !selectedPatientForUpload || uploadStatus === 'uploading' || uploadStatus === 'processing'}
+                >
+                  <Icon name="upload" size={16} /> Upload and analyze
+                </button>
+              </div>
+            </section>
           </>
         );
 
@@ -1680,330 +1487,110 @@ const DentistDashboard = () => {
           />
         );
 
-      // ============== DENTIST PENDING REQUESTS ==============
-      case 'dentist-pending':
-        return (
-          <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Pending Requests</h2>
-            <div className="card">
-              <div className="card-header">
-                <h3 className="card-title">Patient Requests</h3>
-              </div>
-              {pendingRequestsState.length === 0 ? (
-                <div style={{ padding: 'var(--space-24)', color: 'var(--color-text-secondary)' }}>
-                  No pending requests right now.
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
-                  {pendingRequestsState.map(request => (
-                    <div key={request.id} className="card" style={{ padding: 'var(--space-16)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-16)' }}>
-                        <div>
-                          <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{request.patient_name}</div>
-                          <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>{request.patient_email}</div>
-                        </div>
-                        <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                          <button className="btn btn--outline btn--sm" onClick={() => void handleRejectPatient(String(request.id))}>
-                            Reject
-                          </button>
-                          <button className="btn btn--primary btn--sm" onClick={() => void handleAcceptPatient(String(request.id))}>
-                            Accept
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </>
-        );
-
-      // ============== DENTIST PATIENTS LIST ==============
-      case 'dentist-patients-list':
-        return (
-          <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>My Patients</h2>
-            <div className="card">
-              <div className="card-header">
-                <h3 className="card-title">Active Patients</h3>
-              </div>
-              {activePatients.length === 0 ? (
-                <div style={{ padding: 'var(--space-24)', color: 'var(--color-text-secondary)' }}>
-                  No active patients yet.
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gap: 'var(--space-12)', padding: 'var(--space-16)' }}>
-                  {activePatients.map((patient) => (
-                    <div key={patient.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-12)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
-                      <div>
-                        <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{patient.patient_name}</div>
-                        <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>{patient.patient_email}</div>
-                        <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>{patient.patient_phone}</div>
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
-                        Connected {formatDate(patient.connected_at)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </>
-        );
-
       // ============== DENTIST PROFILE ==============
-      case 'dentist-profile':
+      case 'dentist-profile': {
+        const profileFields: { icon: string; label: string; value: string; code?: boolean }[] = [
+          { icon: 'users', label: 'Full name', value: profileForm.name },
+          { icon: 'mail', label: 'Email', value: profileForm.email },
+          { icon: 'hash', label: 'Dentist code', value: meData?.dentist_code ?? '—', code: true },
+          { icon: 'shield', label: 'License number', value: dentistProfile.licenseNumber },
+          { icon: 'briefcase', label: 'Clinic or practice', value: profileForm.clinic },
+          { icon: 'award', label: 'Specialization', value: profileForm.specialization },
+          { icon: 'phone', label: 'Phone', value: profileForm.phone },
+          { icon: 'map-pin', label: 'Address', value: profileForm.address },
+          { icon: 'clock', label: 'Availability', value: profileForm.availability },
+        ];
+        const editFields: { key: keyof typeof profileForm; label: string; type: string; wide?: boolean }[] = [
+          { key: 'name', label: 'Full name', type: 'text' },
+          { key: 'email', label: 'Email', type: 'email' },
+          { key: 'phone', label: 'Phone', type: 'tel' },
+          { key: 'clinic', label: 'Clinic or practice', type: 'text' },
+          { key: 'specialization', label: 'Specialization', type: 'text' },
+          { key: 'availability', label: 'Availability', type: 'text' },
+          { key: 'address', label: 'Address', type: 'text', wide: true },
+        ];
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>My Profile</h2>
-            
-            {/* Action Feedback Toast */}
-            {actionFeedback && (
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 'var(--space-12)', 
-                padding: 'var(--space-16)', 
-                background: actionFeedback.type === 'success' ? '#D1FAE5' : actionFeedback.type === 'error' ? '#FEE2E2' : '#DBEAFE',
-                color: actionFeedback.type === 'success' ? '#047857' : actionFeedback.type === 'error' ? '#B91C1C' : '#1D4ED8',
-                borderRadius: 'var(--radius-md)',
-                marginBottom: 'var(--space-16)',
-                borderLeft: `4px solid ${actionFeedback.type === 'success' ? '#10B981' : actionFeedback.type === 'error' ? '#EF4444' : '#3B82F6'}`
-              }}>
-                <Icon name={actionFeedback.type === 'success' ? 'check-circle' : 'info'} />
-                <span>{actionFeedback.message}</span>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Account</p>
+                <h1 className="ws-title">Your profile</h1>
+                <p className="ws-lede">What patients see when they look you up, and your dentist code to share with them.</p>
               </div>
-            )}
-            
-            <div className="profile-container">
-              <div className="card">
-                <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 className="card-title">Professional Information</h3>
-                  {!isEditingProfile ? (
-                    <button className="btn btn--primary btn--sm" onClick={() => setIsEditingProfile(true)}>
-                      <Icon name="edit" /> Edit Profile
-                    </button>
-                  ) : (
-                    <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                      <button className="btn btn--success btn--sm" onClick={handleProfileSave}>
-                        <Icon name="save" /> Save Changes
-                      </button>
-                      <button className="btn btn--outline btn--sm" onClick={handleProfileCancel}>
-                        <Icon name="x" /> Cancel
-                      </button>
-                    </div>
-                  )}
-                </div>
-                
+              <div className="ws-head__actions">
                 {!isEditingProfile ? (
-                  // View Mode
-                  <div className="profile-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-20)' }}>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="users" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Full Name</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.name}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="mail" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Email</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.email}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="hash" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Dentist Code</span>
-                        <span className="profile-value code" style={{ fontWeight: 'var(--font-weight-bold)', fontFamily: 'monospace', background: 'var(--color-primary)', color: 'white', padding: '4px 10px', borderRadius: 'var(--radius-sm)' }}>{meData?.dentist_code ?? '—'}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="shield" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>License Number</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{dentistProfile.licenseNumber}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="briefcase" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Clinic/Practice</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.clinic}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="award" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Specialization</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.specialization}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="phone" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Phone</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.phone}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="map-pin" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Address</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.address}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: 'var(--color-primary)', marginTop: '2px' }}><Icon name="clock" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Availability</span>
-                        <span className="profile-value" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{profileForm.availability}</span>
-                      </div>
-                    </div>
-                    <div className="profile-item" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-12)', padding: 'var(--space-12)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ color: '#10B981', marginTop: '2px' }}><Icon name="check-circle" /></div>
-                      <div>
-                        <span className="profile-label" style={{ display: 'block', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Account Status</span>
-                        <span className={`status-badge ${dentistProfile.status}`} style={{ background: '#D1FAE5', color: '#047857', padding: '4px 12px', borderRadius: '12px', fontSize: 'var(--font-size-xs)', fontWeight: 'var(--font-weight-semibold)', textTransform: 'capitalize' }}>{dentistProfile.status}</span>
-                      </div>
-                    </div>
-                  </div>
+                  <button className="btn btn--primary" onClick={() => setIsEditingProfile(true)}>
+                    <Icon name="edit" size={16} /> Edit profile
+                  </button>
                 ) : (
-                  // Edit Mode
-                  <div className="profile-edit-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-20)' }}>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="users" /> Full Name
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.name}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, name: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="mail" /> Email
-                      </label>
-                      <input 
-                        type="email" 
-                        value={profileForm.email}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, email: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="phone" /> Phone
-                      </label>
-                      <input 
-                        type="tel" 
-                        value={profileForm.phone}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, phone: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="briefcase" /> Clinic/Practice
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.clinic}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, clinic: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="award" /> Specialization
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.specialization}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, specialization: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="clock" /> Availability
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.availability}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, availability: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                        <Icon name="map-pin" /> Address
-                      </label>
-                      <input 
-                        type="text" 
-                        value={profileForm.address}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, address: e.target.value }))}
-                        style={{ width: '100%', padding: 'var(--space-12)', borderRadius: 'var(--radius-md)', border: '2px solid var(--color-border)', fontSize: 'var(--font-size-base)' }}
-                      />
-                    </div>
-                    
-                    {/* Non-editable fields info */}
-                    <div style={{ gridColumn: 'span 2', padding: 'var(--space-16)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', marginTop: 'var(--space-8)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', marginBottom: 'var(--space-12)', color: 'var(--color-text-secondary)' }}>
-                        <Icon name="info" />
-                        <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>The following fields cannot be edited:</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: 'var(--space-24)', flexWrap: 'wrap' }}>
-                        <div><strong>Dentist Code:</strong> {meData?.dentist_code ?? '—'}</div>
-                        <div><strong>License Number:</strong> {dentistProfile.licenseNumber}</div>
-                        <div><strong>Status:</strong> {dentistProfile.status}</div>
-                      </div>
-                    </div>
-                  </div>
+                  <>
+                    <button className="btn btn--ghost" onClick={handleProfileCancel}>Cancel</button>
+                    <button className="btn btn--primary" onClick={handleProfileSave}>
+                      <Icon name="save" size={16} /> Save changes
+                    </button>
+                  </>
                 )}
               </div>
-              
-              <div className="card" style={{ marginTop: 'var(--space-24)' }}>
-                <div className="card-header">
-                  <h3 className="card-title">Statistics</h3>
-                </div>
-                <div className="stats-grid-small" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-16)' }}>
-                  <div className="stat-item" style={{ textAlign: 'center', padding: 'var(--space-20)', background: 'linear-gradient(135deg, var(--color-bg-1) 0%, rgba(59, 130, 246, 0.12) 100%)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(59, 130, 246, 0.1)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-8)' }}>
-                      <div style={{ width: '40px', height: '40px', background: 'var(--color-primary)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Icon name="users" />
-                      </div>
-                    </div>
-                    <span className="stat-number" style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', color: 'var(--color-primary)', display: 'block' }}>{activePatients.length}</span>
-                    <span className="stat-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>Active Patients</span>
-                  </div>
-                  <div className="stat-item" style={{ textAlign: 'center', padding: 'var(--space-20)', background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.15) 100%)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(245, 158, 11, 0.1)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-8)' }}>
-                      <div style={{ width: '40px', height: '40px', background: '#F59E0B', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Icon name="user-plus" />
-                      </div>
-                    </div>
-                    <span className="stat-number" style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', color: '#F59E0B', display: 'block' }}>{pendingRequestsState.length}</span>
-                    <span className="stat-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>Pending Requests</span>
-                  </div>
-                  <div className="stat-item" style={{ textAlign: 'center', padding: 'var(--space-20)', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.15) 100%)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(16, 185, 129, 0.1)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-8)' }}>
-                      <div style={{ width: '40px', height: '40px', background: '#10B981', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Icon name="activity" />
-                      </div>
-                    </div>
-                    <span className="stat-number" style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', color: '#10B981', display: 'block' }}>{casesThisMonth}</span>
-                    <span className="stat-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>Cases This Month</span>
-                  </div>
-                </div>
+            </header>
+
+            <ul className="ws-stats" aria-label="Your practice">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Active patients</span>
+                <span className="ws-stat__value">{activePatients.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Pending requests</span>
+                <span className="ws-stat__value">{pendingRequestsState.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Cases this month</span>
+                <span className="ws-stat__value">{casesThisMonth}</span>
+              </li>
+            </ul>
+
+            <section className="card" aria-labelledby="profile-title">
+              <div className="card-header">
+                <h2 className="card-title" id="profile-title">Professional information</h2>
+                <span className={`status-badge ${dentistProfile.status}`}>
+                  {dentistProfile.status.charAt(0).toUpperCase() + dentistProfile.status.slice(1)}
+                </span>
               </div>
-            </div>
+
+              {!isEditingProfile ? (
+                <dl className="profile-grid">
+                  {profileFields.map((field) => (
+                    <div className="profile-item" key={field.label}>
+                      <span className="ws-chip" aria-hidden="true"><Icon name={field.icon} /></span>
+                      <div>
+                        <dt className="profile-label">{field.label}</dt>
+                        <dd className={`profile-value${field.code ? ' profile-value--code' : ''}`}>{field.value}</dd>
+                      </div>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <div className="profile-grid">
+                  {editFields.map((field) => (
+                    <label className={`profile-field${field.wide ? ' profile-field--wide' : ''}`} key={field.key}>
+                      <span className="profile-label">{field.label}</span>
+                      <input
+                        className="form-input"
+                        type={field.type}
+                        value={profileForm[field.key]}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      />
+                    </label>
+                  ))}
+                  <p className="profile-locked">
+                    <Icon name="info" size={16} />
+                    Your dentist code ({meData?.dentist_code ?? '—'}), license number and account status are set by the clinic and cannot be changed here.
+                  </p>
+                </div>
+              )}
+            </section>
           </>
         );
+      }
 
       // ============== CLINICAL CHARTING ==============
       case 'dentist-charting': {
@@ -2015,203 +1602,123 @@ const DentistDashboard = () => {
         
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Clinical Chart</h2>
-            
-            {/* Patient Selection */}
-            <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-              <div className="card-header">
-                <h3 className="card-title"><Icon name="users" /> Select Patient</h3>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Charting</p>
+                <h1 className="ws-title">Clinical chart</h1>
+                <p className="ws-lede">Pick a patient to see their odontogram, findings and notes.</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-16)', flexWrap: 'wrap' }}>
+            </header>
+
+            <section className="card chart-picker" aria-label="Patient">
+              <label className="chart-picker__field">
+                <span className="control-group__label">Patient</span>
                 <select
+                  className="form-input"
                   value={selectedChartingPatient}
                   onChange={(e) => { setSelectedChartingPatient(e.target.value); setSelectedTooth(null); }}
-                  style={{
-                    padding: 'var(--space-12) var(--space-16)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '2px solid var(--color-border)',
-                    fontSize: 'var(--font-size-base)',
-                    minWidth: '300px',
-                    background: 'var(--color-bg)'
-                  }}
                 >
-                  <option value="">-- Select a patient --</option>
+                  <option value="">Choose a patient</option>
                   {chartingPatients.map(patient => (
                     <option key={patient.patient_user_id} value={patient.patient_user_id}>{patient.patient_name}</option>
                   ))}
                 </select>
-                
-                {chartingPatient && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '50%',
-                      background: 'var(--color-primary)',
-                      color: 'white',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 'var(--font-weight-bold)'
-                    }}>
-                      {chartingPatient.patient_name.split(' ').map(n => n[0]).join('')}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{chartingPatient.patient_name}</div>
-                      <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                        {Object.keys(patientToothData).length} teeth with findings
-                      </div>
-                    </div>
+              </label>
+              {chartingPatient && (
+                <div className="ws-case__who">
+                  <span className="ws-avatar ws-avatar--lg" aria-hidden="true">{chartingPatient.patient_name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                  <div className="ws-row__body">
+                    <div className="ws-row__title">{chartingPatient.patient_name}</div>
+                    <div className="ws-row__meta">{Object.keys(patientToothData).length} teeth with findings</div>
                   </div>
-                )}
-              </div>
-            </div>
+                </div>
+              )}
+              {chartingPatients.length === 0 && (
+                <p className="ws-row__meta">No connected patients yet. Accept a request in the patients hub first.</p>
+              )}
+            </section>
 
-            {/* Odontogram */}
             {selectedChartingPatient ? (
               chartDataAvailable ? (
-                <div style={{ display: 'grid', gridTemplateColumns: selectedTooth ? '2fr 1fr' : '1fr', gap: 'var(--space-24)' }}>
-                  <div className="card">
+                <div className={`chart-layout${selectedTooth ? ' chart-layout--detail' : ''}`}>
+                  <section className="card" aria-labelledby="chart-title">
                     <div className="card-header">
-                      <h3 className="card-title"><Icon name="tooth" /> Dental Chart - {chartingPatient?.patient_name}</h3>
+                      <h2 className="card-title" id="chart-title">Dental chart · {chartingPatient?.patient_name}</h2>
                     </div>
                     {renderDentistOdontogram()}
-                  </div>
+                  </section>
 
-                  {/* Tooth Details Panel (when in edit mode and tooth selected) */}
                   {selectedTooth && chartingMode === 'edit' && (
-                    <div className="card" style={{ alignSelf: 'start' }}>
+                    <section className="card tooth-panel" aria-labelledby="tooth-title">
                       <div className="card-header">
-                        <h3 className="card-title">Tooth #{selectedTooth}</h3>
+                        <h2 className="card-title" id="tooth-title">Tooth {selectedTooth}</h2>
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-                        <div>
-                          <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                            Condition
-                          </label>
-                          {patientToothData[selectedTooth]?.condition ? (
-                            <div style={{ 
-                              padding: 'var(--space-12)', 
-                              background: 'var(--color-bg-1)', 
-                              borderRadius: 'var(--radius-md)',
-                              border: '1px solid var(--color-border)'
-                            }}>
-                              {patientToothData[selectedTooth].condition}
-                            </div>
-                          ) : (
-                            <div style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-                              No conditions recorded
-                            </div>
-                          )}
-                        </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                          Notes
-                        </label>
+                      <div className="tooth-panel__group">
+                        <span className="control-group__label">Condition</span>
+                        {patientToothData[selectedTooth]?.condition ? (
+                          <p className="tooth-panel__condition">{patientToothData[selectedTooth].condition}</p>
+                        ) : (
+                          <p className="ws-row__meta">No conditions recorded.</p>
+                        )}
+                      </div>
+                      <label className="tooth-panel__group">
+                        <span className="control-group__label">Notes</span>
                         <textarea
+                          className="form-input tooth-panel__notes"
                           value={toothNotes[selectedTooth] || ''}
                           onChange={(e) => setToothNotes(prev => ({ ...prev, [selectedTooth]: e.target.value }))}
-                          placeholder="Add clinical notes..."
-                          style={{
-                            width: '100%',
-                            minHeight: '100px',
-                            padding: 'var(--space-12)',
-                            borderRadius: 'var(--radius-md)',
-                            border: '2px solid var(--color-border)',
-                            fontSize: 'var(--font-size-base)',
-                            resize: 'vertical'
-                          }}
+                          placeholder="Clinical notes for this tooth"
                         />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                          Quick Actions
-                        </label>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' }}>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark as missing')}>
-                            Mark Missing
-                          </button>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Add restoration')}>
-                            Add Restoration
-                          </button>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark implant')}>
-                            Mark Implant
-                          </button>
+                      </label>
+                      <div className="tooth-panel__group">
+                        <span className="control-group__label">Quick actions</span>
+                        <div className="ws-head__actions">
+                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark as missing')}>Mark missing</button>
+                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Add restoration')}>Add restoration</button>
+                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark implant')}>Mark implant</button>
                         </div>
                       </div>
-
-                        <button className="btn btn--primary btn--full" onClick={() => {
-                          console.log('Save tooth', selectedTooth, toothNotes[selectedTooth]);
-                          setSelectedTooth(null);
-                        }}>
-                          <Icon name="save" /> Save Changes
-                        </button>
-                      </div>
-                    </div>
+                      <button className="btn btn--primary" onClick={() => {
+                        console.log('Save tooth', selectedTooth, toothNotes[selectedTooth]);
+                        setSelectedTooth(null);
+                      }}>
+                        <Icon name="save" size={16} /> Save changes
+                      </button>
+                    </section>
                   )}
                 </div>
               ) : (
-                <div className="card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-                  <Icon name="tooth" />
-                  <h3 style={{ marginTop: 'var(--space-16)', marginBottom: 'var(--space-8)' }}>Chart Data Not Available</h3>
-                  <p style={{ color: 'var(--color-text-secondary)' }}>
-                    Clinical charting data is not available from the backend yet. Once chart data is connected, it will appear here.
-                  </p>
+                <div className="card ws-empty">
+                  <span className="ws-empty__mark"><Icon name="tooth" /></span>
+                  <p className="ws-empty__title">Charting is not connected yet</p>
+                  <p className="ws-empty__copy">The odontogram appears here once the backend provides chart data for this patient.</p>
                 </div>
               )
             ) : (
-              <div className="card" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-                <Icon name="tooth" />
-                <h3 style={{ marginTop: 'var(--space-16)', marginBottom: 'var(--space-8)' }}>Select a Patient</h3>
-                <p style={{ color: 'var(--color-text-secondary)' }}>
-                  Choose a patient from the dropdown above to view and edit their dental chart.
-                </p>
+              <div className="card ws-empty">
+                <span className="ws-empty__mark"><Icon name="tooth" /></span>
+                <p className="ws-empty__title">Choose a patient</p>
+                <p className="ws-empty__copy">Their dental chart opens here, ready to view or edit.</p>
               </div>
             )}
 
-            {/* Conditions Summary */}
             {selectedChartingPatient && patientConditions.length > 0 && (
-              <div className="card" style={{ marginTop: 'var(--space-24)' }}>
+              <section className="card ws-section" aria-labelledby="conditions-title">
                 <div className="card-header">
-                  <h3 className="card-title"><Icon name="activity" /> Recorded Conditions</h3>
+                  <h2 className="card-title" id="conditions-title">Recorded conditions</h2>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 'var(--space-12)' }}>
+                <ul className="conditions-grid">
                   {patientConditions.map((cond, idx) => (
-                    <div key={idx} style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-12)',
-                      padding: 'var(--space-12)',
-                      background: 'var(--color-bg-1)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--color-border)'
-                    }}>
-                      <div style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        background: cond.source === 'AI' ? '#7C3AED' : '#2563EB',
-                        color: 'white',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 'var(--font-size-sm)',
-                        fontWeight: 'var(--font-weight-bold)'
-                      }}>
-                        {cond.tooth}
-                      </div>
+                    <li key={idx} className="condition-item">
+                      <span className={`source-tag${cond.source === 'AI' ? ' source-tag--ai' : ''} condition-item__tooth`}>{cond.tooth}</span>
                       <div>
-                        <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{cond.condition}</div>
-                        <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
-                          {cond.source === 'AI' ? 'AI Detected' : 'Dentist Confirmed'}
-                        </div>
+                        <div className="ws-row__title">{cond.condition}</div>
+                        <div className="ws-row__meta">{cond.source === 'AI' ? 'AI detected' : 'Dentist confirmed'}</div>
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              </div>
+                </ul>
+              </section>
             )}
           </>
         );
@@ -2221,7 +1728,12 @@ const DentistDashboard = () => {
       case 'dentist-messages':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Messages</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Inbox</p>
+                <h1 className="ws-title">Messages</h1>
+              </div>
+            </header>
             <MessagingSystem
               userId={currentDentistId}
               userName={currentDentistName}
@@ -2259,6 +1771,11 @@ const DentistDashboard = () => {
           pendingRequestsState.length,
       }}
     >
+      {actionFeedback && (
+        <p className={`ws-alert ws-alert--${actionFeedback.type === 'success' ? 'ok' : actionFeedback.type === 'error' ? 'error' : 'info'}`} role="status">
+          {actionFeedback.message}
+        </p>
+      )}
       {renderContent()}
 
       {/* Appointment Scheduler Modal */}
@@ -2278,29 +1795,22 @@ const DentistDashboard = () => {
       )}
 
       {showAvailability && (
-        <div className="modal-container" style={{ justifyContent: 'flex-end', alignItems: 'stretch' }}>
-          <div className="modal-backdrop" onClick={() => setShowAvailability(false)}></div>
-          <div
-            className="modal"
-            style={{
-              width: 480,
-              maxWidth: '92vw',
-              height: '100vh',
-              maxHeight: '100vh',
-              borderRadius: '16px 0 0 16px',
-              overflow: 'hidden',
-            }}
-          >
-            <div className="modal-header">
-              <div className="modal-title">Manage Availability</div>
-              <button className="close-modal" onClick={() => setShowAvailability(false)} aria-label="Close">
-                ×
+        <div className="drawer-root">
+          <div className="drawer-scrim" onClick={() => setShowAvailability(false)} aria-hidden="true" />
+          <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="availability-title">
+            <header className="drawer__head">
+              <div>
+                <p className="ws-kicker">Schedule</p>
+                <h2 className="drawer__title" id="availability-title">Availability</h2>
+              </div>
+              <button className="btn btn--ghost btn--sm" onClick={() => setShowAvailability(false)} aria-label="Close availability">
+                <Icon name="x" size={18} />
               </button>
-            </div>
-            <div className="modal-body" style={{ height: 'calc(100vh - 96px)', overflowY: 'auto' }}>
+            </header>
+            <div className="drawer__body">
               <DentistAvailabilityEditor />
             </div>
-          </div>
+          </aside>
         </div>
       )}
 

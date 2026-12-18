@@ -4,160 +4,115 @@ import { Icon } from './ui';
 import { getBackendJobStatusLabel, getBackendJobStatusClass } from '../lib/jobUtils';
 import { formatDate } from '../data/database';
 import type { AIJobDto } from '../lib/backendApi';
+import { formatReportText, scanLegend } from '../lib/caseReport';
+import './DentistCaseDetailView.css';
 
 interface PatientCaseDetailViewProps {
   job: AIJobDto;
   onBack: () => void;
 }
 
+/** The patient's read-only reading room: the radiograph on the lightbox,
+    the dentist's notes first, then the AI draft they were based on. */
 const PatientCaseDetailView = ({ job, onBack }: PatientCaseDetailViewProps) => {
   const baseImageUrl = job.scan_file_url;
   const overlayUrl = job.mask_image_url;
   const annotatedFallbackUrl = job.annotated_image_url || null;
-  const reportText = job.draft_report;
-  const notesText = job.dentist_notes;
   const isFinalized = job.status === 'finalized';
   const isReviewed = job.status === 'dentist_reviewed' || job.status === 'finalized';
+  const legendEntries = scanLegend(job);
 
   return (
-    <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-16)', marginBottom: 'var(--space-24)' }}>
-        <button
-          className="btn btn--outline btn--sm"
-          onClick={onBack}
-        >
-          <Icon name="chevron-left" /> Back to Results
+    <div className="cdv-root">
+      <header className="cdv-topbar">
+        <button className="btn btn--ghost btn--sm cdv-back" onClick={onBack}>
+          <Icon name="chevron-left" size={16} />
+          Results
         </button>
-        <div style={{ flex: 1 }}>
-          <h2 className="patient-view-title" style={{ margin: 0 }}>
-            Scan #{job.ct_scan_id}
-          </h2>
-          <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-            Uploaded {formatDate(job.created_at)}
+        <div className="cdv-meta">
+          <p className="ws-kicker">Your report</p>
+          <h1 className="ws-title">Scan #{job.ct_scan_id}</h1>
+          <p className="cdv-meta__sub">
+            Sent {formatDate(job.created_at)}
             {job.dentist_name && <> · Dr. {job.dentist_name}</>}
-          </div>
+          </p>
         </div>
-        <span className={`status-badge ${getBackendJobStatusClass(job.status)}`} style={{ fontSize: 'var(--font-size-sm)', padding: '6px 14px' }}>
+        <span className={`status-badge ${getBackendJobStatusClass(job.status)}`}>
           {getBackendJobStatusLabel(job.status)}
         </span>
-      </div>
+      </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-24)', alignItems: 'start' }}>
-        {/* LEFT — Scan viewer */}
-        <div className="card" style={{ padding: 'var(--space-20)' }}>
-          <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-16)' }}>
-            Your Scan
-            {(overlayUrl || annotatedFallbackUrl) && (
-              <span style={{ marginLeft: 'var(--space-8)', fontSize: 'var(--font-size-xs)', color: '#047857', background: '#D1FAE5', padding: '2px 8px', borderRadius: '12px' }}>
-                AI Annotated
-              </span>
-            )}
-          </h3>
-          {job.mask_label_map && Object.keys(job.mask_label_map).length > 0 && (() => {
-            const uniqueLabels = [...new Set(Object.values(job.mask_label_map as Record<string, string>))];
-            return (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', marginBottom: 'var(--space-12)' }}>
-                {uniqueLabels.map((label, idx) => {
-                  const colorIdx = idx + 1;
-                  const r = (colorIdx * 59) % 255, g = (colorIdx * 97) % 255, b = (colorIdx * 149) % 255;
-                  return (
-                    <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--font-size-xs)', background: 'var(--color-bg-1)', padding: '3px 8px', borderRadius: 12 }}>
-                      <span style={{ width: 10, height: 10, borderRadius: 2, background: `rgb(${r},${g},${b})`, flexShrink: 0, display: 'inline-block' }} />
-                      {label}
-                    </span>
-                  );
-                })}
-              </div>
-            );
-          })()}
-          {baseImageUrl ? (
-            overlayUrl ? (
-              <AuthenticatedScanOverlay
-                baseSrc={baseImageUrl}
-                maskSrc={overlayUrl}
-                alt="Dental Scan"
-                labelMap={job.mask_label_map}
-                style={{ width: '100%', borderRadius: 'var(--radius-md)', display: 'block', background: '#000' }}
-              />
+      <div className="cdv-layout">
+        <section className="cdv-viewer" aria-label="Your radiograph">
+          <div className="cdv-canvas-wrap">
+            {baseImageUrl ? (
+              overlayUrl ? (
+                <AuthenticatedScanOverlay
+                  baseSrc={baseImageUrl}
+                  maskSrc={overlayUrl}
+                  alt={`Your radiograph, scan ${job.ct_scan_id}`}
+                  labelMap={job.mask_label_map}
+                  style={{ width: '100%', display: 'block' }}
+                />
+              ) : (
+                <AuthenticatedScanImage
+                  src={annotatedFallbackUrl || baseImageUrl}
+                  alt={`Your radiograph, scan ${job.ct_scan_id}`}
+                  style={{ width: '100%', display: 'block' }}
+                />
+              )
             ) : (
-              <AuthenticatedScanImage
-                src={annotatedFallbackUrl || baseImageUrl}
-                alt="Dental Scan"
-                style={{ width: '100%', borderRadius: 'var(--radius-md)', display: 'block', background: '#000' }}
-              />
-            )
-          ) : (
-            <div style={{ width: '100%', aspectRatio: '1', background: '#0F172A', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', gap: 'var(--space-12)' }}>
-              <Icon name="activity" />
-              <div style={{ fontSize: 'var(--font-size-sm)', textAlign: 'center', maxWidth: '220px', lineHeight: 1.5 }}>
-                Scan image will appear here once it has been processed.
+              <div className="cdv-no-scan">
+                <Icon name="activity" size={28} />
+                <p>Your radiograph appears here once it has been processed.</p>
               </div>
-            </div>
+            )}
+          </div>
+          {legendEntries.length > 0 && (
+            <ul className="cdv-legend" aria-label="What the colours mean">
+              {legendEntries.map(({ label, color }) => (
+                <li key={label} className="cdv-legend-chip">
+                  <span className="cdv-legend-swatch" style={{ background: color }} />
+                  {label}
+                </li>
+              ))}
+            </ul>
           )}
-          {!overlayUrl && !annotatedFallbackUrl && baseImageUrl && (
-            <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-8)', textAlign: 'center' }}>
-              Showing original scan. AI markup will be added once available.
+        </section>
+
+        <section className="cdv-panel" aria-label="Report">
+          {!isReviewed && (
+            <p className="ws-alert ws-alert--info" role="status">
+              Your dentist has not checked this scan yet. Their notes appear here once they have.
             </p>
           )}
-        </div>
 
-        {/* RIGHT — Report */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-          {!isReviewed && (
-            <div className="alert info" style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 'var(--space-12)',
-              padding: 'var(--space-14)',
-              background: 'var(--color-bg-1)',
-              borderRadius: 'var(--radius-md)',
-              borderLeft: '4px solid var(--color-primary)',
-            }}>
-              <Icon name="info" />
-              <div style={{ fontSize: 'var(--font-size-sm)' }}>
-                Your report is still being prepared. Your dentist will review the AI draft and share final notes here once ready.
-              </div>
+          <h2 className="cdv-section__label">From your dentist</h2>
+          {job.dentist_notes ? (
+            <div className="res-note">
+              <p className="res-note__text">{job.dentist_notes}</p>
             </div>
+          ) : (
+            <p className="cdv-report-empty">
+              {isReviewed ? 'Your dentist did not add notes to this scan.' : 'No notes yet.'}
+            </p>
           )}
 
-          <div className="card" style={{ padding: 'var(--space-20)' }}>
-            <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-12)' }}>
-              AI Draft Report
-            </h3>
-            {reportText ? (
-              <div style={{ fontSize: 'var(--font-size-sm)', lineHeight: '1.8', color: 'var(--color-text)', whiteSpace: 'pre-wrap', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', padding: 'var(--space-14)', maxHeight: '260px', overflowY: 'auto' }}>
-                {reportText}
-              </div>
-            ) : (
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-                Report not available yet.
-              </p>
-            )}
-          </div>
-
-          <div className="card" style={{ padding: 'var(--space-20)' }}>
-            <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-12)' }}>
-              Dentist's Notes
-            </h3>
-            {notesText ? (
-              <div style={{ fontSize: 'var(--font-size-sm)', lineHeight: '1.7', whiteSpace: 'pre-wrap', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', padding: 'var(--space-14)', color: 'var(--color-text)' }}>
-                {notesText}
-              </div>
-            ) : (
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-                {isReviewed ? 'No notes were added by your dentist.' : 'Your dentist has not added notes yet.'}
-              </p>
-            )}
-          </div>
+          <h2 className="cdv-section__label pcdv-ai-label">AI draft report</h2>
+          {job.draft_report ? (
+            <div className="cdv-report">{formatReportText(job.draft_report)}</div>
+          ) : (
+            <p className="cdv-report-empty">The AI draft is not ready yet.</p>
+          )}
 
           {isFinalized && (
-            <div style={{ padding: 'var(--space-12)', background: '#D1FAE5', color: '#047857', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
-              <Icon name="check-circle" /> Report finalized on {job.completed_at ? formatDate(job.completed_at) : '—'}
-            </div>
+            <p className="ws-alert ws-alert--ok pcdv-final">
+              <Icon name="check-circle" size={16} /> Finalized on {job.completed_at ? formatDate(job.completed_at) : '—'}
+            </p>
           )}
-        </div>
+        </section>
       </div>
-    </>
+    </div>
   );
 };
 

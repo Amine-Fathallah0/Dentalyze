@@ -1,45 +1,22 @@
 /* FullReportModal.css - Styles for the report modal component */
 
 
-/* Modal Container */
+/* The frame is the shared Modal; this sheet styles the report inside it. */
 
-.report-modal-container {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-16);
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-}
-
-.report-modal {
-    max-width: 800px;
-    width: 100%;
-    max-height: 90vh;
-    overflow: auto;
-    background: var(--color-surface);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-    animation: slideUp 0.3s ease;
-}
+.report-modal { display: grid; gap: var(--space-lg); }
 
 .report-modal-footer {
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-16);
     display: flex;
     justify-content: flex-end;
-    gap: var(--space-12);
+    gap: var(--space-xs);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-rule);
 }
-
 
 /* Report Header */
 
 .report-header {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
     padding: var(--space-16);
     border-radius: var(--radius-md);
     margin-bottom: var(--space-24);
@@ -54,14 +31,14 @@
 
 .report-header__title {
     margin: 0;
-    color: var(--color-primary);
-    font-size: var(--font-size-lg);
+    color: var(--color-accent);
+    font-size: var(--text-md);
 }
 
 .report-header__subtitle {
     margin: 4px 0 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
 }
 
 .report-header__meta {
@@ -70,12 +47,12 @@
 }
 
 .report-header__id {
-    font-weight: var(--font-weight-semibold);
+    font-weight: 600;
 }
 
 .report-header__date {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 
@@ -86,11 +63,11 @@
 }
 
 .report-section__title {
-    border-bottom: 2px solid var(--color-primary);
+    border-bottom: 2px solid var(--color-accent);
     padding-bottom: var(--space-8);
     margin-bottom: var(--space-16);
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-md);
+    font-weight: 600;
 }
 
 .report-section__grid {
@@ -117,7 +94,7 @@
 }
 
 .summary-stat--primary {
-    background: var(--color-bg-2);
+    background: var(--color-caution-wash);
 }
 
 .summary-stat--danger {
@@ -129,13 +106,13 @@
 }
 
 .summary-stat__value {
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--text-2xl);
+    font-weight: 600;
     line-height: 1.2;
 }
 
 .summary-stat__value--primary {
-    color: var(--color-primary);
+    color: var(--color-accent);
 }
 
 .summary-stat__value--danger {
@@ -147,8 +124,8 @@
 }
 
 .summary-stat__label {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     margin-top: var(--space-4);
 }
 
@@ -156,10 +133,10 @@
 /* Dentist Summary */
 
 .dentist-summary {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
     padding: var(--space-16);
     border-radius: var(--radius-md);
-    border-left: 4px solid var(--color-primary);
+    border-left: 4px solid var(--color-accent);
     font-style: italic;
     line-height: 1.6;
 }
@@ -184,11 +161,11 @@
 }
 
 .finding-row--even {
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
 }
 
 .finding-row:hover {
-    background: var(--color-bg-2);
+    background: var(--color-caution-wash);
 }
 
 .finding-row__tooth {
@@ -197,31 +174,31 @@
     justify-content: center;
     width: 50px;
     height: 50px;
-    background: var(--color-bg-2);
+    background: var(--color-caution-wash);
     border-radius: var(--radius-md);
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-size: var(--text-sm);
 }
 
 .finding-row__condition {
-    font-weight: var(--font-weight-semibold);
+    font-weight: 600;
     margin-bottom: var(--space-4);
 }
 
 .finding-row__details {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 .finding-row__note {
-    font-size: var(--font-size-sm);
+    font-size: var(--text-sm);
     margin-top: var(--space-4);
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
 }
 
 .finding-row__confidence {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+    font-weight: 600;
 }
 
 .finding-row__confidence--high {
@@ -242,8 +219,8 @@
 .urgency-badge {
     padding: 4px 12px;
     border-radius: 12px;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-xs);
+    font-weight: 600;
     text-transform: uppercase;
     display: inline-block;
     white-space: nowrap;
@@ -268,7 +245,7 @@
 /* No findings message */
 
 .no-findings {
-    color: var(--color-text-secondary);
+    color: var(--color-muted);
     text-align: center;
     padding: var(--space-16);
 }
@@ -292,7 +269,7 @@
 .recommendations-list__item svg {
     flex-shrink: 0;
     margin-top: 2px;
-    color: var(--color-success);
+    color: var(--color-ok);
 }
 
 
@@ -310,14 +287,14 @@
 }
 
 .timeline-item--bordered {
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .timeline-item__marker {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--color-primary);
+    background: var(--color-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -331,8 +308,8 @@
 }
 
 .timeline-item__details {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
 }
 
 
@@ -386,22 +363,7 @@
 /* Print styles */
 
 @media print {
-    .report-modal-container {
-        position: static;
-        padding: 0;
-    }
-    .modal-backdrop {
-        display: none;
-    }
-    .report-modal {
-        max-height: none;
-        box-shadow: none;
-        border: none;
-    }
-    .report-modal-footer {
-        display: none;
-    }
-    .modal-header .close-modal {
-        display: none;
-    }
+    .ui-modal-root { position: static; display: block; padding: 0; }
+    .ui-modal-scrim, .ui-modal__head .btn, .report-modal-footer { display: none; }
+    .ui-modal { max-height: none; border: 0; box-shadow: none; background: none; backdrop-filter: none; }
 }

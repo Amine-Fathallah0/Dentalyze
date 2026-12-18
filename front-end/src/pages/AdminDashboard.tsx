@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, type JSX } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { useAuth } from '../context/useAuth';
+import { Icon } from '../components/ui';
 import {
   fetchAdminStats,
   fetchAdminDentists,
@@ -11,28 +12,6 @@ import {
   type AdminDentistDto,
   type AdminPatientDto,
 } from '../lib/backendApi';
-
-// Icons
-const icons: Record<string, JSX.Element> = {
-  users: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>,
-  'check-circle': <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
-  'x-circle': <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>,
-  clock: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-  activity: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>,
-  eye: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
-  'alert-triangle': <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
-  settings: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>,
-  'trending-up': <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
-  shield: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
-  ban: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>,
-  'bar-chart': <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>,
-  search: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
-  mail: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
-  refresh: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>,
-  'map-pin': <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>,
-};
-
-const Icon = ({ name }: { name: string }) => icons[name] || <span>{name}</span>;
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -102,130 +81,124 @@ const AdminDashboard = () => {
     d.full_name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  if (loading) {
-    return (
-      <DashboardLayout role="admin" userName={user?.name ?? 'Admin'} activeView={activeView} onViewChange={setActiveView}>
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '300px' }}>
-          <p style={{ color: 'var(--color-text-secondary)' }}>Loading...</p>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  const initials = (name: string) => name.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  const verifiedShare = stats && stats.total_dentists > 0 ? Math.round((stats.verified_dentists / stats.total_dentists) * 100) : 0;
 
   const renderContent = () => {
+    if (loading) {
+      return <p className="ws-row__meta" role="status">Loading the console…</p>;
+    }
+
+    const feedback = actionFeedback && (
+      <p className={`ws-alert${actionFeedback.type === 'success' ? ' ws-alert--ok' : ''}`} role={actionFeedback.type === 'success' ? 'status' : 'alert'}>
+        {actionFeedback.message}
+      </p>
+    );
+
     switch (activeView) {
       // ============== OVERVIEW ==============
       case 'admin-dashboard':
         return (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-24)' }}>
-              <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)' }}>System Dashboard</h2>
-              <button className="btn btn--outline btn--sm" onClick={loadData}>
-                <Icon name="refresh" /> Refresh
-              </button>
-            </div>
-
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">Total Dentists</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-1)', color: '#2563EB' }}>
-                    <Icon name="shield" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.total_dentists ?? 0}</div>
-                <div className="stat-change">{stats?.verified_dentists ?? 0} verified, {stats?.pending_dentists ?? 0} pending</div>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Administration</p>
+                <h1 className="ws-title">System overview</h1>
+                <p className="ws-lede">
+                  <strong>{stats?.total_dentists ?? 0}</strong> dentists and <strong>{stats?.total_patients ?? 0}</strong> patients on Dentalyze
+                </p>
               </div>
-
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">Total Patients</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-3)', color: '#10B981' }}>
-                    <Icon name="users" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.total_patients ?? 0}</div>
-                <div className="stat-change">{stats?.total_appointments ?? 0} appointments total</div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => void loadData()}>
+                  <Icon name="refresh" size={16} /> Refresh
+                </button>
               </div>
+            </header>
 
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">AI Jobs</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-5)', color: '#9333EA' }}>
-                    <Icon name="trending-up" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.total_ai_jobs ?? 0}</div>
-                <div className="stat-change">CT scan analyses</div>
-              </div>
+            {feedback}
 
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">Pending Approvals</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-4)', color: '#EF4444' }}>
-                    <Icon name="alert-triangle" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.pending_dentists ?? 0}</div>
-                <div className="stat-change">Dentists awaiting review</div>
-              </div>
-            </div>
+            <ul className="ws-stats" aria-label="System figures">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Dentists</span>
+                <span className="ws-stat__value">{stats?.total_dentists ?? 0}</span>
+                <span className="ws-stat__note">{stats?.verified_dentists ?? 0} verified</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Patients</span>
+                <span className="ws-stat__value">{stats?.total_patients ?? 0}</span>
+                <span className="ws-stat__note">{stats?.total_appointments ?? 0} appointments</span>
+              </li>
+              <li className="ws-stat ws-stat--coral">
+                <span className="ws-stat__label">AI analyses</span>
+                <span className="ws-stat__value">{stats?.total_ai_jobs ?? 0}</span>
+                <span className="ws-stat__note">Scans read so far</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Awaiting verification</span>
+                <span className="ws-stat__value">{stats?.pending_dentists ?? 0}</span>
+                <span className="ws-stat__note">Dentists to review</span>
+              </li>
+            </ul>
 
             {pendingDentists.length > 0 && (
-              <div className="alert warning" style={{ marginTop: 'var(--space-24)' }}>
-                <Icon name="alert-triangle" />
-                <span>
-                  You have <strong>{pendingDentists.length}</strong> dentist(s) waiting for verification.{' '}
-                  <a href="#" onClick={(e) => { e.preventDefault(); setActiveView('admin-dentists'); }} style={{ color: 'var(--color-primary)', marginLeft: 'var(--space-4)' }}>
-                    Review now
-                  </a>
-                </span>
+              <div className="ws-banner">
+                <div>
+                  <p className="ws-banner__kicker">Needs you</p>
+                  <p className="ws-banner__title">
+                    {pendingDentists.length} {pendingDentists.length === 1 ? 'dentist is' : 'dentists are'} waiting for verification
+                  </p>
+                  <p className="ws-banner__copy">Check their details and code, then approve them.</p>
+                </div>
+                <button className="btn btn--outline btn--sm" onClick={() => setActiveView('admin-dentists')}>Review</button>
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-24)', marginTop: 'var(--space-24)' }}>
-              <div className="card">
+            <div className="ws-split">
+              <section className="card" aria-labelledby="adm-pending-title">
                 <div className="card-header">
-                  <h3 className="card-title">Quick Actions</h3>
+                  <h2 className="card-title" id="adm-pending-title">Pending verifications</h2>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', padding: 'var(--space-16)' }}>
-                  <button className="btn btn--primary btn--full" onClick={() => setActiveView('admin-dentists')}>
-                    <Icon name="shield" /> Manage Dentists
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('admin-patients')}>
-                    <Icon name="users" /> View All Patients
-                  </button>
-                  <button className="btn btn--outline btn--full" onClick={() => setActiveView('admin-system')}>
-                    <Icon name="settings" /> System Info
-                  </button>
-                </div>
-              </div>
+                {pendingDentists.length > 0 ? (
+                  <ul className="ws-list">
+                    {pendingDentists.slice(0, 5).map(d => (
+                      <li className="ws-row" key={d.id}>
+                        <span className="ws-avatar ws-avatar--amber" aria-hidden="true">{initials(d.full_name)}</span>
+                        <div className="ws-row__body">
+                          <div className="ws-row__title">{d.full_name}</div>
+                          <div className="ws-row__meta">{d.location || 'No location given'} · {d.email}</div>
+                        </div>
+                        <button className="btn btn--success btn--sm" onClick={() => void handleVerifyDentist(d.id)}>
+                          <Icon name="check-circle" size={16} /> Verify
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="ws-empty ws-empty--inline">
+                    <p className="ws-empty__copy">No one is waiting. New dentists appear here after they register.</p>
+                  </div>
+                )}
+              </section>
 
-              <div className="card">
+              <section className="card" aria-labelledby="adm-actions-title">
                 <div className="card-header">
-                  <h3 className="card-title">Pending Verifications</h3>
+                  <h2 className="card-title" id="adm-actions-title">Quick actions</h2>
                 </div>
-                <div className="recent-list">
-                  {pendingDentists.length > 0 ? pendingDentists.slice(0, 4).map(d => (
-                    <div key={d.id} style={{ display: 'flex', alignItems: 'center', padding: 'var(--space-12)', borderBottom: '1px solid var(--color-border)' }}>
-                      <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#F59E0B', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', marginRight: 'var(--space-12)', flexShrink: 0 }}>
-                        {d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{d.full_name}</div>
-                        <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>{d.location}</div>
-                      </div>
-                      <button className="btn btn--success btn--sm" onClick={() => handleVerifyDentist(d.id)}>
-                        <Icon name="check-circle" /> Verify
-                      </button>
-                    </div>
-                  )) : (
-                    <div style={{ padding: 'var(--space-24)', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-                      No pending verifications
-                    </div>
-                  )}
+                <div className="ws-actions">
+                  <button className="ws-action" onClick={() => setActiveView('admin-dentists')}>
+                    <span className="ws-chip"><Icon name="shield" /></span> Dentists
+                  </button>
+                  <button className="ws-action ws-action--cyan" onClick={() => setActiveView('admin-patients')}>
+                    <span className="ws-chip"><Icon name="users" /></span> Patients
+                  </button>
+                  <button className="ws-action ws-action--amber" onClick={() => setActiveView('admin-system')}>
+                    <span className="ws-chip"><Icon name="bar-chart" /></span> System
+                  </button>
+                  <button className="ws-action ws-action--coral" onClick={() => void loadData()}>
+                    <span className="ws-chip"><Icon name="refresh" /></span> Refresh data
+                  </button>
                 </div>
-              </div>
+              </section>
             </div>
           </>
         );
@@ -234,116 +207,115 @@ const AdminDashboard = () => {
       case 'admin-dentists':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>Dentist Management</h2>
-
-            {actionFeedback && (
-              <div className={`alert ${actionFeedback.type === 'success' ? 'success' : 'danger'}`} style={{ marginBottom: 'var(--space-16)' }}>
-                <Icon name={actionFeedback.type === 'success' ? 'check-circle' : 'alert-triangle'} />
-                {actionFeedback.message}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Administration</p>
+                <h1 className="ws-title">Dentists</h1>
+                <p className="ws-lede">
+                  <strong>{verifiedDentists.length}</strong> verified · <strong>{pendingDentists.length}</strong> waiting for you
+                </p>
               </div>
-            )}
+            </header>
+
+            {feedback}
 
             {pendingDentists.length > 0 && (
-              <div className="card" style={{ marginBottom: 'var(--space-24)' }}>
-                <div className="card-header">
-                  <h3 className="card-title"><Icon name="alert-triangle" /> Pending Verification ({pendingDentists.length})</h3>
-                </div>
-                <div style={{ padding: 'var(--space-16)' }}>
+              <section className="ws-section" aria-labelledby="adm-wait-title">
+                <h2 className="adm-section-title" id="adm-wait-title">Waiting for verification</h2>
+                <ul className="adm-pending">
                   {pendingDentists.map(dentist => (
-                    <div key={dentist.id} style={{ background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', padding: 'var(--space-16)', marginBottom: 'var(--space-12)', border: '1px solid #F59E0B' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)', marginBottom: 'var(--space-12)' }}>
-                        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#F59E0B', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', flexShrink: 0 }}>
-                          {dentist.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                    <li className="card adm-pending__card" key={dentist.id}>
+                      <div className="ws-row adm-pending__who">
+                        <span className="ws-avatar ws-avatar--lg ws-avatar--amber" aria-hidden="true">{initials(dentist.full_name)}</span>
+                        <div className="ws-row__body">
+                          <div className="ws-row__title">{dentist.full_name}</div>
+                          <div className="ws-row__meta">{dentist.email}</div>
                         </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{dentist.full_name}</div>
-                          <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>{dentist.email}</div>
-                        </div>
-                        <span style={{ background: '#FEF3C7', color: '#D97706', padding: '4px 12px', borderRadius: 'var(--radius-full)', fontSize: 'var(--font-size-sm)', flexShrink: 0 }}>Pending</span>
+                        <span className="status-badge pending">Pending</span>
                       </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-12)', marginBottom: 'var(--space-12)' }}>
-                        <div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>Location</div>
-                          <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{dentist.location || '—'}</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>Phone</div>
-                          <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{dentist.contact_number || '—'}</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>Code</div>
-                          <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{dentist.dentist_code}</div>
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                        <button className="btn btn--success" onClick={() => handleVerifyDentist(dentist.id)}>
-                          <Icon name="check-circle" /> Verify & Approve
+                      <dl className="adm-facts">
+                        <div><dt>Location</dt><dd>{dentist.location || '—'}</dd></div>
+                        <div><dt>Phone</dt><dd>{dentist.contact_number || '—'}</dd></div>
+                        <div><dt>Code</dt><dd className="adm-code">{dentist.dentist_code}</dd></div>
+                      </dl>
+                      <div className="adm-pending__actions">
+                        <button className="btn btn--success" onClick={() => void handleVerifyDentist(dentist.id)}>
+                          <Icon name="check-circle" size={16} /> Verify and approve
                         </button>
-                        <button className="btn btn--danger" onClick={() => handleSuspendDentist(dentist.id)}>
-                          <Icon name="x-circle" /> Reject
+                        <button className="btn btn--danger-outline" onClick={() => void handleSuspendDentist(dentist.id)}>
+                          <Icon name="x-circle" size={16} /> Reject
                         </button>
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              </div>
+                </ul>
+              </section>
             )}
 
-            <div className="card">
+            <section className="card" aria-labelledby="adm-verified-title">
               <div className="card-header">
-                <h3 className="card-title">Verified Dentists ({verifiedDentists.length})</h3>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="Search dentists..."
-                  style={{ width: '250px', padding: 'var(--space-8) var(--space-12)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <h2 className="card-title" id="adm-verified-title">Verified dentists</h2>
+                <label className="adm-search">
+                  <span className="sr-only">Search dentists</span>
+                  <Icon name="search" size={16} />
+                  <input
+                    type="search"
+                    className="form-input"
+                    placeholder="Search by name"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </label>
               </div>
 
               {filteredVerifiedDentists.length > 0 ? (
-                <div style={{ padding: 'var(--space-16)' }}>
-                  {filteredVerifiedDentists.map(dentist => (
-                    <div key={dentist.id} style={{ background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)', padding: 'var(--space-16)', marginBottom: 'var(--space-12)', border: '1px solid var(--color-border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)', marginBottom: 'var(--space-12)' }}>
-                        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#10B981', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', flexShrink: 0 }}>
-                          {dentist.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>{dentist.full_name}</div>
-                          <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>{dentist.email}</div>
-                          <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                            <Icon name="map-pin" /> {dentist.location || '—'} · Code: <strong>{dentist.dentist_code}</strong>
-                          </div>
-                        </div>
-                        <div style={{ textAlign: 'center', marginRight: 'var(--space-16)' }}>
-                          <div style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)', color: '#2563EB' }}>{dentist.patient_count}</div>
-                          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>Patients</div>
-                        </div>
-                        <span style={{ background: '#D1FAE5', color: '#047857', padding: '4px 12px', borderRadius: 'var(--radius-full)', fontSize: 'var(--font-size-sm)', flexShrink: 0 }}>Verified</span>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                        <button className="btn btn--outline btn--sm">
-                          <Icon name="mail" /> Contact
-                        </button>
-                        <button className="btn btn--danger btn--sm" onClick={() => handleSuspendDentist(dentist.id)}>
-                          <Icon name="ban" /> Suspend
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="ws-table-wrap">
+                  <table className="ws-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Dentist</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Code</th>
+                        <th scope="col" className="ws-table__num">Patients</th>
+                        <th scope="col"><span className="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredVerifiedDentists.map(dentist => (
+                        <tr key={dentist.id}>
+                          <td>
+                            <div className="ws-table__who">
+                              <span className="ws-avatar" aria-hidden="true">{initials(dentist.full_name)}</span>
+                              <div>
+                                <div className="ws-row__title">{dentist.full_name}</div>
+                                <div className="ws-row__meta">{dentist.email}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{dentist.location || '—'}</td>
+                          <td><span className="adm-code">{dentist.dentist_code}</span></td>
+                          <td className="ws-table__num">{dentist.patient_count}</td>
+                          <td>
+                            <div className="ws-table__actions">
+                              <a className="btn btn--ghost btn--sm" href={`mailto:${dentist.email}`}>
+                                <Icon name="mail" size={16} /> Email
+                              </a>
+                              <button className="btn btn--danger-outline btn--sm" onClick={() => void handleSuspendDentist(dentist.id)}>
+                                <Icon name="ban" size={16} /> Suspend
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
-                <div style={{ padding: 'var(--space-48)', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-                  <Icon name="shield" />
-                  <h3 style={{ marginTop: 'var(--space-16)' }}>No Verified Dentists</h3>
+                <div className="ws-empty ws-empty--inline">
+                  <p className="ws-empty__copy">{searchTerm ? 'No verified dentist matches that name.' : 'No verified dentists yet.'}</p>
                 </div>
               )}
-            </div>
+            </section>
           </>
         );
 
@@ -351,57 +323,67 @@ const AdminDashboard = () => {
       case 'admin-patients':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>All Patients</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Administration</p>
+                <h1 className="ws-title">Patients</h1>
+                <p className="ws-lede"><strong>{patients.length}</strong> registered</p>
+              </div>
+            </header>
 
-            <div className="card">
+            <section className="card" aria-labelledby="adm-patients-title">
               <div className="card-header">
-                <h3 className="card-title">Patient Registry ({filteredPatients.length})</h3>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="Search patients..."
-                  style={{ width: '250px', padding: 'var(--space-8) var(--space-12)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <h2 className="card-title" id="adm-patients-title">Patient registry</h2>
+                <label className="adm-search">
+                  <span className="sr-only">Search patients</span>
+                  <Icon name="search" size={16} />
+                  <input
+                    type="search"
+                    className="form-input"
+                    placeholder="Search by name or email"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </label>
               </div>
 
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr style={{ background: 'var(--color-bg-1)' }}>
-                      <th style={{ padding: 'var(--space-12)', textAlign: 'left', fontWeight: 'var(--font-weight-semibold)' }}>Patient</th>
-                      <th style={{ padding: 'var(--space-12)', textAlign: 'left', fontWeight: 'var(--font-weight-semibold)' }}>Email</th>
-                      <th style={{ padding: 'var(--space-12)', textAlign: 'left', fontWeight: 'var(--font-weight-semibold)' }}>Phone</th>
-                      <th style={{ padding: 'var(--space-12)', textAlign: 'left', fontWeight: 'var(--font-weight-semibold)' }}>Appointments</th>
-                      <th style={{ padding: 'var(--space-12)', textAlign: 'left', fontWeight: 'var(--font-weight-semibold)' }}>DOB</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredPatients.map(patient => (
-                      <tr key={patient.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                        <td style={{ padding: 'var(--space-12)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
-                            <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#2563EB', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--font-size-sm)', fontWeight: 'bold', flexShrink: 0 }}>
-                              {patient.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                            </div>
-                            <span>{patient.full_name}</span>
-                          </div>
-                        </td>
-                        <td style={{ padding: 'var(--space-12)', color: 'var(--color-text-secondary)' }}>{patient.email}</td>
-                        <td style={{ padding: 'var(--space-12)', color: 'var(--color-text-secondary)' }}>{patient.contact_number || '—'}</td>
-                        <td style={{ padding: 'var(--space-12)' }}>
-                          <span style={{ background: patient.appointment_count > 0 ? '#DBEAFE' : '#D1FAE5', color: patient.appointment_count > 0 ? '#1D4ED8' : '#047857', padding: '2px 8px', borderRadius: 'var(--radius-full)', fontSize: 'var(--font-size-sm)' }}>
-                            {patient.appointment_count}
-                          </span>
-                        </td>
-                        <td style={{ padding: 'var(--space-12)', color: 'var(--color-text-secondary)' }}>{patient.date_of_birth}</td>
+              {filteredPatients.length > 0 ? (
+                <div className="ws-table-wrap">
+                  <table className="ws-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Born</th>
+                        <th scope="col" className="ws-table__num">Appointments</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                    </thead>
+                    <tbody>
+                      {filteredPatients.map(patient => (
+                        <tr key={patient.id}>
+                          <td>
+                            <div className="ws-table__who">
+                              <span className="ws-avatar ws-avatar--cyan" aria-hidden="true">{initials(patient.full_name)}</span>
+                              <div>
+                                <div className="ws-row__title">{patient.full_name}</div>
+                                <div className="ws-row__meta">{patient.email}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{patient.contact_number || '—'}</td>
+                          <td>{patient.date_of_birth || '—'}</td>
+                          <td className="ws-table__num">{patient.appointment_count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="ws-empty ws-empty--inline">
+                  <p className="ws-empty__copy">{searchTerm ? 'No patient matches that search.' : 'No patients have registered yet.'}</p>
+                </div>
+              )}
+            </section>
           </>
         );
 
@@ -409,71 +391,56 @@ const AdminDashboard = () => {
       case 'admin-system':
         return (
           <>
-            <h2 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-24)' }}>System Info</h2>
-
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">Total Users</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-1)', color: '#2563EB' }}>
-                    <Icon name="users" />
-                  </div>
-                </div>
-                <div className="stat-value">{(stats?.total_dentists ?? 0) + (stats?.total_patients ?? 0)}</div>
-                <div className="stat-change">Dentists + Patients</div>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Administration</p>
+                <h1 className="ws-title">System</h1>
+                <p className="ws-lede">Totals across every account, since launch.</p>
               </div>
+            </header>
 
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">Appointments</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-2)', color: '#F59E0B' }}>
-                    <Icon name="clock" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.total_appointments ?? 0}</div>
-                <div className="stat-change">All time</div>
-              </div>
+            <ul className="ws-stats" aria-label="System totals">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Users</span>
+                <span className="ws-stat__value">{(stats?.total_dentists ?? 0) + (stats?.total_patients ?? 0)}</span>
+                <span className="ws-stat__note">Dentists and patients</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Appointments</span>
+                <span className="ws-stat__value">{stats?.total_appointments ?? 0}</span>
+                <span className="ws-stat__note">All time</span>
+              </li>
+              <li className="ws-stat ws-stat--coral">
+                <span className="ws-stat__label">AI analyses</span>
+                <span className="ws-stat__value">{stats?.total_ai_jobs ?? 0}</span>
+                <span className="ws-stat__note">Scan jobs</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Verified dentists</span>
+                <span className="ws-stat__value">{stats?.verified_dentists ?? 0}</span>
+                <span className="ws-stat__note">of {stats?.total_dentists ?? 0} registered</span>
+              </li>
+            </ul>
 
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">AI Analyses</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-5)', color: '#9333EA' }}>
-                    <Icon name="activity" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.total_ai_jobs ?? 0}</div>
-                <div className="stat-change">CT scan jobs</div>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-header">
-                  <span className="stat-label">Verified Dentists</span>
-                  <div className="stat-icon" style={{ background: 'var(--color-bg-3)', color: '#10B981' }}>
-                    <Icon name="shield" />
-                  </div>
-                </div>
-                <div className="stat-value">{stats?.verified_dentists ?? 0}</div>
-                <div className="stat-change">of {stats?.total_dentists ?? 0} registered</div>
-              </div>
-            </div>
-
-            <div className="card" style={{ marginTop: 'var(--space-24)' }}>
+            <section className="card adm-meter" aria-labelledby="adm-meter-title">
               <div className="card-header">
-                <h3 className="card-title">Database Overview</h3>
+                <h2 className="card-title" id="adm-meter-title">Dentist verification</h2>
+                <span className="ws-row__meta">{verifiedShare}% verified</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-16)', padding: 'var(--space-16)' }}>
-                {[
-                  { label: 'Dentists', value: stats?.total_dentists ?? 0, color: '#2563EB' },
-                  { label: 'Patients', value: stats?.total_patients ?? 0, color: '#10B981' },
-                  { label: 'Appointments', value: stats?.total_appointments ?? 0, color: '#F59E0B' },
-                ].map((item) => (
-                  <div key={item.label} style={{ textAlign: 'center', padding: 'var(--space-16)', background: 'var(--color-bg-1)', borderRadius: 'var(--radius-md)' }}>
-                    <div style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 'var(--font-weight-bold)', color: item.color }}>{item.value}</div>
-                    <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>{item.label}</div>
-                  </div>
-                ))}
+              <div
+                className="upload-progress adm-meter__track"
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={verifiedShare}
+                aria-label="Share of dentists verified"
+              >
+                <div className="upload-progress__bar" style={{ width: `${verifiedShare}%` }} />
               </div>
-            </div>
+              <p className="ws-row__meta">
+                {stats?.verified_dentists ?? 0} verified, {stats?.pending_dentists ?? 0} waiting for review.
+              </p>
+            </section>
           </>
         );
 

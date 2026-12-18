@@ -8,8 +8,6 @@ import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
 import FullReportModal from '../components/FullReportModal';
 import PatientCaseDetailView from '../components/PatientCaseDetailView';
-import TextType from '../components/ui/TextType';
-import AnimatedList from '../components/ui/AnimatedList';
 import { Icon } from '../components/ui';
 import { acceptAppointment, cancelAppointment, counterProposeAppointment, createAppointment, declineAppointment, fetchAppointments, fetchJob, fetchJobs, fetchMyLinks, requestDentistLink, uploadCTScan, type AIJobDto, type AppointmentDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
@@ -97,26 +95,6 @@ const getRecentActivityTone = (label: string): 'success' | 'warning' | 'info' =>
 
   return 'info';
 };
-
-interface DashboardActionButtonProps {
-  icon: string;
-  title: string;
-  description: string;
-  onClick: () => void;
-}
-
-const DashboardActionButton = ({ icon, title, description, onClick }: DashboardActionButtonProps) => (
-  <button className="patient-action-btn" onClick={onClick}>
-    <span className="patient-action-btn__icon" aria-hidden="true">
-      <Icon name={icon} />
-    </span>
-    <span className="patient-action-btn__content">
-      <span className="patient-action-btn__title">{title}</span>
-      <span className="patient-action-btn__desc">{description}</span>
-    </span>
-    <Icon name="chevron-right" size={16} />
-  </button>
-);
 
 const PatientDashboard = () => {
   const { user } = useAuth();
@@ -410,17 +388,6 @@ const PatientDashboard = () => {
       : null
   }), [patientCases]);
 
-  const lastVisitLabel = useMemo(() => {
-    if (!lastVisitCase) {
-      return 'No visits recorded yet';
-    }
-
-    return `Last visit on ${new Date(lastVisitCase.uploadedAt).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    })}`;
-  }, [lastVisitCase]);
 
   const nextAppointment = upcomingAppointments[0] ?? null;
 
@@ -661,11 +628,6 @@ const PatientDashboard = () => {
       }));
   }, [backendJobs, patientCases]);
 
-  const recentActivityItems = useMemo(
-    () => recentActivityEntries.map((entry) => `${entry.date} - ${entry.title}`),
-    [recentActivityEntries]
-  );
-
   const handleConnectRequest = async () => {
     const code = connectCode.trim().toUpperCase();
     if (!code) return;
@@ -744,221 +706,186 @@ const PatientDashboard = () => {
   const renderContent = () => {
     switch (activeView) {
       // ============== PATIENT DASHBOARD ==============
-      case 'patient-dashboard':
+      case 'patient-dashboard': {
+        const firstName = CURRENT_PATIENT_NAME.split(' ')[0];
+        const hour = new Date().getHours();
+        const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+        const awaitingYou = appointments.filter((a) => a.status === 'pending_patient').length;
         return (
-          <section className="patient-home">
-
-            {/* Hero greeting */}
-            <div className="patient-home__greeting-wrap">
-              <TextType
-                as="h2"
-                className="patient-home__greeting"
-                text={`Welcome back, ${CURRENT_PATIENT_NAME.split(' ')[0]}`}
-                typingSpeed={38}
-                initialDelay={120}
-                loop={false}
-                startOnVisible
-              />
-              <p className="patient-home__subtext">
-                Here's an overview of your dental care and upcoming schedule.
-              </p>
-            </div>
-
-            {/* Top row: Quick Actions (left) + Compact Metrics (right) */}
-            <div className="patient-home__top-row">
-
-              {/* Quick Actions */}
-              <article className="card patient-main-card">
-                <div className="patient-main-card__head">
-                  <h3>Quick actions</h3>
-                </div>
-                <div className="patient-actions-grid">
-                  <DashboardActionButton
-                    icon="upload"
-                    title="Upload Scan"
-                    description="Send your latest panoramic image"
-                    onClick={() => setActiveView('patient-upload')}
-                  />
-                  <DashboardActionButton
-                    icon="file-text"
-                    title="Open Records"
-                    description="Read your recent results"
-                    onClick={() => setActiveView('patient-results')}
-                  />
-                  <DashboardActionButton
-                    icon="message-circle"
-                    title="Message Dentist"
-                    description="Ask a question in chat"
-                    onClick={() => setActiveView('patient-messages')}
-                  />
-                  <DashboardActionButton
-                    icon="clock"
-                    title="See Calendar"
-                    description="Track your care timeline"
-                    onClick={() => setActiveView('patient-history')}
-                  />
-                </div>
-              </article>
-
-              {/* Compact Care Snapshot */}
-              <article className="card patient-metrics-summary">
-                <div className="patient-main-card__head">
-                  <h3>Care snapshot</h3>
-                </div>
-                <ul className="patient-metrics-summary__list">
-                  <li className="patient-metrics-summary__item">
-                    <div className="patient-metrics-summary__icon patient-metrics-summary__icon--blue" aria-hidden="true">
-                      <Icon name="calendar" size={16} />
-                    </div>
-                    <div className="patient-metrics-summary__body">
-                      <span className="patient-metrics-summary__label">Total Visits</span>
-                      <span className="patient-metrics-summary__meta">{lastVisitLabel}</span>
-                    </div>
-                    <span className="patient-metrics-summary__value">{totalVisits}</span>
-                  </li>
-                  <li className="patient-metrics-summary__item">
-                    <div className="patient-metrics-summary__icon patient-metrics-summary__icon--teal" aria-hidden="true">
-                      <Icon name="check-circle" size={16} />
-                    </div>
-                    <div className="patient-metrics-summary__body">
-                      <span className="patient-metrics-summary__label">Records Ready</span>
-                      <span className="patient-metrics-summary__meta">{totalDisplayResults} total records</span>
-                    </div>
-                    <span className="patient-metrics-summary__value">{readyResultsCount}</span>
-                  </li>
-                </ul>
-              </article>
-            </div>
-
-            {/* Main layout: content + sidebar */}
-            <div className="patient-home__layout">
-              <div className="patient-home__main">
-
-                {/* Next Appointment — compact */}
-                <article className="card patient-main-card patient-main-card--compact patient-main-card--focus">
-                  <div className="patient-main-card__head">
-                    <h3>Next appointment</h3>
-                    <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-appointments')}>
-                      View all
-                    </button>
-                  </div>
-                  {nextAppointment ? (
-                    <div className="patient-next-appointment">
-                      <div className="patient-next-appointment__badge">
-                        <Icon name="calendar" />
-                      </div>
-                      <div>
-                        <p className="patient-next-appointment__title">
-                          {getAppointmentTypeLabel(nextAppointment.type)} with {nextAppointment.dentistName}
-                        </p>
-                        <p className="patient-next-appointment__meta">
-                          {getRelativeDate(nextAppointment.date)} at {formatTime(nextAppointment.time)} · {nextAppointment.duration} min
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="patient-empty-copy">No upcoming appointment yet. Book one in under a minute.</p>
-                  )}
-                  <button className="btn btn--primary btn--sm" onClick={() => setShowScheduler(true)}>
-                    <Icon name="plus" />
-                    Book Appointment
-                  </button>
-                </article>
-
-                {/* Recent Activity */}
-                <article className="card patient-main-card">
-                  <div className="patient-main-card__head">
-                    <h3>Recent activity</h3>
-                  </div>
-                  {recentActivityEntries.length > 0 ? (
-                    <AnimatedList
-                      items={recentActivityItems}
-                      className="patient-activity-list"
-                      itemClassName="patient-activity-list__item"
-                      showGradients
-                      enableArrowNavigation
-                      displayScrollbar
-                      initialSelectedIndex={0}
-                      renderItem={(_, index, isSelected) => {
-                        const entry = recentActivityEntries[index];
-                        if (!entry) return null;
-                        return (
-                          <div className={`patient-activity-entry ${isSelected ? 'is-selected' : ''}`}>
-                            <div className="patient-activity-entry__main">
-                              <p className="patient-activity-entry__title">{entry.title}</p>
-                              <p className="patient-activity-entry__desc">{entry.description}</p>
-                            </div>
-                            <div className="patient-activity-entry__meta">
-                              <p className="patient-activity-entry__date">{entry.date}</p>
-                              <span className={`patient-activity-entry__status activity-pill--${getRecentActivityTone(entry.status)}`}>
-                                {entry.status}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      }}
-                    />
-                  ) : (
-                    <p className="patient-empty-copy">No recent activity yet.</p>
-                  )}
-                </article>
+          <>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <h1 className="ws-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
+                <p className="ws-lede">
+                  {nextAppointment
+                    ? <>Next visit: <strong>{getRelativeDate(nextAppointment.date)}</strong> at {formatTime(nextAppointment.time)}.</>
+                    : 'No visit booked yet. Pick a time that suits you.'}
+                  {readyResultsCount > 0 && <> · <strong>{readyResultsCount}</strong> {readyResultsCount === 1 ? 'result is' : 'results are'} ready to read.</>}
+                </p>
               </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--outline" onClick={() => setActiveView('patient-upload')}>
+                  <Icon name="upload" size={16} /> Upload a scan
+                </button>
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Book a visit
+                </button>
+              </div>
+            </header>
 
-              {/* Right sidebar — Care Team only */}
-              <aside className="patient-home__right">
-                <article className="card patient-right-card">
-                  <h3 className="patient-right-card__title">My care team</h3>
-                  <div className="patient-care-card">
-                    <div className="patient-care-card__avatar" aria-hidden="true">
-                      <Icon name="users" size={18} />
-                    </div>
+            <ul className="ws-stats" aria-label="Your care">
+              <li className="ws-stat">
+                <span className="ws-stat__label">Upcoming visits</span>
+                <span className="ws-stat__value">{upcomingAppointments.length}</span>
+              </li>
+              <li className="ws-stat ws-stat--amber">
+                <span className="ws-stat__label">Waiting on you</span>
+                <span className="ws-stat__value">{awaitingYou}</span>
+                <span className="ws-stat__note">{awaitingYou > 0 ? 'Times your dentist proposed' : 'Nothing to answer'}</span>
+              </li>
+              <li className="ws-stat ws-stat--cyan">
+                <span className="ws-stat__label">Results ready</span>
+                <span className="ws-stat__value">{readyResultsCount}</span>
+                <span className="ws-stat__note">{totalDisplayResults} in total</span>
+              </li>
+              <li className="ws-stat ws-stat--coral">
+                <span className="ws-stat__label">Scans sent</span>
+                <span className="ws-stat__value">{totalVisits}</span>
+                <span className="ws-stat__note">{lastVisitCase ? `Last on ${new Date(lastVisitCase.uploadedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'None sent yet'}</span>
+              </li>
+            </ul>
+
+            <div className="ws-split">
+              <div className="ws-stack">
+                {nextAppointment ? (
+                  <div className="ws-banner">
                     <div>
-                      <p className="patient-care-card__title">Primary Dentist</p>
-                      <p className="patient-care-card__meta">
-                        {nextAppointment?.dentistName || 'Assigned doctor'}
+                      <p className="ws-banner__kicker">Next visit</p>
+                      <p className="ws-banner__title">
+                        {getAppointmentTypeLabel(nextAppointment.type)} with {nextAppointment.dentistName}
+                      </p>
+                      <p className="ws-banner__copy">
+                        {getRelativeDate(nextAppointment.date)} at {formatTime(nextAppointment.time)} · {nextAppointment.duration} min
                       </p>
                     </div>
+                    <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-appointments')}>
+                      All visits
+                    </button>
                   </div>
-                  <button className="btn btn--outline btn--sm btn--full" onClick={() => setActiveView('patient-messages')}>
-                    <Icon name="message-circle" />
-                    Open Chat
-                  </button>
-                </article>
+                ) : (
+                  <div className="card ws-empty">
+                    <span className="ws-empty__mark"><Icon name="calendar" /></span>
+                    <p className="ws-empty__title">No visit booked</p>
+                    <p className="ws-empty__copy">Pick a free time with your dentist; they confirm it from their side.</p>
+                    <button className="btn btn--primary btn--sm" onClick={() => setShowScheduler(true)}>Book a visit</button>
+                  </div>
+                )}
 
-                <article className="card patient-right-card" style={{ marginTop: 'var(--space-16)' }}>
-                  <h3 className="patient-right-card__title">Connect to a dentist</h3>
-                  <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-12)' }}>
-                    Ask your dentist for their <strong>DR-XXXX</strong> code and enter it below.
-                  </p>
-                  <div style={{ display: 'flex', gap: 'var(--space-8)', marginBottom: 'var(--space-8)' }}>
+                <section className="card" aria-labelledby="patient-activity-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-activity-title">Recent activity</h2>
+                    <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-results')}>
+                      Results
+                    </button>
+                  </div>
+                  {recentActivityEntries.length > 0 ? (
+                    <ul className="ws-list">
+                      {recentActivityEntries.map((entry) => (
+                        <li className="ws-row" key={entry.id}>
+                          <span className="ws-chip" aria-hidden="true"><Icon name="file-text" /></span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{entry.title}</div>
+                            <div className="ws-row__meta">{entry.date} · {entry.description}</div>
+                          </div>
+                          <span className={`status-badge status--${getRecentActivityTone(entry.status)}`}>{entry.status}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="ws-empty ws-empty--inline">
+                      <p className="ws-empty__copy">Nothing yet. Scans you send and results your dentist shares show up here.</p>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="ws-stack">
+                <section className="card" aria-labelledby="patient-actions-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-actions-title">Quick actions</h2>
+                  </div>
+                  <div className="ws-actions">
+                    <button className="ws-action" onClick={() => setActiveView('patient-upload')}>
+                      <span className="ws-chip"><Icon name="upload" /></span> Upload a scan
+                    </button>
+                    <button className="ws-action ws-action--cyan" onClick={() => setActiveView('patient-results')}>
+                      <span className="ws-chip"><Icon name="file-text" /></span> My results
+                    </button>
+                    <button className="ws-action ws-action--amber" onClick={() => setActiveView('patient-appointments')}>
+                      <span className="ws-chip"><Icon name="calendar" /></span> Appointments
+                    </button>
+                    <button className="ws-action ws-action--coral" onClick={() => setActiveView('patient-messages')}>
+                      <span className="ws-chip"><Icon name="message-circle" /></span> Messages
+                    </button>
+                  </div>
+                </section>
+
+                <section className="card" aria-labelledby="patient-care-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-care-title">Your dentist</h2>
+                  </div>
+                  <div className="ws-row">
+                    <span className="ws-avatar" aria-hidden="true"><Icon name="users" size={18} /></span>
+                    <div className="ws-row__body">
+                      <div className="ws-row__title">{nextAppointment?.dentistName || 'Your dentist'}</div>
+                      <div className="ws-row__meta">Primary dentist</div>
+                    </div>
+                    <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('patient-messages')}>
+                      <Icon name="message-circle" size={16} /> Chat
+                    </button>
+                  </div>
+                </section>
+
+                <section className="card connect-card" aria-labelledby="patient-connect-title">
+                  <div className="card-header">
+                    <h2 className="card-title" id="patient-connect-title">Connect to a dentist</h2>
+                  </div>
+                  <p className="ws-row__meta">Ask your dentist for their code, which looks like <span className="connect-card__sample">DR-XXXX</span>.</p>
+                  <form
+                    className="connect-card__form"
+                    onSubmit={(e) => { e.preventDefault(); void handleConnectRequest(); }}
+                  >
+                    <label className="sr-only" htmlFor="connect-code">Dentist code</label>
                     <input
+                      id="connect-code"
                       type="text"
-                      className="form-control"
+                      className="form-input connect-card__input"
                       placeholder="DR-XXXX"
                       value={connectCode}
                       maxLength={7}
+                      autoComplete="off"
                       onChange={e => { setConnectCode(e.target.value.toUpperCase()); setConnectStatus('idle'); setConnectMessage(''); }}
-                      onKeyDown={e => { if (e.key === 'Enter') void handleConnectRequest(); }}
-                      style={{ fontFamily: 'monospace', letterSpacing: '2px', textTransform: 'uppercase' }}
                     />
                     <button
-                      className="btn btn--primary btn--sm"
-                      onClick={() => void handleConnectRequest()}
+                      type="submit"
+                      className="btn btn--primary"
                       disabled={connectStatus === 'loading' || !connectCode.trim()}
                     >
-                      {connectStatus === 'loading' ? '…' : 'Send'}
+                      {connectStatus === 'loading' ? 'Sending…' : 'Send'}
                     </button>
-                  </div>
+                  </form>
                   {connectMessage && (
-                    <p style={{ fontSize: 'var(--font-size-sm)', color: connectStatus === 'success' ? '#10B981' : '#EF4444', marginTop: 'var(--space-4)' }}>
+                    <p className={`av-msg av-msg--${connectStatus === 'success' ? 'ok' : 'error'}`} role={connectStatus === 'success' ? 'status' : 'alert'}>
                       {connectMessage}
                     </p>
                   )}
-                </article>
-              </aside>
+                </section>
+              </div>
             </div>
-          </section>
+          </>
         );
+      }
 
       // ============== PATIENT RESULTS ==============
       case 'patient-results': {
@@ -967,156 +894,125 @@ const PatientDashboard = () => {
         const readyJobs = sortedBackendJobs.filter(j => !PENDING_STATUSES.includes(j.status));
         return (
           <>
-            <h2 className="patient-view-title">My Results</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Records</p>
+                <h1 className="ws-title">Your results</h1>
+                <p className="ws-lede">Each scan you send is read by the AI first, then checked by your dentist before it reaches you.</p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--primary" onClick={() => setActiveView('patient-upload')}>
+                  <Icon name="upload" size={16} /> Upload a scan
+                </button>
+              </div>
+            </header>
 
             {pendingJobs.length > 0 && (
-              <div className="results-list" style={{ marginBottom: 'var(--space-16)' }}>
-                {pendingJobs.map((job) => (
-                  <div className="result-card result-card--patient card" key={job.job_id} style={{ opacity: 0.85 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <h3 className="result-title" style={{ margin: '0 0 var(--space-4) 0' }}>Scan #{job.ct_scan_id}</h3>
-                        <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                          Uploaded: {formatDate(job.created_at)}
-                          {job.dentist_name && <> · Dr. {job.dentist_name}</>}
+              <section className="card ws-section" aria-labelledby="res-pending-title">
+                <div className="card-header">
+                  <h2 className="card-title" id="res-pending-title">Being read</h2>
+                </div>
+                <ul className="ws-list">
+                  {pendingJobs.map((job) => (
+                    <li className="ws-row" key={job.job_id}>
+                      <span className="ws-chip ws-chip--cyan" aria-hidden="true"><span className="res-spinner" /></span>
+                      <div className="ws-row__body">
+                        <div className="ws-row__title">Scan #{job.ct_scan_id}</div>
+                        <div className="ws-row__meta">
+                          Sent {formatDate(job.created_at)}{job.dentist_name && <> · Dr. {job.dentist_name}</>}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-10)', color: 'var(--color-primary)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1.2s linear infinite' }}>
-                          <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-                        </svg>
-                        Under AI Analysis
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                      <span className="status-badge status--info">AI reading</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             {readyJobs.length > 0 ? (
-              <div className="results-list">
+              <ul className="res-list">
                 {readyJobs.map((job) => {
                   const statusLabel = getBackendJobStatusLabel(job.status);
                   const statusClass = getBackendJobStatusClass(job.status);
                   const completedDate = job.completed_at;
                   const metaDate = completedDate || job.updated_at || job.created_at;
-                  const metaLabel = completedDate ? 'Completed' : 'Last Updated';
+                  const metaLabel = completedDate ? 'completed' : 'updated';
                   const isReady = job.status === 'dentist_reviewed' || job.status === 'finalized';
+                  const fromDentist = Boolean(job.dentist_notes?.trim());
                   const previewSource = job.dentist_notes?.trim() || job.draft_report?.trim() || '';
                   const preview = previewSource.length > 240 ? previewSource.slice(0, 240) + '…' : previewSource;
                   return (
-                    <div className="result-card result-card--patient card" key={job.job_id}>
-                      <div className="result-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-16)' }}>
-                        <div className="result-info">
-                          <h3 className="result-title" style={{ margin: 0 }}>Scan #{job.ct_scan_id}</h3>
-                          <div className="result-meta" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                            Uploaded: {formatDate(job.created_at)} · {metaLabel}: {metaDate ? formatDate(metaDate) : 'N/A'}
-                          </div>
-                          {job.dentist_name && (
-                            <div className="result-meta" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)', marginTop: 'var(--space-4)' }}>
-                              <Icon name="user" /> Dr. {job.dentist_name}
-                            </div>
-                          )}
+                    <li className={`card res-card${isReady ? ' res-card--ready' : ''}`} key={job.job_id}>
+                      <div className="res-card__head">
+                        <div>
+                          <h2 className="res-card__title">Scan #{job.ct_scan_id}</h2>
+                          <p className="ws-row__meta">
+                            Sent {formatDate(job.created_at)} · {metaLabel} {metaDate ? formatDate(metaDate) : '—'}
+                            {job.dentist_name && <> · Dr. {job.dentist_name}</>}
+                          </p>
                         </div>
                         <span className={`status-badge ${statusClass}`}>{statusLabel}</span>
                       </div>
 
                       {preview ? (
-                        <div className="patient-explanation" style={{
-                          background: 'var(--color-bg-1)',
-                          padding: 'var(--space-16)',
-                          borderRadius: 'var(--radius-md)',
-                          marginBottom: 'var(--space-16)',
-                          borderLeft: '4px solid var(--color-primary)'
-                        }}>
-                          <h4 style={{ margin: '0 0 var(--space-8) 0' }}>
-                            {job.dentist_notes?.trim() ? "Your Dentist's Notes" : 'AI Draft Summary'}
-                          </h4>
-                          <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{preview}</p>
+                        <div className={`res-note${fromDentist ? '' : ' res-note--ai'}`}>
+                          <p className="res-note__label">{fromDentist ? 'From your dentist' : 'AI draft summary'}</p>
+                          <p className="res-note__text">{preview}</p>
                         </div>
                       ) : (
-                        <p style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic', margin: '0 0 var(--space-16) 0' }}>
-                          {isReady ? 'No notes were added.' : 'Your dentist is still reviewing this scan.'}
-                        </p>
+                        <p className="ws-row__meta">{isReady ? 'No notes were added.' : 'Your dentist is still reviewing this scan.'}</p>
                       )}
 
-                      <div className="result-actions" style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                        <button
-                          className="btn btn--primary"
-                          onClick={() => { setSelectedJob(job); setActiveView('patient-case-detail'); }}
-                        >
-                          <Icon name="eye" /> View Full Report
+                      <div className="res-card__actions">
+                        <button className="btn btn--primary btn--sm" onClick={() => { setSelectedJob(job); setActiveView('patient-case-detail'); }}>
+                          <Icon name="eye" size={16} /> Open report
                         </button>
-                        <button className="btn btn--outline" onClick={() => window.print()}>
-                          <Icon name="download" /> Download PDF
+                        <button className="btn btn--ghost btn--sm" onClick={() => window.print()}>
+                          <Icon name="download" size={16} /> Print
                         </button>
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             ) : fallbackResultCards.length > 0 ? (
-              <div className="results-list">
-                {fallbackResultCards.map(({ caseItem, statusLabel, statusClass, metaDate, metaLabel }) => {
-                  return (
-                  <div className="result-card result-card--patient card" key={caseItem.id}>
-                    <div className="result-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-16)' }}>
-                      <div className="result-info">
-                        <h3 className="result-title" style={{ margin: 0 }}>{caseItem.imageType} Analysis</h3>
-                        <div className="result-meta" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                          {metaLabel}: {metaDate ? formatDate(metaDate) : 'N/A'}
-                        </div>
+              <ul className="res-list">
+                {fallbackResultCards.map(({ caseItem, statusLabel, statusClass, metaDate, metaLabel, isReady }) => (
+                  <li className={`card res-card${isReady ? ' res-card--ready' : ''}`} key={caseItem.id}>
+                    <div className="res-card__head">
+                      <div>
+                        <h2 className="res-card__title">{caseItem.imageType} analysis</h2>
+                        <p className="ws-row__meta">{metaLabel}: {metaDate ? formatDate(metaDate) : '—'}</p>
                       </div>
                       <span className={`status-badge ${statusClass}`}>{statusLabel}</span>
                     </div>
-
-                    <div className="result-summary" style={{ display: 'flex', gap: 'var(--space-24)', marginBottom: 'var(--space-16)' }}>
-                      <div className="summary-stat" style={{ textAlign: 'center' }}>
-                        <span className="summary-number" style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 'var(--font-weight-bold)', color: 'var(--color-primary)' }}>
-                          {caseItem.finalFindings.length}
-                        </span>
-                        <span className="summary-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>Findings</span>
-                      </div>
-                      <div className="summary-stat" style={{ textAlign: 'center' }}>
-                        <span className="summary-number" style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 'var(--font-weight-bold)', color: '#EF4444' }}>
-                          {caseItem.finalFindings.filter(f => f.urgency === 'high').length}
-                        </span>
-                        <span className="summary-label" style={{ display: 'block', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>High Priority</span>
-                      </div>
+                    <div className="res-card__figures">
+                      <span><strong>{caseItem.finalFindings.length}</strong> findings</span>
+                      <span className="res-card__urgent"><strong>{caseItem.finalFindings.filter(f => f.urgency === 'high').length}</strong> high priority</span>
                     </div>
-
                     {caseItem.patientExplanation && (
-                      <div className="patient-explanation" style={{
-                        background: 'var(--color-bg-1)',
-                        padding: 'var(--space-16)',
-                        borderRadius: 'var(--radius-md)',
-                        marginBottom: 'var(--space-16)',
-                        borderLeft: '4px solid var(--color-primary)'
-                      }}>
-                        <h4 style={{ margin: '0 0 var(--space-8) 0' }}>Your Dentist's Summary</h4>
-                        <p style={{ margin: 0 }}>{caseItem.patientExplanation}</p>
+                      <div className="res-note">
+                        <p className="res-note__label">From your dentist</p>
+                        <p className="res-note__text">{caseItem.patientExplanation}</p>
                       </div>
                     )}
-
-                    <div className="result-actions" style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                      <button className="btn btn--primary" onClick={() => void handleViewFullReport(caseItem)}>
-                        <Icon name="eye" /> View Full Report
+                    <div className="res-card__actions">
+                      <button className="btn btn--primary btn--sm" onClick={() => void handleViewFullReport(caseItem)}>
+                        <Icon name="eye" size={16} /> Open report
                       </button>
-                      <button className="btn btn--outline" onClick={() => window.print()}>
-                        <Icon name="download" /> Download PDF
+                      <button className="btn btn--ghost btn--sm" onClick={() => window.print()}>
+                        <Icon name="download" size={16} /> Print
                       </button>
                     </div>
-                  </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="card">
-                <div className="empty-state" style={{ textAlign: 'center', padding: 'var(--space-48)' }}>
-                  <Icon name="file-text" />
-                  <h3>No Results Yet</h3>
-                  <p>When your dentist completes their analysis and sends results, they will appear here.</p>
-                </div>
+                  </li>
+                ))}
+              </ul>
+            ) : pendingJobs.length === 0 && (
+              <div className="card ws-empty">
+                <span className="ws-empty__mark"><Icon name="file-text" /></span>
+                <p className="ws-empty__title">No results yet</p>
+                <p className="ws-empty__copy">Once your dentist has checked a scan, the result appears here.</p>
+                <button className="btn btn--outline btn--sm" onClick={() => setActiveView('patient-upload')}>Upload a scan</button>
               </div>
             )}
           </>
@@ -1124,371 +1020,213 @@ const PatientDashboard = () => {
       }
 
       // ============== PATIENT UPLOAD (Panoramic Only) ==============
-      case 'patient-upload':
+      case 'patient-upload': {
+        const busy = uploadStatus === 'uploading' || uploadStatus === 'processing';
         return (
           <>
-            <h2 className="patient-view-title">Upload Dental Images</h2>
-            
-            <div className="alert info" style={{ 
-              display: 'flex', 
-              alignItems: 'flex-start', 
-              gap: 'var(--space-12)', 
-              padding: 'var(--space-16)', 
-              background: 'var(--color-bg-1)', 
-              borderRadius: 'var(--radius-md)',
-              marginBottom: 'var(--space-24)',
-              borderLeft: '4px solid var(--color-primary)'
-            }}>
-              <Icon name="info" />
-              <div>
-                <strong>Accepted Image Type:</strong> Panoramic X-ray (OPG) only<br />
-                <span style={{ color: 'var(--color-text-secondary)' }}>This provides the best AI analysis results. Formats: JPG, PNG, DICOM. Max: 10MB.</span>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">AI analysis</p>
+                <h1 className="ws-title">Upload a scan</h1>
+                <p className="ws-lede">Send a panoramic X-ray (OPG). The AI reads it in a few minutes and your dentist checks it before you see the result.</p>
               </div>
-            </div>
+            </header>
 
-            <div className="card">
-              <div className="card-header">
-                <h3 className="card-title">Upload Panoramic X-Ray (OPG)</h3>
-              </div>
-              
-              <div className="image-type-info" style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 'var(--space-12)', 
-                padding: 'var(--space-16)', 
-                background: 'var(--color-bg-1)', 
-                borderRadius: 'var(--radius-md)',
-                marginBottom: 'var(--space-16)'
-              }}>
-                <div style={{ 
-                  width: '48px', 
-                  height: '48px', 
-                  background: 'var(--color-primary)', 
-                  borderRadius: 'var(--radius-md)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white'
-                }}>
-                  <Icon name="tooth" />
-                </div>
-                <div>
-                  <div style={{ fontWeight: 'var(--font-weight-semibold)' }}>Panoramic X-Ray (OPG)</div>
-                  <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                    Full mouth view • Best for comprehensive AI analysis
-                  </div>
-                </div>
-              </div>
-              
-              {/* Hidden file input */}
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleInputChange}
-                accept="image/jpeg,image/png,image/jpg,.dcm"
-                style={{ display: 'none' }}
-              />
+            <div className="ws-split">
+              <section className="card upload-panel" aria-label="Upload a panoramic X-ray">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleInputChange}
+                  accept="image/jpeg,image/png,image/jpg,.dcm"
+                  hidden
+                />
 
-              {/* Upload Status Messages */}
-              {uploadStatus === 'complete' && (
-                <div className="upload-feedback upload-feedback--success">
-                  <Icon name="check-circle" />
-                  <div>
-                    <strong>Upload Complete!</strong> Your image has been analyzed. Redirecting to results...
-                  </div>
-                </div>
-              )}
+                {uploadStatus === 'complete' && (
+                  <p className="ws-alert ws-alert--ok" role="status">Uploaded. Taking you to your results…</p>
+                )}
+                {uploadStatus === 'error' && (
+                  <p className="ws-alert" role="alert">The upload failed. {uploadError || 'Please try again.'}</p>
+                )}
 
-              {uploadStatus === 'error' && (
-                <div className="upload-feedback upload-feedback--error">
-                  <Icon name="alert-triangle" />
-                  <div>
-                    <strong>Upload Failed.</strong> {uploadError || 'Please try again.'}
+                {!uploadedFile ? (
+                  <div
+                    className={`upload-dropzone${isDragging ? ' is-dragging' : ''}`}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    <span className="ws-empty__mark"><Icon name="upload" /></span>
+                    <p className="ws-empty__title">{isDragging ? 'Drop it here' : 'Drop your panoramic X-ray here'}</p>
+                    <p className="ws-empty__copy">JPG, PNG or DICOM, up to 10 MB</p>
+                    <button className="btn btn--outline btn--sm" onClick={() => fileInputRef.current?.click()}>Choose a file</button>
                   </div>
-                </div>
-              )}
-
-              {/* Upload Area or Preview */}
-              {!uploadedFile ? (
-                <div 
-                  className={`upload-area ${isDragging ? 'dragging' : ''}`}
-                  style={{
-                    border: `2px dashed ${isDragging ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 'var(--space-48)',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    background: isDragging ? 'rgba(59, 130, 246, 0.05)' : 'transparent'
-                  }}
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                >
-                  <div className="upload-icon" style={{ marginBottom: 'var(--space-16)', color: isDragging ? 'var(--color-primary)' : 'inherit' }}>
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                      <polyline points="17 8 12 3 7 8"/>
-                      <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                  </div>
-                  <div className="upload-text" style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-medium)', marginBottom: 'var(--space-8)' }}>
-                    {isDragging ? 'Drop your file here' : 'Drag and drop your Panoramic X-ray here'}
-                  </div>
-                  <div className="upload-hint" style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-16)' }}>
-                    or click to browse files
-                  </div>
-                  <button className="btn btn--outline" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-                    Browse Files
-                  </button>
-                </div>
-              ) : (
-                <div className="upload-preview" style={{ marginBottom: 'var(--space-16)' }}>
-                  {/* Preview Card */}
-                  <div style={{
-                    display: 'flex',
-                    gap: 'var(--space-20)',
-                    padding: 'var(--space-16)',
-                    background: 'var(--color-bg-1)',
-                    borderRadius: 'var(--radius-lg)',
-                    marginBottom: 'var(--space-16)'
-                  }}>
-                    {/* Image Preview */}
-                    <div style={{
-                      width: '200px',
-                      height: '150px',
-                      borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
-                      background: '#000',
-                      flexShrink: 0
-                    }}>
-                      {uploadPreview && (
-                        <img 
-                          src={uploadPreview} 
-                          alt="Preview" 
-                          style={{ 
-                            width: '100%', 
-                            height: '100%', 
-                            objectFit: 'contain' 
-                          }} 
-                        />
-                      )}
-                    </div>
-                    
-                    {/* File Details */}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-8)' }}>
-                        {uploadedFile.name}
+                ) : (
+                  <>
+                    <div className="upload-file">
+                      <div className="upload-file__thumb">
+                        {uploadPreview && <img src={uploadPreview} alt="The chosen X-ray" />}
                       </div>
-                      <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-12)' }}>
-                        Size: {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB • Type: {uploadedFile.type || 'DICOM'}
-                      </div>
-                      
-                      {/* Progress Bar */}
-                      {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
-                        <div style={{ marginBottom: 'var(--space-12)' }}>
-                          <div style={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
-                            marginBottom: 'var(--space-4)',
-                            fontSize: 'var(--font-size-sm)'
-                          }}>
-                            <span>{uploadStatus === 'uploading' ? 'Uploading...' : 'AI Analysis in progress...'}</span>
-                            <span>{uploadStatus === 'uploading' ? `${uploadProgress}%` : ''}</span>
-                          </div>
-                          <div style={{
-                            height: '8px',
-                            background: 'var(--color-border)',
-                            borderRadius: '4px',
-                            overflow: 'hidden'
-                          }}>
-                            <div style={{
-                              height: '100%',
-                              width: uploadStatus === 'processing' ? '100%' : `${uploadProgress}%`,
-                              background: uploadStatus === 'processing' 
-                                ? 'linear-gradient(90deg, var(--color-primary) 0%, transparent 50%, var(--color-primary) 100%)' 
-                                : 'var(--color-primary)',
-                              borderRadius: '4px',
-                              transition: 'width 0.3s ease',
-                              animation: uploadStatus === 'processing' ? 'shimmer 1.5s infinite' : 'none'
-                            }}></div>
-                          </div>
-                          {uploadStatus === 'processing' && (
-                            <div style={{ 
-                              fontSize: 'var(--font-size-xs)', 
-                              color: 'var(--color-text-secondary)', 
-                              marginTop: 'var(--space-4)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 'var(--space-8)'
-                            }}>
-                              <span className="spinner" style={{
-                                width: '12px',
-                                height: '12px',
-                                border: '2px solid var(--color-border)',
-                                borderTopColor: 'var(--color-primary)',
-                                borderRadius: '50%',
-                                animation: 'spin 1s linear infinite'
-                              }}></span>
-                              Detecting dental conditions using AI...
+                      <div className="ws-row__body">
+                        <div className="ws-row__title">{uploadedFile.name}</div>
+                        <div className="ws-row__meta">{(uploadedFile.size / 1024 / 1024).toFixed(2)} MB · {uploadedFile.type || 'DICOM'}</div>
+                        {uploadStatus === 'idle' && <span className="status-badge status--success">Ready to send</span>}
+                        {busy && (
+                          <div className="upload-file__progress">
+                            <div className="upload-progress" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadStatus === 'processing' ? 100 : uploadProgress}>
+                              <div className={`upload-progress__bar${uploadStatus === 'processing' ? ' is-working' : ''}`} style={{ width: `${uploadStatus === 'processing' ? 100 : uploadProgress}%` }} />
                             </div>
-                          )}
-                        </div>
-                      )}
-                      
-                      {uploadStatus === 'idle' && (
-                        <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                          <span className="upload-ready-pill" style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 12px',
-                            borderRadius: 'var(--radius-md)',
-                            fontSize: 'var(--font-size-sm)'
-                          }}>
-                            <Icon name="check-circle" /> Ready to upload
-                          </span>
-                        </div>
-                      )}
+                            <span className="ws-row__meta" role="status">
+                              {uploadStatus === 'uploading' ? `Uploading… ${uploadProgress}%` : 'The AI is reading your scan…'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
-                    {uploadStatus === 'idle' && (
-                      <>
-                        <button 
-                          className="btn btn--primary" 
-                          onClick={handleUpload}
-                          style={{ flex: 1 }}
-                        >
-                          <Icon name="upload" /> Upload & Analyze
-                        </button>
-                        <button 
-                          className="btn btn--outline" 
-                          onClick={clearUpload}
-                        >
-                          <Icon name="x" /> Cancel
-                        </button>
-                      </>
-                    )}
-                    {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
-                      <button className="btn btn--outline" disabled style={{ opacity: 0.5, cursor: 'not-allowed' }}>
-                        Processing...
+                    <div className="upload-panel__actions">
+                      <button className="btn btn--ghost" onClick={clearUpload} disabled={busy}>Remove</button>
+                      <button className="btn btn--primary" onClick={handleUpload} disabled={busy || uploadStatus === 'complete'}>
+                        <Icon name="upload" size={16} /> {busy ? 'Sending…' : 'Upload and analyze'}
                       </button>
-                    )}
-                  </div>
-                </div>
-              )}
-              
-              {/* Upload Tips */}
-              <div style={{ 
-                marginTop: 'var(--space-24)', 
-                padding: 'var(--space-16)', 
-                background: 'var(--color-bg-1)', 
-                borderRadius: 'var(--radius-md)' 
-              }}>
-                <h4 style={{ margin: '0 0 var(--space-12) 0' }}>Tips for Best Results</h4>
-                <ul style={{ margin: 0, paddingLeft: 'var(--space-20)', color: 'var(--color-text-secondary)' }}>
-                  <li>Use high-quality panoramic X-ray images</li>
-                  <li>Ensure the image is properly oriented (not rotated)</li>
-                  <li>Avoid blurry or low-contrast images</li>
-                  <li>DICOM format provides the best diagnostic quality</li>
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <aside className="card upload-tips" aria-labelledby="upload-tips-title">
+                <span className="ws-chip ws-chip--cyan" aria-hidden="true"><Icon name="tooth" /></span>
+                <h2 className="card-title" id="upload-tips-title">For the clearest reading</h2>
+                <ul>
+                  <li>Send a panoramic X-ray (OPG) showing the whole mouth.</li>
+                  <li>Keep it upright, not rotated or mirrored.</li>
+                  <li>Avoid blurry or low-contrast photos of a screen.</li>
+                  <li>DICOM files keep the most detail.</li>
                 </ul>
-              </div>
+              </aside>
             </div>
           </>
         );
+      }
 
       // ============== PATIENT HISTORY (Case Timeline) ==============
-      case 'patient-history':
+      case 'patient-history': {
+        const APPT_LABEL: Record<Appointment['status'], string> = {
+          pending_dentist: 'Waiting on your dentist',
+          pending_patient: 'Waiting on you',
+          confirmed: 'Confirmed',
+          completed: 'Completed',
+          cancelled: 'Cancelled',
+          'no-show': 'Missed',
+        };
+        const upcomingIds = new Set(upcomingAppointments.map((a) => a.id));
+        type TimelineEvent = { id: string; when: Date; kind: 'scan' | 'visit'; title: string; meta: string; badge: string; badgeClass: string; upcoming: boolean; onOpen?: () => void };
+        const events: TimelineEvent[] = [
+          ...(sortedBackendJobs.length > 0
+            ? sortedBackendJobs.map((job): TimelineEvent => ({
+                id: `job-${job.job_id}`,
+                when: new Date(job.created_at),
+                kind: 'scan',
+                title: `Scan #${job.ct_scan_id} sent`,
+                meta: job.status === 'dentist_reviewed' || job.status === 'finalized'
+                  ? `Checked by ${job.dentist_name ? `Dr. ${job.dentist_name}` : 'your dentist'}`
+                  : job.status === 'draft_ready' ? 'Waiting for your dentist to check it' : job.status === 'failed' ? 'The reading did not finish' : 'Being read by the AI',
+                badge: getBackendJobStatusLabel(job.status),
+                badgeClass: getBackendJobStatusClass(job.status),
+                upcoming: false,
+                onOpen: job.status === 'dentist_reviewed' || job.status === 'finalized'
+                  ? () => { setSelectedJob(job); setActiveView('patient-case-detail'); }
+                  : undefined,
+              }))
+            : patientCases.map((caseItem): TimelineEvent => ({
+                id: `case-${caseItem.id}`,
+                when: new Date(caseItem.uploadedAt),
+                kind: 'scan',
+                title: `${caseItem.imageType} sent`,
+                meta: `${caseItem.finalFindings.length || caseItem.aiFindings.length} findings`,
+                badge: getStatusLabel(caseItem.status),
+                badgeClass: getStatusClass(caseItem.status),
+                upcoming: false,
+                onOpen: caseItem.status === 'SENT_TO_PATIENT' ? () => void handleViewFullReport(caseItem) : undefined,
+              }))),
+          ...appointments.map((appt): TimelineEvent => {
+            const when = new Date(`${appt.date}T${appt.time || '00:00'}`);
+            return {
+              id: `appt-${appt.id}`,
+              when,
+              kind: 'visit',
+              title: `${getAppointmentTypeLabel(appt.type)} with ${appt.dentistName}`,
+              meta: `${formatTime(appt.time)} · ${appt.duration} min`,
+              badge: APPT_LABEL[appt.status] ?? appt.status,
+              badgeClass: appt.status === 'pending_dentist' || appt.status === 'pending_patient' ? 'pending' : appt.status,
+              upcoming: upcomingIds.has(appt.id),
+            };
+          }),
+        ].sort((x, y) => y.when.getTime() - x.when.getTime());
+
+        const months: { label: string; items: TimelineEvent[] }[] = [];
+        for (const ev of events) {
+          const label = ev.when.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+          const last = months[months.length - 1];
+          if (last && last.label === label) last.items.push(ev);
+          else months.push({ label, items: [ev] });
+        }
+
         return (
           <>
-            <h2 className="patient-view-title">Care Calendar</h2>
-            
-            <div className="case-timeline">
-              {patientCases
-                .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
-                .map(caseItem => {
-                  const getStatusIcon = () => {
-                    switch (caseItem.status) {
-                      case 'SENT_TO_PATIENT': return 'mail';
-                      case 'FINALIZED': return 'check-circle';
-                      case 'NEEDS_REVIEW': return 'clock';
-                      case 'AI_ANALYZED': return 'activity';
-                      default: return 'upload';
-                    }
-                  };
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Calendar</p>
+                <h1 className="ws-title">Your care timeline</h1>
+                <p className="ws-lede">Every scan you sent and every visit, newest first.</p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Book a visit
+                </button>
+              </div>
+            </header>
 
-                  const getStatusDescription = () => {
-                    switch (caseItem.status) {
-                      case 'SENT_TO_PATIENT': 
-                        return `${caseItem.finalFindings.length} finding(s) detected. Reviewed by Dr. Johnson and sent to you.`;
-                      case 'FINALIZED': 
-                        return `${caseItem.finalFindings.length} finding(s) detected. Review complete.`;
-                      case 'NEEDS_REVIEW': 
-                        return `${caseItem.aiFindings.length} finding(s) detected by AI. Awaiting dentist review.`;
-                      case 'AI_ANALYZED': 
-                        return `${caseItem.aiFindings.length} finding(s) detected by AI. Ready for review.`;
-                      default: 
-                        return 'Uploaded and processing.';
-                    }
-                  };
-
-                  return (
-                    <div className="timeline-case-card timeline-case-card--patient card" key={caseItem.id}>
-                      <div className="timeline-case-header" style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-16)', marginBottom: 'var(--space-12)' }}>
-                        <div
-                          className={`timeline-case-icon timeline-case-icon--patient ${
-                            caseItem.status === 'SENT_TO_PATIENT'
-                              ? 'timeline-case-icon--sent'
-                              : caseItem.status === 'FINALIZED'
-                                ? 'timeline-case-icon--finalized'
-                                : caseItem.status === 'NEEDS_REVIEW'
-                                  ? 'timeline-case-icon--review'
-                                  : 'timeline-case-icon--default'
-                          }`}
-                        >
-                          <Icon name={getStatusIcon()} />
-                        </div>
-                        <div className="timeline-case-info" style={{ flex: 1 }}>
-                          <h3 style={{ margin: 0 }}>{caseItem.imageType}</h3>
-                          <div className="timeline-date" style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                            Uploaded: {formatDate(caseItem.uploadedAt)}
+            {months.length === 0 ? (
+              <div className="card ws-empty">
+                <span className="ws-empty__mark"><Icon name="clock" /></span>
+                <p className="ws-empty__title">Nothing on your timeline yet</p>
+                <p className="ws-empty__copy">Scans you send and visits you book will line up here.</p>
+              </div>
+            ) : (
+              <div className="tl">
+                {months.map((month) => (
+                  <section className="tl-month" key={month.label} aria-label={month.label}>
+                    <h2 className="tl-month__label">{month.label}</h2>
+                    <ol className="tl-list">
+                      {month.items.map((ev) => (
+                        <li className={`tl-item tl-item--${ev.kind}${ev.upcoming ? ' tl-item--upcoming' : ''}`} key={ev.id}>
+                          <span className="tl-item__dot" aria-hidden="true"><Icon name={ev.kind === 'scan' ? 'file-text' : 'calendar'} size={14} /></span>
+                          <div className="card tl-item__card">
+                            <div className="ws-row__body">
+                              <p className="tl-item__date">
+                                {ev.when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+                                {ev.upcoming && <span className="tl-item__soon">Upcoming</span>}
+                              </p>
+                              <div className="ws-row__title">{ev.title}</div>
+                              <div className="ws-row__meta">{ev.meta}</div>
+                            </div>
+                            <div className="tl-item__aside">
+                              <span className={`status-badge ${ev.badgeClass}`}>{ev.badge}</span>
+                              {ev.onOpen && (
+                                <button className="btn btn--ghost btn--sm" onClick={ev.onOpen}>Open report</button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <span className={`status-badge ${getStatusClass(caseItem.status)}`} style={{
-                          padding: '4px 12px',
-                          borderRadius: '12px',
-                          fontSize: 'var(--font-size-xs)',
-                          fontWeight: 'var(--font-weight-semibold)',
-                          textTransform: 'uppercase'
-                        }}>
-                          {getStatusLabel(caseItem.status)}
-                        </span>
-                      </div>
-                      <div className="timeline-case-body">
-                        <p style={{ margin: '0 0 var(--space-12) 0', color: 'var(--color-text-secondary)' }}>
-                          {getStatusDescription()}
-                        </p>
-                        {caseItem.status === 'SENT_TO_PATIENT' && (
-                          <button className="btn btn--sm btn--primary" onClick={() => handleViewFullReport(caseItem)}>
-                            <Icon name="eye" /> View Results
-                          </button>
-                        )}
-                        {caseItem.status === 'FINALIZED' && (
-                          <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                            <Icon name="clock" /> Awaiting delivery to patient
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                ))}
+              </div>
+            )}
           </>
         );
+      }
 
       // ============== PATIENT TREATMENT ==============
       case 'patient-treatment':
@@ -1503,7 +1241,12 @@ const PatientDashboard = () => {
       case 'patient-messages':
         return (
           <>
-            <h2 className="patient-view-title">Messages</h2>
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Chat</p>
+                <h1 className="ws-title">Messages</h1>
+              </div>
+            </header>
             <MessagingSystem
               userId={CURRENT_PATIENT_ID}
               userName={CURRENT_PATIENT_NAME}
@@ -1516,46 +1259,37 @@ const PatientDashboard = () => {
       case 'patient-appointments':
         return (
           <>
-            <h2 className="patient-view-title">My Appointments</h2>
-            
-            {/* Next Appointment Highlight */}
+            <header className="ws-head">
+              <div className="ws-head__text">
+                <p className="ws-kicker">Visits</p>
+                <h1 className="ws-title">Your appointments</h1>
+                <p className="ws-lede">
+                  <strong>{upcomingAppointments.length}</strong> upcoming
+                  {appointments.some((a) => a.status === 'pending_patient') && <> · your dentist proposed a time, answer it below</>}
+                </p>
+              </div>
+              <div className="ws-head__actions">
+                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                  <Icon name="calendar" size={16} /> Book a visit
+                </button>
+              </div>
+            </header>
+
             {upcomingAppointments.length > 0 && (
-              <div className="card patient-appointment-highlight">
-                <div className="card-body" style={{ padding: 'var(--space-20)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-16)' }}>
-                    <div className="patient-appointment-highlight__date-box">
-                      <div style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)' }}>
-                        {new Date(upcomingAppointments[0].date + 'T00:00:00').getDate()}
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-xs)', textTransform: 'uppercase' }}>
-                        {new Date(upcomingAppointments[0].date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' })}
-                      </div>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div className="patient-appointment-highlight__label" style={{ fontSize: 'var(--font-size-xs)', fontWeight: 'var(--font-weight-semibold)', marginBottom: '4px' }}>
-                        NEXT APPOINTMENT
-                      </div>
-                      <div style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: '4px' }}>
-                        {getAppointmentTypeLabel(upcomingAppointments[0].type)} with {upcomingAppointments[0].dentistName}
-                      </div>
-                      <div style={{ color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-                        <span>{getRelativeDate(upcomingAppointments[0].date)}</span>
-                        <span>•</span>
-                        <span>{formatTime(upcomingAppointments[0].time)}</span>
-                        <span>•</span>
-                        <span>{upcomingAppointments[0].duration} min</span>
-                      </div>
-                    </div>
-                    <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
-                      <Icon name="calendar" />
-                      Schedule New
-                    </button>
-                  </div>
+              <div className="ws-banner">
+                <div>
+                  <p className="ws-banner__kicker">Next visit</p>
+                  <p className="ws-banner__title">
+                    {getAppointmentTypeLabel(upcomingAppointments[0].type)} with {upcomingAppointments[0].dentistName}
+                  </p>
+                  <p className="ws-banner__copy">
+                    {getRelativeDate(upcomingAppointments[0].date)} at {formatTime(upcomingAppointments[0].time)} · {upcomingAppointments[0].duration} min
+                  </p>
                 </div>
               </div>
             )}
 
-            <div style={{ marginBottom: 'var(--space-24)' }}>
+            <div className="ws-section">
               <PendingRequestsWidget
                 appointments={appointmentDtos}
                 userRole="patient"
@@ -1569,7 +1303,6 @@ const PatientDashboard = () => {
               appointments={appointments}
               userRole="patient"
               onRefresh={() => void loadAppointments()}
-              onScheduleNew={() => setShowScheduler(true)}
               onUpdateStatus={handleUpdateAppointmentStatus}
             />
           </>

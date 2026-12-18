@@ -17,7 +17,7 @@
     width: 100%;
     height: 100%;
     font-weight: 600;
-    color: var(--color-primary);
+    color: var(--color-accent);
     background: var(--color-primary-light);
     text-transform: uppercase;
 }
@@ -71,7 +71,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    border: 2px solid var(--color-surface);
+    border: 2px solid var(--color-paper-2);
     box-sizing: border-box;
 }
 
@@ -91,17 +91,17 @@
 }
 
 .avatar-custom__status--online {
-    background: #22c55e;
+    background: var(--color-ok);
 }
 
 .avatar-custom__status--offline {
-    background: #9ca3af;
+    background: var(--color-muted);
 }
 
 .avatar-custom__status--away {
-    background: #f59e0b;
+    background: var(--color-caution);
 }
 
 .avatar-custom__status--busy {
-    background: #ef4444;
+    background: var(--color-danger);
 }

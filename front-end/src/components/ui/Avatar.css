@@ -58,13 +58,13 @@
 }
 
 .avatar__status--online {
-    background: #10B981;
+    background: var(--color-ok);
 }
 
 .avatar__status--offline {
-    background: #9CA3AF;
+    background: var(--color-muted);
 }
 
 .avatar__status--away {
-    background: #F59E0B;
+    background: var(--color-caution);
 }

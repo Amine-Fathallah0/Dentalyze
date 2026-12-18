@@ -37,12 +37,11 @@ const ConversationItem = memo(({
   onSelect: () => void;
   formatTime: (date: string | null) => string;
 }) => (
-  <div
+  <button
+    type="button"
     className={`conversation-item ${isSelected ? 'conversation-item--selected' : ''}`}
     onClick={onSelect}
-    role="button"
-    tabIndex={0}
-    onKeyDown={(e) => e.key === 'Enter' && onSelect()}
+    aria-current={isSelected ? 'true' : undefined}
   >
     <Avatar name={conversation.other_user_name} size="md" status="online" />
     <div className="conversation-item__content">
@@ -59,7 +58,7 @@ const ConversationItem = memo(({
         )}
       </div>
     </div>
-  </div>
+  </button>
 ));
 ConversationItem.displayName = 'ConversationItem';
 
@@ -305,11 +304,12 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
       <aside className="messaging__sidebar">
         <header className="messaging__sidebar-header">
           <div className="messaging__sidebar-title">
-            <span className="messaging__sidebar-heading">All Messages</span>
+            <h2 className="messaging__sidebar-heading">Conversations</h2>
             <button
               className="btn btn--icon btn--ghost"
               onClick={() => { setSearchOpen(o => !o); setSearchTerm(''); }}
-              aria-label="Toggle search"
+              aria-label={searchOpen ? 'Close search' : 'Search conversations'}
+              aria-expanded={searchOpen}
             >
               <Icon name={searchOpen ? 'x' : 'search'} size={18} />
             </button>
@@ -320,7 +320,8 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
               <input
                 autoFocus
                 type="search"
-                placeholder="Search conversations..."
+                placeholder="Search conversations"
+                aria-label="Search conversations"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="messaging__search-input"
@@ -331,7 +332,7 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
 
         <div className="messaging__conversations">
           {loadingConvs ? (
-            <div style={{ padding: 'var(--space-16)' }}>Loading…</div>
+            <p className="messaging__status" role="status">Loading conversations…</p>
           ) : filteredConversations.length > 0 ? (
             filteredConversations.map((conv) => (
               <ConversationItem
@@ -368,16 +369,16 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
             <header className="messaging__chat-header">
               <Avatar name={selectedConversation.other_user_name} size="md" status="online" />
               <div className="messaging__chat-info">
-                <h3 className="messaging__chat-name">{selectedConversation.other_user_name}</h3>
+                <h2 className="messaging__chat-name">{selectedConversation.other_user_name}</h2>
                 <span className="messaging__chat-role">
                   {selectedConversation.other_user_role === 'dentist' ? 'Your Dentist' : 'Patient'}
                 </span>
               </div>
             </header>
 
-            <div className="messaging__messages">
+            <div className="messaging__messages" aria-live="polite">
               {loadingMsgs ? (
-                <div style={{ padding: 'var(--space-16)' }}>Loading messages…</div>
+                <p className="messaging__status" role="status">Loading messages…</p>
               ) : (
                 messages.map((message) => (
                   <MessageBubble
@@ -396,7 +397,8 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
                 type="text"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type a message..."
+                placeholder="Write a message"
+                aria-label="Message"
                 className="messaging__input"
                 disabled={sending}
               />
@@ -405,7 +407,6 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
                 className="btn btn--primary btn--icon"
                 disabled={!newMessage.trim() || sending}
                 aria-label="Send message"
-                tabIndex={-1}
               >
                 <Icon name="send" size={18} />
               </button>
@@ -415,14 +416,15 @@ const MessagingSystem = ({ userId, userRole }: MessagingSystemProps) => {
           <EmptyState
             icon="message-circle"
             title="Select a conversation"
-            description="Choose a conversation from the sidebar to start messaging"
+            description="Pick a conversation on the left to read and reply."
           />
         )}
       </main>
 
       {error && (
-        <div className="messaging__error" role="alert" onClick={() => setError(null)}>
-          {error} (click to dismiss)
+        <div className="messaging__error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => setError(null)}>Dismiss</button>
         </div>
       )}
     </div>

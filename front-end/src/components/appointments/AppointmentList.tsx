@@ -110,23 +110,27 @@ const getTypeIcon = (type: string): JSX.Element => {
   return typeIcons[type.toLowerCase()] ?? icons.stethoscope;
 };
 
-const TYPE_PALETTE = ['#10B981', '#2563EB', '#7C3AED', '#F59E0B', '#6B7280', '#EF4444', '#0891B2', '#D97706', '#059669'];
-
-const getTypeColor = (type: string): string => {
-  const knownColors: Record<string, string> = {
-    checkup: '#10B981',
-    cleaning: '#2563EB',
-    treatment: '#7C3AED',
-    consultation: '#F59E0B',
-    'follow-up': '#6B7280',
-    emergency: '#EF4444'
+// Each visit type takes one of the workspace tones; unknown types share a
+// stable one picked from their name.
+const TYPE_TONES = ['teal', 'cyan', 'amber', 'ok', 'coral'] as const;
+const getTypeTone = (type: string): string => {
+  const known: Record<string, string> = {
+    checkup: 'teal',
+    cleaning: 'cyan',
+    treatment: 'ok',
+    consultation: 'amber',
+    'follow-up': 'muted',
+    emergency: 'coral'
   };
-  if (knownColors[type.toLowerCase()]) return knownColors[type.toLowerCase()];
-  // Deterministic color for unknown types based on string hash
+  const key = type.toLowerCase();
+  if (known[key]) return known[key];
   let hash = 0;
   for (let i = 0; i < type.length; i++) hash = (hash * 31 + type.charCodeAt(i)) & 0xffff;
-  return TYPE_PALETTE[hash % TYPE_PALETTE.length];
+  return TYPE_TONES[hash % TYPE_TONES.length];
 };
+
+const statusBadgeClass = (status: Appointment['status']): string =>
+  status === 'pending_dentist' || status === 'pending_patient' ? 'pending' : status;
 
 const AppointmentList = ({ appointments, userRole, onRefresh, onScheduleNew, onUpdateStatus }: AppointmentListProps) => {
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
@@ -234,18 +238,20 @@ const AppointmentList = ({ appointments, userRole, onRefresh, onScheduleNew, onU
 
       {/* Header */}
       <div className="appointments-header">
-        <div className="appointments-tabs">
+        <div className="ws-seg" role="group" aria-label="Which appointments">
           <button
-            className={`tab-btn ${activeTab === 'upcoming' ? 'active' : ''}`}
+            className="ws-seg__btn"
+            aria-pressed={activeTab === 'upcoming'}
             onClick={() => setActiveTab('upcoming')}
           >
             Upcoming
             {upcomingAppointments.length > 0 && (
-              <span className="tab-badge">{upcomingAppointments.length}</span>
+              <span className="appointments-count">{upcomingAppointments.length}</span>
             )}
           </button>
           <button
-            className={`tab-btn ${activeTab === 'past' ? 'active' : ''}`}
+            className="ws-seg__btn"
+            aria-pressed={activeTab === 'past'}
             onClick={() => setActiveTab('past')}
           >
             Past
@@ -254,7 +260,7 @@ const AppointmentList = ({ appointments, userRole, onRefresh, onScheduleNew, onU
         {onScheduleNew && (
           <button className="btn btn--primary" onClick={onScheduleNew}>
             {icons.plus}
-            <span>New Appointment</span>
+            <span>New appointment</span>
           </button>
         )}
       </div>
@@ -262,14 +268,14 @@ const AppointmentList = ({ appointments, userRole, onRefresh, onScheduleNew, onU
       {/* Appointments List */}
       <div className="appointments-list">
         {displayAppointments.length === 0 ? (
-          <div className="appointments-empty">
-            <div className="empty-icon">{icons.empty}</div>
-            <h3>No {activeTab} appointments</h3>
-            <p>{activeTab === 'upcoming' ? 'Schedule a new appointment to get started.' : 'Your past appointments will appear here.'}</p>
+          <div className="ws-empty">
+            <span className="ws-empty__mark">{icons.empty}</span>
+            <p className="ws-empty__title">No {activeTab} appointments</p>
+            <p className="ws-empty__copy">{activeTab === 'upcoming' ? 'Confirmed visits appear here, soonest first.' : 'Visits that have passed appear here.'}</p>
             {activeTab === 'upcoming' && onScheduleNew && (
-              <button className="btn btn--primary" onClick={onScheduleNew}>
+              <button className="btn btn--outline btn--sm" onClick={onScheduleNew}>
                 {icons.plus}
-                <span>Schedule Appointment</span>
+                <span>Schedule an appointment</span>
               </button>
             )}
           </div>
@@ -286,11 +292,11 @@ const AppointmentList = ({ appointments, userRole, onRefresh, onScheduleNew, onU
 
               <div className="appointment-details">
                 <div className="appointment-header-row">
-                  <div className="appointment-type" style={{ backgroundColor: `${getTypeColor(appointment.type)}15`, color: getTypeColor(appointment.type) }}>
+                  <div className={`appointment-type appointment-type--${getTypeTone(appointment.type)}`}>
                     {getTypeIcon(appointment.type)}
                     <span>{getAppointmentTypeLabel(appointment.type)}</span>
                   </div>
-                  <span className={`appointment-status-badge ${appointment.status}`}>
+                  <span className={`status-badge ${statusBadgeClass(appointment.status)}`}>
                     {formatStatus(appointment.status)}
                   </span>
                 </div>
@@ -341,13 +347,13 @@ const AppointmentList = ({ appointments, userRole, onRefresh, onScheduleNew, onU
                     )}
                     {userRole === 'dentist' && appointment.status === 'confirmed' && (
                       <>
-                        <button className="btn btn--sm btn--primary" onClick={() => handleComplete(appointment.id)}>
+                        <button className="btn btn--sm btn--success" onClick={() => handleComplete(appointment.id)}>
                           {icons.check}
-                          <span>Mark Complete</span>
+                          <span>Mark complete</span>
                         </button>
                         <button className="btn btn--sm btn--outline" onClick={() => handleNoShow(appointment.id)}>
                           {icons.x}
-                          <span>No Show</span>
+                          <span>No-show</span>
                         </button>
                       </>
                     )}

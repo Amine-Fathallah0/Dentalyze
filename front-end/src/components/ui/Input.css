@@ -1,92 +1,91 @@
-.input-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
+/* Fields: text inputs, selects and textareas, for the ui Input component and
+   the screens' .form-* classes. The border never changes width; state moves to
+   colour and an inset outline. Fields are smoked wells: one step darker than
+   the panel they sit on, edged in --color-muted so the edge reads at 3:1. */
+.input,
+.form-control,
+.form-input,
+.form-select,
+.form-textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 var(--text-md) / 1.4 var(--font-body);
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
 }
+.input::placeholder,
+.form-control::placeholder,
+.form-input::placeholder,
+.form-textarea::placeholder { color: var(--color-muted); }
+@media (hover: hover) {
+  .input:hover:not(:disabled, :focus-visible),
+  .form-control:hover:not(:disabled, :focus-visible),
+  .form-input:hover:not(:disabled, :focus-visible),
+  .form-select:hover:not(:disabled, :focus-visible),
+  .form-textarea:hover:not(:disabled, :focus-visible) { background: var(--color-paper-2); }
+}
+.input:focus-visible,
+.form-control:focus-visible,
+.form-input:focus-visible,
+.form-select:focus-visible,
+.form-textarea:focus-visible { outline-color: var(--color-focus); border-color: var(--color-ink-2); }
+.input:disabled,
+.form-control:disabled,
+.form-input:disabled,
+.form-select:disabled,
+.form-textarea:disabled { opacity: 0.55; cursor: not-allowed; }
+.input[aria-invalid="true"],
+.form-control[aria-invalid="true"],
+.form-input[aria-invalid="true"],
+.form-select[aria-invalid="true"],
+.form-textarea[aria-invalid="true"],
+.input-wrapper--error .input { border-color: var(--color-danger); }
 
-.input-wrapper--full {
-    width: 100%;
-}
+textarea.input,
+textarea.form-control,
+textarea.form-input,
+.form-textarea { min-height: 6rem; padding-block: var(--space-xs); resize: vertical; line-height: 1.5; }
 
-.input-label {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text);
+/* Native select with a chevron drawn in currentColor. */
+select.input,
+select.form-control,
+select.form-input,
+.form-select {
+  appearance: none;
+  padding-right: var(--space-xl);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
 }
+.form-select--sm { min-height: var(--control-h-sm); font-size: var(--text-sm); }
 
-.input-container {
-    position: relative;
-    display: flex;
-}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent); }
 
-.input {
-    width: 100%;
-    height: 40px;
-    padding: 0 var(--space-12);
-    font-family: inherit;
-    font-size: var(--font-size-sm);
-    color: var(--color-text);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    transition: border-color 0.15s, box-shadow 0.15s;
-}
+/* Label, group, helper and error. */
+.form-group,
+.input-wrapper { display: flex; flex-direction: column; gap: var(--space-2xs); margin-bottom: var(--space-md); }
+.input-wrapper { margin-bottom: 0; }
+.input-wrapper--full { width: 100%; }
+.form-label,
+.input-label { color: var(--color-ink-2); font: 500 var(--text-sm) / 1.4 var(--font-body); }
+.form-hint,
+.input-hint { color: var(--color-muted); font-size: var(--text-sm); }
+.form-error,
+.input-error { color: var(--color-danger); font-size: var(--text-sm); }
 
-.input::placeholder {
-    color: var(--color-text-tertiary);
-}
-
-.input:focus {
-    outline: none;
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px var(--color-focus-ring);
-}
-
-.input:disabled {
-    background: var(--color-background);
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-.input--has-left-icon {
-    padding-left: var(--space-40);
-}
-
-.input--has-right-icon {
-    padding-right: var(--space-40);
-}
-
-.input-wrapper--error .input {
-    border-color: var(--color-error);
-}
-
-.input-wrapper--error .input:focus {
-    box-shadow: 0 0 0 3px rgba(var(--color-error-rgb), 0.2);
-}
-
-.input-icon {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-text-tertiary);
-    pointer-events: none;
-    display: flex;
-}
-
-.input-icon--left {
-    left: var(--space-12);
-}
-
-.input-icon--right {
-    right: var(--space-12);
-}
-
-.input-error {
-    font-size: var(--font-size-sm);
-    color: var(--color-error);
-}
-
-.input-hint {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
+/* Icon slots inside a field. */
+.input-container { position: relative; display: flex; }
+.input--has-left-icon { padding-left: var(--space-xl); }
+.input--has-right-icon { padding-right: var(--space-xl); }
+.input-icon { position: absolute; top: 50%; display: flex; color: var(--color-muted); pointer-events: none; transform: translateY(-50%); }
+.input-icon--left { left: var(--space-sm); }
+.input-icon--right { right: var(--space-sm); }

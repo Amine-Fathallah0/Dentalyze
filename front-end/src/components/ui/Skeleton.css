@@ -1,6 +1,6 @@
 .skeleton {
     display: block;
-    background: var(--color-bg-1);
+    background: var(--color-accent-wash);
 }
 
 
@@ -79,8 +79,8 @@
 
 .skeleton-card {
     padding: var(--space-20);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
 }
 
