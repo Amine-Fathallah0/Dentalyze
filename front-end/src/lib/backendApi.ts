@@ -1,4 +1,14 @@
-import api from './api';
+import axios from 'axios';
+import api, { type ApiErrorBody } from './api';
+
+/** The server's own explanation of a failure, or the fallback when it gave none. */
+export const errorDetail = (error: unknown, fallback: string): string => {
+  if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
+  const body = error.response?.data;
+  return (typeof body === 'object' && body?.detail) || fallback;
+};
+
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
 
 export interface MeDto {
   user_id: string;
@@ -9,6 +19,7 @@ export interface MeDto {
   location: string | null;
   contact_number: string | null;
   dentist_code: string | null;
+  verification_status: VerificationStatus | null;
 }
 
 export const fetchMe = async (): Promise<MeDto> => {
@@ -465,7 +476,7 @@ export interface AdminDentistDto {
   location: string;
   contact_number: string;
   dentist_code: string;
-  is_verified: boolean;
+  verification_status: VerificationStatus;
   patient_count: number;
 }
 
@@ -489,11 +500,15 @@ export const fetchAdminDentists = async (): Promise<AdminDentistDto[]> => {
 };
 
 export const verifyDentist = async (dentistId: string): Promise<void> => {
-  await api.post(`platform-platform-admin/dentists/${dentistId}/verify/`);
+  await api.post(`platform-admin/dentists/${dentistId}/verify/`);
+};
+
+export const rejectDentist = async (dentistId: string): Promise<void> => {
+  await api.post(`platform-admin/dentists/${dentistId}/reject/`);
 };
 
 export const suspendDentist = async (dentistId: string): Promise<void> => {
-  await api.post(`platform-platform-admin/dentists/${dentistId}/suspend/`);
+  await api.post(`platform-admin/dentists/${dentistId}/suspend/`);
 };
 
 export const fetchAdminPatients = async (): Promise<AdminPatientDto[]> => {

@@ -9,7 +9,7 @@ import DentistAvailabilityEditor from '../components/availability/DentistAvailab
 import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
 import DentistCaseDetailView from '../components/DentistCaseDetailView';
-import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
+import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, errorDetail, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
 import { getBackendJobStatusLabel, getBackendJobStatusClass } from '../lib/jobUtils';
 import PatientsHub from './PatientsHub';
@@ -840,8 +840,8 @@ const DentistDashboard = () => {
       setPendingRequestsState(prev => prev.filter(r => String(r.id) !== requestId));
       void loadActivePatients();
       setActionFeedback({ type: 'success', message: 'Patient accepted successfully!' });
-    } catch {
-      setActionFeedback({ type: 'error', message: 'Failed to accept patient. Please try again.' });
+    } catch (error) {
+      setActionFeedback({ type: 'error', message: errorDetail(error, 'Failed to accept patient. Please try again.') });
     }
     setTimeout(() => setActionFeedback(null), 4000);
   };
@@ -1775,6 +1775,21 @@ const DentistDashboard = () => {
         <p className={`ws-alert ws-alert--${actionFeedback.type === 'success' ? 'ok' : actionFeedback.type === 'error' ? 'error' : 'info'}`} role="status">
           {actionFeedback.message}
         </p>
+      )}
+      {meData?.is_dentist && meData.verification_status !== 'verified' && (activeView === 'dentist-dashboard' || activeView === 'dentist-patients') && (
+        <div className="ws-banner" role="status">
+          <div>
+            <p className="ws-banner__kicker">Your account</p>
+            <p className="ws-banner__title">
+              {meData.verification_status === 'pending' ? 'Waiting for verification' : 'Not accepting new patients'}
+            </p>
+            <p className="ws-banner__copy">
+              {meData.verification_status === 'pending' && 'An administrator is checking your details. Until then, patients cannot connect with your code.'}
+              {meData.verification_status === 'rejected' && 'An administrator turned down your registration, so patients cannot connect with your code.'}
+              {meData.verification_status === 'suspended' && 'An administrator suspended your account. Your current patients stay connected, but no new ones can join.'}
+            </p>
+          </div>
+        </div>
       )}
       {renderContent()}
 

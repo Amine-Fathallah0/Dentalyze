@@ -1046,7 +1046,7 @@ class AdminDentistListView(APIView):
             Dentist.objects
             .filter(deleted_at__isnull=True)
             .select_related('dentist')
-            .annotate(patient_count=Count('dentistpatientlink'))
+            .annotate(patient_count=Count('dentistpatientlink', filter=Q(dentistpatientlink__is_active=True)))
         )
         data = [
             {

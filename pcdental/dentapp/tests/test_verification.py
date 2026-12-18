@@ -59,6 +59,12 @@ class AdminVerificationTests(APITestCase):
             self.client.get('/platform-admin/dentists/').data[0]['verification_status'], 'suspended',
         )
 
+    def test_patient_count_leaves_out_waiting_requests(self):
+        dentist = make_dentist()
+        make_link(dentist, make_patient('connected'))
+        make_link(dentist, make_patient('waiting'), is_active=False)
+        self.assertEqual(self.client.get('/platform-admin/dentists/').data[0]['patient_count'], 1)
+
     def test_only_admins_can_decide(self):
         dentist = make_dentist()
         self.client.force_authenticate(dentist.dentist)

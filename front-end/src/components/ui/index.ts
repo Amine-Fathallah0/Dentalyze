@@ -1,6 +1,7 @@
 // Custom components with default exports
 export { default as Icon } from './Icon';
 export { default as Modal } from './Modal';
+export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as EmptyState } from './EmptyState';
 export { default as Toggle } from './Toggle';
 export { default as Avatar } from './AvatarCustom';
