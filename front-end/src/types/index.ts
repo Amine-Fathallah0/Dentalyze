@@ -128,38 +128,3 @@ export interface Conversation {
   unreadCount: number;
   createdAt: string;
 }
-
-// Treatment Plan interface
-export interface TreatmentPlan {
-  id: string;
-  patientId: string;
-  patientName: string;
-  dentistId: string;
-  dentistName: string;
-  title: string;
-  status: 'draft' | 'proposed' | 'accepted' | 'in-progress' | 'completed' | 'cancelled';
-  createdAt: string;
-  updatedAt: string;
-  validUntil: string;
-  procedures: TreatmentProcedure[];
-  totalCost: number;
-  insuranceCoverage: number;
-  patientResponsibility: number;
-  notes: string;
-  patientConsent: boolean;
-  consentDate: string | null;
-}
-
-export interface TreatmentProcedure {
-  id: string;
-  tooth: number | null;
-  code: string; // CDT code
-  description: string;
-  priority: 'urgent' | 'high' | 'medium' | 'low';
-  status: 'pending' | 'scheduled' | 'completed' | 'cancelled';
-  estimatedCost: number;
-  insuranceCoverage: number;
-  scheduledDate: string | null;
-  completedDate: string | null;
-  notes: string;
-}

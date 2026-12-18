@@ -9,7 +9,7 @@ import TreatmentPlanning from '../components/TreatmentPlanning';
 import FullReportModal from '../components/FullReportModal';
 import PatientCaseDetailView from '../components/PatientCaseDetailView';
 import { Icon } from '../components/ui';
-import { acceptAppointment, cancelAppointment, counterProposeAppointment, createAppointment, declineAppointment, fetchAppointments, fetchJob, fetchJobs, fetchMyLinks, requestDentistLink, uploadCTScan, type AIJobDto, type AppointmentDto, type NotificationDto } from '../lib/backendApi';
+import { acceptAppointment, cancelAppointment, counterProposeAppointment, createAppointment, declineAppointment, fetchAppointments, fetchJob, fetchJobs, fetchMyLinks, fetchTreatmentPlans, requestDentistLink, uploadCTScan, type AIJobDto, type AppointmentDto, type NotificationDto, type TreatmentPlanDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
 import { getBackendJobStatusLabel, getBackendJobStatusClass } from '../lib/jobUtils';
 import {
@@ -126,6 +126,18 @@ const PatientDashboard = () => {
   const [connectCode, setConnectCode] = useState('');
   const [connectStatus, setConnectStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [connectMessage, setConnectMessage] = useState('');
+
+  // Treatment plans waiting for this patient's answer, shown as the menu badge.
+  const [plansWaiting, setPlansWaiting] = useState(0);
+  const handlePlansChange = useCallback((plans: TreatmentPlanDto[]) => {
+    setPlansWaiting(plans.filter((plan) => plan.status === 'proposed').length);
+  }, []);
+
+  useEffect(() => {
+    fetchTreatmentPlans()
+      .then(handlePlansChange)
+      .catch((error) => console.error('Unable to load treatment plans', error));
+  }, [handlePlansChange]);
 
   // These loaders use .then() rather than await on purpose: react-hooks/set-state-in-effect
   // can't tell that a setState after an await runs asynchronously, so it would flag every
@@ -1231,10 +1243,7 @@ const PatientDashboard = () => {
       // ============== PATIENT TREATMENT ==============
       case 'patient-treatment':
         return (
-          <TreatmentPlanning
-            userId={CURRENT_PATIENT_ID}
-            userRole="patient"
-          />
+          <TreatmentPlanning userRole="patient" onPlansChange={handlePlansChange} />
         );
 
       // ============== PATIENT MESSAGES ==============
@@ -1331,6 +1340,7 @@ const PatientDashboard = () => {
       activeView={activeView}
       onViewChange={setActiveView}
       reminderItems={remindMeItems}
+      badges={{ 'patient-treatment': plansWaiting }}
       onNotification={handleAppointmentNotification}
     >
       {renderContent()}

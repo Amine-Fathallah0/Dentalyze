@@ -1745,10 +1745,7 @@ const DentistDashboard = () => {
       // ============== DENTIST TREATMENT PLANS ==============
       case 'dentist-treatment':
         return (
-          <TreatmentPlanning
-            userId={currentDentistId}
-            userRole="dentist"
-          />
+          <TreatmentPlanning userRole="dentist" patients={activePatients} />
         );
 
       default:

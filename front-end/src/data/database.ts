@@ -9,8 +9,6 @@ import type {
   NotificationItem,
   Message,
   Conversation,
-  TreatmentPlan,
-  TreatmentProcedure,
 } from '../types';
 
 export type { User } from '../types';
@@ -22,8 +20,6 @@ export type { Appointment } from '../types';
 export type { NotificationItem } from '../types';
 export type { Message } from '../types';
 export type { Conversation } from '../types';
-export type { TreatmentPlan } from '../types';
-export type { TreatmentProcedure } from '../types';
 
 // ============================================
 // DATABASE
@@ -686,115 +682,6 @@ export const database = {
     }
   ] as Message[],
 
-  // Treatment Plans
-  treatmentPlans: [
-    {
-      id: 'tp-001',
-      patientId: 'patient-001',
-      patientName: 'John Smith',
-      dentistId: 'dentist-001',
-      dentistName: 'Dr. Sarah Johnson',
-      title: 'Comprehensive Treatment Plan - Q1 2026',
-      status: 'accepted' as const,
-      createdAt: '2026-01-15T10:00:00',
-      updatedAt: '2026-01-20T14:00:00',
-      validUntil: '2026-04-15',
-      procedures: [
-        {
-          id: 'proc-001',
-          tooth: 36,
-          code: 'D3310',
-          description: 'Root Canal Therapy - Molar',
-          priority: 'urgent' as const,
-          status: 'confirmed' as const,
-          estimatedCost: 1000,
-          insuranceCoverage: 600,
-          scheduledDate: '2026-02-10',
-          completedDate: null,
-          notes: 'Periapical abscess detected'
-        },
-        {
-          id: 'proc-002',
-          tooth: 14,
-          code: 'D2391',
-          description: 'Composite Restoration - 1 surface',
-          priority: 'high' as const,
-          status: 'pending' as const,
-          estimatedCost: 200,
-          insuranceCoverage: 160,
-          scheduledDate: null,
-          completedDate: null,
-          notes: 'Dental caries - moderate'
-        },
-        {
-          id: 'proc-003',
-          tooth: 21,
-          code: 'D1206',
-          description: 'Fluoride Varnish Application',
-          priority: 'low' as const,
-          status: 'completed' as const,
-          estimatedCost: 40,
-          insuranceCoverage: 40,
-          scheduledDate: '2026-01-25',
-          completedDate: '2026-01-25',
-          notes: 'Enamel demineralization prevention'
-        }
-      ],
-      totalCost: 1240,
-      insuranceCoverage: 800,
-      patientResponsibility: 440,
-      notes: 'Priority: Address root canal first due to risk of infection spreading.',
-      patientConsent: true,
-      consentDate: '2026-01-20'
-    },
-    {
-      id: 'tp-002',
-      patientId: 'patient-002',
-      patientName: 'Mary Davis',
-      dentistId: 'dentist-001',
-      dentistName: 'Dr. Sarah Johnson',
-      title: 'Preventive Care Plan',
-      status: 'proposed' as const,
-      createdAt: '2026-01-25T11:00:00',
-      updatedAt: '2026-01-25T11:00:00',
-      validUntil: '2026-04-25',
-      procedures: [
-        {
-          id: 'proc-004',
-          tooth: null,
-          code: 'D1110',
-          description: 'Prophylaxis - Adult Cleaning',
-          priority: 'medium' as const,
-          status: 'scheduled' as const,
-          estimatedCost: 120,
-          insuranceCoverage: 120,
-          scheduledDate: '2026-02-05',
-          completedDate: null,
-          notes: 'Regular 6-month cleaning'
-        },
-        {
-          id: 'proc-005',
-          tooth: null,
-          code: 'D0274',
-          description: 'Bitewing X-rays - 4 films',
-          priority: 'medium' as const,
-          status: 'pending' as const,
-          estimatedCost: 60,
-          insuranceCoverage: 60,
-          scheduledDate: null,
-          completedDate: null,
-          notes: 'Annual bitewing radiographs'
-        }
-      ],
-      totalCost: 180,
-      insuranceCoverage: 180,
-      patientResponsibility: 0,
-      notes: 'Standard preventive care package.',
-      patientConsent: false,
-      consentDate: null
-    }
-  ] as TreatmentPlan[],
-
   // Admin analytics data
   analytics: {
     monthlyStats: [
@@ -1350,74 +1237,6 @@ export const createConversation = (
 };
 
 // ============================================
-// TREATMENT PLAN FUNCTIONS
-// ============================================
-
-export const getTreatmentPlansByPatient = (patientId: string): TreatmentPlan[] => {
-  return database.treatmentPlans.filter(tp => tp.patientId === patientId);
-};
-
-export const getTreatmentPlansByDentist = (dentistId: string): TreatmentPlan[] => {
-  return database.treatmentPlans.filter(tp => tp.dentistId === dentistId);
-};
-
-export const getTreatmentPlanById = (planId: string): TreatmentPlan | undefined => {
-  return database.treatmentPlans.find(tp => tp.id === planId);
-};
-
-export const createTreatmentPlan = (plan: Omit<TreatmentPlan, 'id' | 'createdAt' | 'updatedAt'>): TreatmentPlan => {
-  const newPlan: TreatmentPlan = {
-    ...plan,
-    id: `tp-${Date.now()}`,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  
-  database.treatmentPlans.push(newPlan);
-  
-  // Notify patient
-  addNotification({
-    userId: plan.patientId,
-    userRole: 'patient',
-    type: 'case',
-    title: 'New Treatment Plan',
-    message: `Dr. ${plan.dentistName.replace('Dr. ', '')} has created a treatment plan for you.`,
-    actionUrl: 'patient-treatment'
-  });
-  
-  return newPlan;
-};
-
-export const updateTreatmentPlan = (planId: string, updates: Partial<TreatmentPlan>): TreatmentPlan | null => {
-  const plan = database.treatmentPlans.find(tp => tp.id === planId);
-  if (!plan) return null;
-  
-  Object.assign(plan, updates, { updatedAt: new Date().toISOString() });
-  return plan;
-};
-
-export const updateProcedureStatus = (
-  planId: string,
-  procedureId: string,
-  status: TreatmentProcedure['status'],
-  completedDate?: string
-): TreatmentPlan | null => {
-  const plan = database.treatmentPlans.find(tp => tp.id === planId);
-  if (!plan) return null;
-  
-  const procedure = plan.procedures.find(p => p.id === procedureId);
-  if (!procedure) return null;
-  
-  procedure.status = status;
-  if (status === 'completed' && completedDate) {
-    procedure.completedDate = completedDate;
-  }
-  
-  plan.updatedAt = new Date().toISOString();
-  return plan;
-};
-
-// ============================================
 // ADMIN FUNCTIONS
 // ============================================
 
@@ -1476,32 +1295,6 @@ export const updateDentistStatus = (dentistId: string, status: 'active' | 'pendi
 // ============================================
 // PDF EXPORT HELPER (returns data for PDF generation)
 // ============================================
-
-export const getTreatmentPlanForExport = (planId: string) => {
-  const plan = getTreatmentPlanById(planId);
-  if (!plan) return null;
-  
-  return {
-    title: plan.title,
-    patientName: plan.patientName,
-    dentistName: plan.dentistName,
-    createdAt: formatDate(plan.createdAt),
-    validUntil: formatDate(plan.validUntil),
-    procedures: plan.procedures.map(p => ({
-      code: p.code,
-      description: p.description,
-      tooth: p.tooth,
-      priority: p.priority,
-      cost: p.estimatedCost,
-      insurance: p.insuranceCoverage,
-      patientCost: p.estimatedCost - p.insuranceCoverage
-    })),
-    totalCost: plan.totalCost,
-    insuranceCoverage: plan.insuranceCoverage,
-    patientResponsibility: plan.patientResponsibility,
-    notes: plan.notes
-  };
-};
 
 export const getCaseReportForExport = (caseId: string) => {
   const caseItem = database.cases.find(c => c.id === caseId);

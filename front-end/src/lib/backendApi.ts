@@ -5,7 +5,10 @@ import api, { type ApiErrorBody } from './api';
 export const errorDetail = (error: unknown, fallback: string): string => {
   if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
   const body = error.response?.data;
-  return (typeof body === 'object' && body?.detail) || fallback;
+  // A serializer wraps its message in a list; a view sends it as it is.
+  const detail: unknown = typeof body === 'object' ? body?.detail : undefined;
+  const message: unknown = Array.isArray(detail) ? detail[0] : detail;
+  return typeof message === 'string' && message ? message : fallback;
 };
 
 export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
@@ -456,6 +459,68 @@ export const markNotificationRead = async (id: number): Promise<NotificationDto>
 
 export const markAllNotificationsRead = async (): Promise<void> => {
   await api.post('notifications/read-all/');
+};
+
+// ─── Treatment plans ─────────────────────────────────────────────────────────
+
+export type TreatmentPriority = 'urgent' | 'high' | 'medium' | 'low';
+
+export interface TreatmentProcedureDto {
+  id: number;
+  code: string;
+  description: string;
+  tooth: number | null;
+  priority: TreatmentPriority;
+  estimated_cost: string;
+  completed_at: string | null;
+}
+
+export interface TreatmentPlanDto {
+  id: number;
+  dentist_patient_link: number;
+  patient_name: string;
+  dentist_name: string;
+  title: string;
+  status: 'proposed' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+  procedures: TreatmentProcedureDto[];
+  total_cost: string;
+  insurance_coverage: string;
+  patient_cost: string;
+  created_at: string;
+  accepted_at: string | null;
+  cancelled_at: string | null;
+}
+
+export interface CreateTreatmentPlanPayload {
+  dentist_patient_link: number;
+  title: string;
+  insurance_coverage: string;
+  procedures: Omit<TreatmentProcedureDto, 'id' | 'completed_at'>[];
+}
+
+export const fetchTreatmentPlans = async (): Promise<TreatmentPlanDto[]> => {
+  const response = await api.get<TreatmentPlanDto[]>('treatment-plans/');
+  return response.data;
+};
+
+export const createTreatmentPlan = async (payload: CreateTreatmentPlanPayload): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>('treatment-plans/', payload);
+  return response.data;
+};
+
+export const acceptTreatmentPlan = async (planId: number): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>(`treatment-plans/${planId}/accept/`);
+  return response.data;
+};
+
+export const cancelTreatmentPlan = async (planId: number): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>(`treatment-plans/${planId}/cancel/`);
+  return response.data;
+};
+
+export const completeTreatmentProcedure = async (planId: number, procedureId: number): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>(`treatment-plans/${planId}/procedures/${procedureId}/complete/`);
+  return response.data;
 };
 
 // ─── Admin ───────────────────────────────────────────────────────────────────
