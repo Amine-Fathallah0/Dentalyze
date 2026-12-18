@@ -15,6 +15,8 @@ from .models import (
     Message,
     Notification,
     Patient,
+    TreatmentPlan,
+    TreatmentProcedure,
     User,
 )
 
@@ -536,3 +538,44 @@ class NotificationSerializer(serializers.ModelSerializer):
             'cancelled_by_role': cancelled_by_role,
             'cancelled_by_name': cancelled_by_name,
         }
+
+
+# ─── Treatment plans ─────────────────────────────────────────────────────────
+
+class TreatmentProcedureSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TreatmentProcedure
+        fields = ['id', 'code', 'description', 'tooth', 'priority', 'estimated_cost', 'completed_at']
+        read_only_fields = ['completed_at']
+
+
+class TreatmentPlanSerializer(serializers.ModelSerializer):
+    procedures = TreatmentProcedureSerializer(many=True, allow_empty=False)
+    patient_name = serializers.CharField(source='dentist_patient_link.patient.patient.full_name', read_only=True)
+    dentist_name = serializers.CharField(source='dentist_patient_link.dentist.dentist.full_name', read_only=True)
+    status = serializers.CharField(read_only=True)
+    total_cost = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    patient_cost = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+
+    class Meta:
+        model = TreatmentPlan
+        fields = [
+            'id', 'dentist_patient_link', 'patient_name', 'dentist_name', 'title', 'status',
+            'procedures', 'total_cost', 'insurance_coverage', 'patient_cost',
+            'created_at', 'accepted_at', 'cancelled_at',
+        ]
+        read_only_fields = ['created_at', 'accepted_at', 'cancelled_at']
+
+    def validate(self, attrs):
+        total = sum(p['estimated_cost'] for p in attrs['procedures'])
+        if attrs.get('insurance_coverage', 0) > total:
+            raise serializers.ValidationError({'detail': 'Insurance cannot cover more than the total cost.'})
+        return attrs
+
+    def create(self, validated_data):
+        procedures = validated_data.pop('procedures')
+        with transaction.atomic():
+            plan = TreatmentPlan.objects.create(**validated_data)
+            for procedure in procedures:
+                TreatmentProcedure.objects.create(plan=plan, **procedure)
+        return plan

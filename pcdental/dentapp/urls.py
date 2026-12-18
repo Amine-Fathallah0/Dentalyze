@@ -1,7 +1,7 @@
 from django.urls import path, include
 from django.apps import apps
 from rest_framework_simplejwt.views import TokenRefreshView
-from . import views
+from . import clinical_views, views
 
 app_name = 'dentapp'
 
@@ -55,6 +55,15 @@ urlpatterns = [
     # AnnotatedScan endpoints
     path('annotated-scans/', views.AnnotatedScanListView.as_view(), name='annotated-scan-list'),
     path('annotated-scans/<int:pk>/image/', views.AnnotatedScanImageView.as_view(), name='annotated-scan-image'),
+    # Treatment plans
+    path('treatment-plans/', clinical_views.TreatmentPlanListCreateView.as_view(), name='treatment-plans'),
+    path('treatment-plans/<int:pk>/accept/', clinical_views.TreatmentPlanAcceptView.as_view(), name='treatment-plan-accept'),
+    path('treatment-plans/<int:pk>/cancel/', clinical_views.TreatmentPlanCancelView.as_view(), name='treatment-plan-cancel'),
+    path(
+        'treatment-plans/<int:pk>/procedures/<int:procedure_id>/complete/',
+        clinical_views.TreatmentProcedureCompleteView.as_view(),
+        name='treatment-procedure-complete',
+    ),
     # Admin endpoints (prefixed with platform-admin/ to avoid conflict with Django's /admin/)
     path('platform-admin/stats/', views.AdminStatsView.as_view(), name='admin-stats'),
     path('platform-admin/dentists/', views.AdminDentistListView.as_view(), name='admin-dentists'),
