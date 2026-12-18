@@ -50,11 +50,20 @@ class Patient(models.Model):
         return bad_appointments >= 3  # flag if 3+ in last 90 days
 
 class Dentist(models.Model):
+    # Only a verified dentist can take on new patients. Existing patients keep
+    # their dentist whatever the status, so nobody loses access to their care.
+    VERIFICATION_CHOICES = [
+        ('pending', 'Pending'),
+        ('verified', 'Verified'),
+        ('rejected', 'Rejected'),
+        ('suspended', 'Suspended'),
+    ]
+
     dentist = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     location = models.CharField(max_length=100)
     contact_number = models.CharField(max_length=15)
     dentist_code = models.CharField(max_length=7, unique=True, blank=True)
-    is_verified = models.BooleanField(default=False)
+    verification_status = models.CharField(max_length=10, choices=VERIFICATION_CHOICES, default='pending')
     patients = models.ManyToManyField(Patient, through='DentistPatientLink', related_name='dentists')
 
     # Soft delete support
@@ -73,6 +82,10 @@ class Dentist(models.Model):
             else:
                 raise RuntimeError('Failed to generate a unique dentist_code after 10 attempts.')
         super().save(*args, **kwargs)
+
+    @property
+    def can_take_new_patients(self):
+        return self.verification_status == 'verified'
 
     def __str__(self):
         return f"Dr. {self.dentist.full_name} - {self.location}"

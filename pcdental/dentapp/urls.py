@@ -59,6 +59,7 @@ urlpatterns = [
     path('platform-admin/stats/', views.AdminStatsView.as_view(), name='admin-stats'),
     path('platform-admin/dentists/', views.AdminDentistListView.as_view(), name='admin-dentists'),
     path('platform-admin/dentists/<uuid:dentist_id>/verify/', views.AdminVerifyDentistView.as_view(), name='admin-verify-dentist'),
+    path('platform-admin/dentists/<uuid:dentist_id>/reject/', views.AdminRejectDentistView.as_view(), name='admin-reject-dentist'),
     path('platform-admin/dentists/<uuid:dentist_id>/suspend/', views.AdminSuspendDentistView.as_view(), name='admin-suspend-dentist'),
     path('platform-admin/patients/', views.AdminPatientListView.as_view(), name='admin-patients'),
 ]
