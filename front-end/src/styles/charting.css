@@ -1,13 +1,13 @@
 /* Clinical chart: the patient picker, the odontogram and the tooth panel.
    Surfaces carry the chart's meaning in the workspace tones: coral for a
-   finding, cyan where the AI found it, amber for planned work and green for
-   work done. */
+   finding, amber for planned work, green for work done here and grey for a
+   restoration that was already there. */
 
 .main-app {
   --chart-finding: var(--tone-coral);
-  --chart-ai: var(--tone-cyan);
   --chart-planned: var(--tone-amber);
   --chart-completed: var(--color-ok);
+  --chart-existing: var(--color-muted);
 }
 
 .chart-picker {
@@ -30,7 +30,8 @@
 }
 
 .chart-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
-@media (min-width: 75rem) { .chart-layout--detail { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); } }
+@media (min-width: 75rem) { .chart-layout--detail { grid-template-columns: minmax(0, 1fr) 300px; } }
+.chart-layout + .card { margin-top: var(--space-lg); }
 
 /* Controls. */
 .clinical-odontogram { display: grid; gap: var(--space-md); }
@@ -42,6 +43,7 @@
 .layer-toggle__swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--chart-finding); }
 .layer-toggle--planned .layer-toggle__swatch { background: var(--chart-planned); }
 .layer-toggle--completed .layer-toggle__swatch { background: var(--chart-completed); }
+.layer-toggle--existing .layer-toggle__swatch { background: var(--chart-existing); }
 
 /* The chart sits on the well with a faint teal glow along the midline. */
 .odontogram-chart {
@@ -49,6 +51,7 @@
   gap: var(--space-md);
   padding: var(--space-lg);
   overflow-x: auto;
+  container-type: inline-size;
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-card);
   background:
@@ -66,12 +69,12 @@
 .quadrant-label { color: var(--color-muted); font-size: var(--text-xs); text-align: center; }
 .teeth-row { display: flex; gap: var(--space-2xs); }
 
-/* A tooth. */
+/* A tooth. All 16 of a jaw fit beside the open panel; below that the chart scrolls. */
 .tooth-svg-container {
   display: grid;
   justify-items: center;
   gap: var(--space-3xs);
-  width: 40px;
+  width: clamp(32px, (100cqi - 96px) / 16, 40px);
   padding: var(--space-3xs);
   border: 1px solid transparent;
   border-radius: var(--radius-input);
@@ -80,52 +83,57 @@
   font: inherit;
   cursor: pointer;
 }
-.tooth-svg-container:disabled { cursor: default; }
-@media (hover: hover) { .tooth-svg-container:not(:disabled):hover { border-color: color-mix(in oklab, var(--color-accent) 45%, transparent); } }
+@media (hover: hover) { .tooth-svg-container:hover { border-color: color-mix(in oklab, var(--color-accent) 45%, transparent); } }
 .tooth-svg-container:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .tooth-svg-container.selected { border-color: var(--color-accent); background: var(--color-accent-wash); box-shadow: 0 0 14px -4px var(--color-accent); }
-.tooth-svg { display: block; width: 32px; height: 32px; }
+.tooth-svg { display: block; width: 100%; max-width: 32px; aspect-ratio: 1; }
 .tooth-base { fill: var(--color-paper-2); stroke: color-mix(in oklab, var(--color-ink) 30%, transparent); stroke-width: 1.5; }
 .tooth-svg-container.selected .tooth-base { stroke: var(--color-accent); stroke-width: 2.5; }
 .tooth-surface { fill: transparent; stroke: color-mix(in oklab, var(--color-ink) 18%, transparent); stroke-width: 1; }
 .surface-finding { fill: var(--chart-finding); }
-.surface-ai-finding { fill: var(--chart-ai); }
 .surface-planned { fill: var(--chart-planned); }
 .surface-completed { fill: var(--chart-completed); }
-.surface-existing { fill: var(--color-muted); }
+.surface-existing { fill: var(--chart-existing); }
 .missing-x { stroke: var(--color-danger); stroke-width: 2.5; stroke-linecap: round; }
 .implant-circle { fill: none; stroke: var(--tone-cyan); stroke-width: 2; }
 .implant-line { stroke: var(--tone-cyan); stroke-width: 2; }
-.ai-indicator { fill: var(--chart-ai); }
-.ai-indicator-text { fill: var(--color-accent-ink); font: 700 7px / 1 var(--font-body); text-anchor: middle; }
 .tooth-number { color: var(--color-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-
-/* Legend. */
-.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md) var(--space-xl); }
-.legend-section { display: grid; gap: var(--space-2xs); }
-.legend-title { color: var(--color-muted); font: 600 var(--text-xs) / 1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
-.legend-items { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
-.legend-item { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--color-ink-2); font-size: var(--text-sm); }
-.legend-swatch { width: 14px; height: 14px; border-radius: 3px; background: var(--chart-finding); }
-.legend-swatch--planned { background: var(--chart-planned); }
-.legend-swatch--completed { background: var(--chart-completed); }
-.source-tag {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  padding: var(--space-3xs) var(--space-2xs);
-  border-radius: var(--radius-input);
-  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
-  color: var(--color-accent);
-  font: 700 var(--text-xs) / 1.2 var(--font-body);
-}
-.source-tag--ai { background: color-mix(in oklab, var(--chart-ai) 18%, transparent); color: var(--chart-ai); }
 
 /* Tooth panel and recorded conditions. */
 .tooth-panel { display: grid; gap: var(--space-md); }
 .tooth-panel__group { display: grid; gap: var(--space-2xs); }
-.tooth-panel__condition { margin: 0; padding: var(--space-sm); border-left: 2px solid var(--chart-finding); border-radius: 0 var(--radius-input) var(--radius-input) 0; background: var(--well); color: var(--color-ink); font-size: var(--text-sm); }
+.tooth-panel__surfaces { gap: var(--space-xs); margin: 0; padding: 0; border: 0; min-width: 0; }
+.tooth-panel__surface { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--space-sm); color: var(--color-ink-2); font-size: var(--text-sm); }
 .tooth-panel__notes { min-height: 100px; padding-block: var(--space-xs); resize: vertical; }
 .conditions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
-.condition-item { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-input); background: var(--well); }
-.condition-item__tooth { min-width: 32px; min-height: 32px; border-radius: var(--radius-pill); }
+.condition-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  background: var(--well);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) { .condition-item:hover { border-color: color-mix(in oklab, var(--color-accent) 45%, transparent); } }
+.condition-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.condition-item__tooth {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+  font: 700 var(--text-xs) / 1.2 var(--font-body);
+}
+.condition-item__text { display: grid; gap: var(--space-3xs); min-width: 0; }
+.condition-item__text .ws-row__title { white-space: normal; }
+.condition-item__text .ws-row__meta { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

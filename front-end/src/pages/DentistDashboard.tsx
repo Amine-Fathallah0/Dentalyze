@@ -8,6 +8,7 @@ import PendingRequestsWidget from '../components/appointments/PendingRequestsWid
 import DentistAvailabilityEditor from '../components/availability/DentistAvailabilityEditor';
 import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
+import ClinicalChart from '../components/ClinicalChart';
 import DentistCaseDetailView from '../components/DentistCaseDetailView';
 import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, errorDetail, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
@@ -228,14 +229,6 @@ const DentistDashboard = () => {
     void loadActivePatients();
   }, [loadPendingLinks, loadActivePatients]);
   
-  // Clinical Charting State
-  const [selectedChartingPatient, setSelectedChartingPatient] = useState<string>('');
-  const [numberingSystem, setNumberingSystem] = useState<'FDI' | 'Universal'>('FDI');
-  const [dentitionType, setDentitionType] = useState<'adult' | 'child'>('adult');
-  const [layerFilters, setLayerFilters] = useState({ findings: true, planned: true, completed: true });
-  const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
-  const [chartingMode, setChartingMode] = useState<'view' | 'edit'>('view');
-  const [toothNotes, setToothNotes] = useState<Record<number, string>>({});
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 
   const loadJobs = useCallback(async () => {
@@ -508,7 +501,6 @@ const DentistDashboard = () => {
     }
   }, [activeView, loadActivePatients, loadPendingLinks]);
 
-  const chartingPatients = activePatients;
   const dentistPatientsForScheduler = useMemo(
     () => activePatients.map((patient) => ({
       id: String(patient.id),
@@ -910,180 +902,6 @@ const DentistDashboard = () => {
       availability: database.dentistProfile.availability
     });
     setIsEditingProfile(false);
-  };
-
-  // Render Tooth SVG for Clinical Chart
-  const renderToothSVG = (toothNumber: number, toothData: { surfaces?: Record<string, string>, status?: string, aiDetected?: boolean, condition?: string } = {}) => {
-    const { surfaces = {}, status, aiDetected } = toothData;
-    const isSelected = selectedTooth === toothNumber;
-    
-    const getSurfaceClass = (surface: string) => {
-      const state = surfaces[surface];
-      if (!state) return '';
-      if (!layerFilters.findings && state === 'finding') return '';
-      if (!layerFilters.planned && state === 'planned') return '';
-      if (!layerFilters.completed && state === 'completed') return '';
-      if (state === 'finding' && aiDetected) return 'surface-ai-finding';
-      if (state === 'finding') return 'surface-finding';
-      if (state === 'planned') return 'surface-planned';
-      if (state === 'completed') return 'surface-completed';
-      if (state === 'existing') return 'surface-existing';
-      return '';
-    };
-
-    return (
-      <button
-        type="button"
-        className={`tooth-svg-container ${isSelected ? 'selected' : ''}`}
-        key={toothNumber}
-        data-tooth={toothNumber}
-        disabled={chartingMode !== 'edit'}
-        aria-pressed={isSelected}
-        aria-label={`Tooth ${toothNumber}`}
-        onClick={() => setSelectedTooth(isSelected ? null : toothNumber)}
-      >
-        <svg viewBox="0 0 50 50" className="tooth-svg" aria-hidden="true">
-          <rect className="tooth-base" x="5" y="5" width="40" height="40" rx="4" />
-          <polygon className={`tooth-surface surface-B ${getSurfaceClass('B')}`} points="10,10 40,10 35,18 15,18" />
-          <polygon className={`tooth-surface surface-M ${getSurfaceClass('M')}`} points="10,10 15,18 15,32 10,40" />
-          <polygon className={`tooth-surface surface-D ${getSurfaceClass('D')}`} points="40,10 40,40 35,32 35,18" />
-          <polygon className={`tooth-surface surface-L ${getSurfaceClass('L')}`} points="10,40 15,32 35,32 40,40" />
-          <polygon className={`tooth-surface surface-O ${getSurfaceClass('O')}`} points="15,18 35,18 35,32 15,32" />
-          
-          {status === 'missing' && (
-            <>
-              <line className="status-indicator missing-x" x1="10" y1="10" x2="40" y2="40" />
-              <line className="status-indicator missing-x" x1="40" y1="10" x2="10" y2="40" />
-            </>
-          )}
-          {status === 'implant' && (
-            <>
-              <circle className="status-indicator implant-circle" cx="25" cy="25" r="12" />
-              <line className="status-indicator implant-line" x1="25" y1="13" x2="25" y2="37" />
-            </>
-          )}
-          
-          {aiDetected && (
-            <>
-              <circle className="ai-indicator" cx="42" cy="8" r="8" />
-              <text x="42" y="11" className="ai-indicator-text">AI</text>
-            </>
-          )}
-        </svg>
-        <span className="tooth-number">{toothNumber}</span>
-      </button>
-    );
-  };
-
-  // Render Clinical Odontogram for Dentist
-  const renderDentistOdontogram = () => {
-    const adultTeeth = {
-      upperRight: [18, 17, 16, 15, 14, 13, 12, 11],
-      upperLeft: [21, 22, 23, 24, 25, 26, 27, 28],
-      lowerRight: [48, 47, 46, 45, 44, 43, 42, 41],
-      lowerLeft: [31, 32, 33, 34, 35, 36, 37, 38]
-    };
-
-    const childTeeth = {
-      upperRight: [55, 54, 53, 52, 51],
-      upperLeft: [61, 62, 63, 64, 65],
-      lowerRight: [85, 84, 83, 82, 81],
-      lowerLeft: [71, 72, 73, 74, 75]
-    };
-
-    const teeth = dentitionType === 'adult' ? adultTeeth : childTeeth;
-    const toothData: Record<number, { surfaces?: Record<string, string>; status?: string; aiDetected?: boolean; condition?: string }> = {};
-
-    return (
-      <div className="clinical-odontogram">
-        <div className="odontogram-controls">
-          <label className="control-group">
-            <span className="control-group__label">Numbering</span>
-            <select
-              className="form-input"
-              value={numberingSystem}
-              onChange={(e) => setNumberingSystem(e.target.value as 'FDI' | 'Universal')}
-            >
-              <option value="FDI">FDI (ISO)</option>
-              <option value="Universal">Universal</option>
-            </select>
-          </label>
-
-          <div className="control-group">
-            <span className="control-group__label">Dentition</span>
-            <div className="ws-seg" role="group" aria-label="Dentition">
-              <button className="ws-seg__btn" aria-pressed={dentitionType === 'adult'} onClick={() => setDentitionType('adult')}>Adult (32)</button>
-              <button className="ws-seg__btn" aria-pressed={dentitionType === 'child'} onClick={() => setDentitionType('child')}>Child (20)</button>
-            </div>
-          </div>
-
-          <div className="control-group">
-            <span className="control-group__label">Mode</span>
-            <div className="ws-seg" role="group" aria-label="Mode">
-              <button className="ws-seg__btn" aria-pressed={chartingMode === 'view'} onClick={() => { setChartingMode('view'); setSelectedTooth(null); }}>View</button>
-              <button className="ws-seg__btn" aria-pressed={chartingMode === 'edit'} onClick={() => setChartingMode('edit')}>Edit</button>
-            </div>
-          </div>
-
-          <fieldset className="control-group">
-            <legend className="control-group__label">Layers</legend>
-            <div className="layer-toggles">
-              {(['findings', 'planned', 'completed'] as const).map((layer) => (
-                <label key={layer} className={`layer-toggle layer-toggle--${layer}`}>
-                  <input
-                    type="checkbox"
-                    checked={layerFilters[layer]}
-                    onChange={(e) => setLayerFilters({ ...layerFilters, [layer]: e.target.checked })}
-                  />
-                  <span className="layer-toggle__swatch" aria-hidden="true" />
-                  {layer.charAt(0).toUpperCase() + layer.slice(1)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-
-        <div className="odontogram-chart">
-          {([
-            ['Upper', ['UR', teeth.upperRight], ['UL', teeth.upperLeft]],
-            ['Lower', ['LR', teeth.lowerRight], ['LL', teeth.lowerLeft]],
-          ] as const).map(([jaw, right, left]) => (
-            <div className={`jaw-section jaw-section--${jaw.toLowerCase()}`} key={jaw}>
-              <div className="jaw-label">{jaw}</div>
-              <div className="quadrant-row">
-                {[right, left].map(([label, row], i) => (
-                  <div className="quadrant" key={label}>
-                    {i === 1 && <span className="midline" aria-hidden="true" />}
-                    <div className="quadrant-label">{label}</div>
-                    <div className="teeth-row">
-                      {row.map(tooth => renderToothSVG(tooth, toothData[tooth]))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="chart-legend">
-          <div className="legend-section">
-            <div className="legend-title">Status</div>
-            <ul className="legend-items">
-              <li className="legend-item"><span className="legend-swatch legend-swatch--finding" />Finding</li>
-              <li className="legend-item"><span className="legend-swatch legend-swatch--planned" />Planned</li>
-              <li className="legend-item"><span className="legend-swatch legend-swatch--completed" />Completed</li>
-            </ul>
-          </div>
-          <div className="legend-section">
-            <div className="legend-title">Source</div>
-            <ul className="legend-items">
-              <li className="legend-item"><span className="source-tag source-tag--ai">AI</span>AI detected</li>
-              <li className="legend-item"><span className="source-tag">Dr</span>Dentist added</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    );
   };
 
   const renderContent = () => {
@@ -1593,136 +1411,8 @@ const DentistDashboard = () => {
       }
 
       // ============== CLINICAL CHARTING ==============
-      case 'dentist-charting': {
-        const chartingPatient = chartingPatients.find(p => p.patient_user_id === selectedChartingPatient);
-        // Charting has no backend endpoint yet, so the chart always shows its "not available" card.
-        const chartDataAvailable = false;
-        const patientToothData: Record<number, { surfaces?: Record<string, string>; status?: string; aiDetected?: boolean; condition?: string }> = {};
-        const patientConditions: { tooth: number; condition: string; source: 'AI' | 'Dentist' }[] = [];
-        
-        return (
-          <>
-            <header className="ws-head">
-              <div className="ws-head__text">
-                <p className="ws-kicker">Charting</p>
-                <h1 className="ws-title">Clinical chart</h1>
-                <p className="ws-lede">Pick a patient to see their odontogram, findings and notes.</p>
-              </div>
-            </header>
-
-            <section className="card chart-picker" aria-label="Patient">
-              <label className="chart-picker__field">
-                <span className="control-group__label">Patient</span>
-                <select
-                  className="form-input"
-                  value={selectedChartingPatient}
-                  onChange={(e) => { setSelectedChartingPatient(e.target.value); setSelectedTooth(null); }}
-                >
-                  <option value="">Choose a patient</option>
-                  {chartingPatients.map(patient => (
-                    <option key={patient.patient_user_id} value={patient.patient_user_id}>{patient.patient_name}</option>
-                  ))}
-                </select>
-              </label>
-              {chartingPatient && (
-                <div className="ws-case__who">
-                  <span className="ws-avatar ws-avatar--lg" aria-hidden="true">{chartingPatient.patient_name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
-                  <div className="ws-row__body">
-                    <div className="ws-row__title">{chartingPatient.patient_name}</div>
-                    <div className="ws-row__meta">{Object.keys(patientToothData).length} teeth with findings</div>
-                  </div>
-                </div>
-              )}
-              {chartingPatients.length === 0 && (
-                <p className="ws-row__meta">No connected patients yet. Accept a request in the patients hub first.</p>
-              )}
-            </section>
-
-            {selectedChartingPatient ? (
-              chartDataAvailable ? (
-                <div className={`chart-layout${selectedTooth ? ' chart-layout--detail' : ''}`}>
-                  <section className="card" aria-labelledby="chart-title">
-                    <div className="card-header">
-                      <h2 className="card-title" id="chart-title">Dental chart · {chartingPatient?.patient_name}</h2>
-                    </div>
-                    {renderDentistOdontogram()}
-                  </section>
-
-                  {selectedTooth && chartingMode === 'edit' && (
-                    <section className="card tooth-panel" aria-labelledby="tooth-title">
-                      <div className="card-header">
-                        <h2 className="card-title" id="tooth-title">Tooth {selectedTooth}</h2>
-                      </div>
-                      <div className="tooth-panel__group">
-                        <span className="control-group__label">Condition</span>
-                        {patientToothData[selectedTooth]?.condition ? (
-                          <p className="tooth-panel__condition">{patientToothData[selectedTooth].condition}</p>
-                        ) : (
-                          <p className="ws-row__meta">No conditions recorded.</p>
-                        )}
-                      </div>
-                      <label className="tooth-panel__group">
-                        <span className="control-group__label">Notes</span>
-                        <textarea
-                          className="form-input tooth-panel__notes"
-                          value={toothNotes[selectedTooth] || ''}
-                          onChange={(e) => setToothNotes(prev => ({ ...prev, [selectedTooth]: e.target.value }))}
-                          placeholder="Clinical notes for this tooth"
-                        />
-                      </label>
-                      <div className="tooth-panel__group">
-                        <span className="control-group__label">Quick actions</span>
-                        <div className="ws-head__actions">
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark as missing')}>Mark missing</button>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Add restoration')}>Add restoration</button>
-                          <button className="btn btn--outline btn--sm" onClick={() => console.log('Mark implant')}>Mark implant</button>
-                        </div>
-                      </div>
-                      <button className="btn btn--primary" onClick={() => {
-                        console.log('Save tooth', selectedTooth, toothNotes[selectedTooth]);
-                        setSelectedTooth(null);
-                      }}>
-                        <Icon name="save" size={16} /> Save changes
-                      </button>
-                    </section>
-                  )}
-                </div>
-              ) : (
-                <div className="card ws-empty">
-                  <span className="ws-empty__mark"><Icon name="tooth" /></span>
-                  <p className="ws-empty__title">Charting is not connected yet</p>
-                  <p className="ws-empty__copy">The odontogram appears here once the backend provides chart data for this patient.</p>
-                </div>
-              )
-            ) : (
-              <div className="card ws-empty">
-                <span className="ws-empty__mark"><Icon name="tooth" /></span>
-                <p className="ws-empty__title">Choose a patient</p>
-                <p className="ws-empty__copy">Their dental chart opens here, ready to view or edit.</p>
-              </div>
-            )}
-
-            {selectedChartingPatient && patientConditions.length > 0 && (
-              <section className="card ws-section" aria-labelledby="conditions-title">
-                <div className="card-header">
-                  <h2 className="card-title" id="conditions-title">Recorded conditions</h2>
-                </div>
-                <ul className="conditions-grid">
-                  {patientConditions.map((cond, idx) => (
-                    <li key={idx} className="condition-item">
-                      <span className={`source-tag${cond.source === 'AI' ? ' source-tag--ai' : ''} condition-item__tooth`}>{cond.tooth}</span>
-                      <div>
-                        <div className="ws-row__title">{cond.condition}</div>
-                        <div className="ws-row__meta">{cond.source === 'AI' ? 'AI detected' : 'Dentist confirmed'}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
-        );
-      }
+      case 'dentist-charting':
+        return <ClinicalChart patients={activePatients} />;
 
       // ============== DENTIST MESSAGES ==============
       case 'dentist-messages':

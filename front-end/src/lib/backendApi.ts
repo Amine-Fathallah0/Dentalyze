@@ -523,6 +523,30 @@ export const completeTreatmentProcedure = async (planId: number, procedureId: nu
   return response.data;
 };
 
+// ─── Tooth chart ─────────────────────────────────────────────────────────────
+
+/** Buccal, mesial, distal, lingual, occlusal (or incisal). */
+export type ToothSurface = 'B' | 'M' | 'D' | 'L' | 'O';
+export type SurfaceState = 'finding' | 'planned' | 'completed' | 'existing';
+
+export interface ToothRecordDto {
+  /** FDI number. */
+  tooth: number;
+  status: '' | 'missing' | 'implant';
+  surfaces: Partial<Record<ToothSurface, SurfaceState>>;
+  notes: string;
+}
+
+export const fetchToothChart = async (linkId: number): Promise<ToothRecordDto[]> => {
+  const response = await api.get<ToothRecordDto[]>(`links/${linkId}/chart/`);
+  return response.data;
+};
+
+export const saveToothRecord = async (linkId: number, { tooth, ...record }: ToothRecordDto): Promise<ToothRecordDto> => {
+  const response = await api.put<ToothRecordDto>(`links/${linkId}/chart/${tooth}/`, record);
+  return response.data;
+};
+
 // ─── Admin ───────────────────────────────────────────────────────────────────
 
 export interface AdminStatsDto {
