@@ -30,3 +30,9 @@
 @keyframes ui-modal-fade { from { opacity: 0; } }
 @keyframes ui-modal-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .ui-modal, .ui-modal-scrim { animation: none; } }
+
+/* The confirm dialog: what will happen, then the way out beside the action. */
+.ui-confirm__copy { color: var(--color-ink-2); font-size: var(--text-md); line-height: 1.5; }
+.ui-confirm__copy p { margin: 0; }
+.ui-confirm__copy p + p { margin-top: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); }
+.ui-confirm__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-lg); }

@@ -1,4 +1,17 @@
-import api from './api';
+import axios from 'axios';
+import api, { type ApiErrorBody } from './api';
+
+/** The server's own explanation of a failure, or the fallback when it gave none. */
+export const errorDetail = (error: unknown, fallback: string): string => {
+  if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
+  const body = error.response?.data;
+  // A serializer wraps its message in a list; a view sends it as it is.
+  const detail: unknown = typeof body === 'object' ? body?.detail : undefined;
+  const message: unknown = Array.isArray(detail) ? detail[0] : detail;
+  return typeof message === 'string' && message ? message : fallback;
+};
+
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
 
 export interface MeDto {
   user_id: string;
@@ -9,6 +22,7 @@ export interface MeDto {
   location: string | null;
   contact_number: string | null;
   dentist_code: string | null;
+  verification_status: VerificationStatus | null;
 }
 
 export const fetchMe = async (): Promise<MeDto> => {
@@ -447,6 +461,92 @@ export const markAllNotificationsRead = async (): Promise<void> => {
   await api.post('notifications/read-all/');
 };
 
+// ─── Treatment plans ─────────────────────────────────────────────────────────
+
+export type TreatmentPriority = 'urgent' | 'high' | 'medium' | 'low';
+
+export interface TreatmentProcedureDto {
+  id: number;
+  code: string;
+  description: string;
+  tooth: number | null;
+  priority: TreatmentPriority;
+  estimated_cost: string;
+  completed_at: string | null;
+}
+
+export interface TreatmentPlanDto {
+  id: number;
+  dentist_patient_link: number;
+  patient_name: string;
+  dentist_name: string;
+  title: string;
+  status: 'proposed' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+  procedures: TreatmentProcedureDto[];
+  total_cost: string;
+  insurance_coverage: string;
+  patient_cost: string;
+  created_at: string;
+  accepted_at: string | null;
+  cancelled_at: string | null;
+}
+
+export interface CreateTreatmentPlanPayload {
+  dentist_patient_link: number;
+  title: string;
+  insurance_coverage: string;
+  procedures: Omit<TreatmentProcedureDto, 'id' | 'completed_at'>[];
+}
+
+export const fetchTreatmentPlans = async (): Promise<TreatmentPlanDto[]> => {
+  const response = await api.get<TreatmentPlanDto[]>('treatment-plans/');
+  return response.data;
+};
+
+export const createTreatmentPlan = async (payload: CreateTreatmentPlanPayload): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>('treatment-plans/', payload);
+  return response.data;
+};
+
+export const acceptTreatmentPlan = async (planId: number): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>(`treatment-plans/${planId}/accept/`);
+  return response.data;
+};
+
+export const cancelTreatmentPlan = async (planId: number): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>(`treatment-plans/${planId}/cancel/`);
+  return response.data;
+};
+
+export const completeTreatmentProcedure = async (planId: number, procedureId: number): Promise<TreatmentPlanDto> => {
+  const response = await api.post<TreatmentPlanDto>(`treatment-plans/${planId}/procedures/${procedureId}/complete/`);
+  return response.data;
+};
+
+// ─── Tooth chart ─────────────────────────────────────────────────────────────
+
+/** Buccal, mesial, distal, lingual, occlusal (or incisal). */
+export type ToothSurface = 'B' | 'M' | 'D' | 'L' | 'O';
+export type SurfaceState = 'finding' | 'planned' | 'completed' | 'existing';
+
+export interface ToothRecordDto {
+  /** FDI number. */
+  tooth: number;
+  status: '' | 'missing' | 'implant';
+  surfaces: Partial<Record<ToothSurface, SurfaceState>>;
+  notes: string;
+}
+
+export const fetchToothChart = async (linkId: number): Promise<ToothRecordDto[]> => {
+  const response = await api.get<ToothRecordDto[]>(`links/${linkId}/chart/`);
+  return response.data;
+};
+
+export const saveToothRecord = async (linkId: number, { tooth, ...record }: ToothRecordDto): Promise<ToothRecordDto> => {
+  const response = await api.put<ToothRecordDto>(`links/${linkId}/chart/${tooth}/`, record);
+  return response.data;
+};
+
 // ─── Admin ───────────────────────────────────────────────────────────────────
 
 export interface AdminStatsDto {
@@ -465,7 +565,7 @@ export interface AdminDentistDto {
   location: string;
   contact_number: string;
   dentist_code: string;
-  is_verified: boolean;
+  verification_status: VerificationStatus;
   patient_count: number;
 }
 
@@ -489,11 +589,15 @@ export const fetchAdminDentists = async (): Promise<AdminDentistDto[]> => {
 };
 
 export const verifyDentist = async (dentistId: string): Promise<void> => {
-  await api.post(`platform-platform-admin/dentists/${dentistId}/verify/`);
+  await api.post(`platform-admin/dentists/${dentistId}/verify/`);
+};
+
+export const rejectDentist = async (dentistId: string): Promise<void> => {
+  await api.post(`platform-admin/dentists/${dentistId}/reject/`);
 };
 
 export const suspendDentist = async (dentistId: string): Promise<void> => {
-  await api.post(`platform-platform-admin/dentists/${dentistId}/suspend/`);
+  await api.post(`platform-admin/dentists/${dentistId}/suspend/`);
 };
 
 export const fetchAdminPatients = async (): Promise<AdminPatientDto[]> => {

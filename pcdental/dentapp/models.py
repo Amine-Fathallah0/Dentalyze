@@ -3,7 +3,8 @@ import uuid
 import secrets
 import string
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import FileExtensionValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import IntegrityError
 from django.utils import timezone
 
@@ -50,11 +51,20 @@ class Patient(models.Model):
         return bad_appointments >= 3  # flag if 3+ in last 90 days
 
 class Dentist(models.Model):
+    # Only a verified dentist can take on new patients. Existing patients keep
+    # their dentist whatever the status, so nobody loses access to their care.
+    VERIFICATION_CHOICES = [
+        ('pending', 'Pending'),
+        ('verified', 'Verified'),
+        ('rejected', 'Rejected'),
+        ('suspended', 'Suspended'),
+    ]
+
     dentist = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     location = models.CharField(max_length=100)
     contact_number = models.CharField(max_length=15)
     dentist_code = models.CharField(max_length=7, unique=True, blank=True)
-    is_verified = models.BooleanField(default=False)
+    verification_status = models.CharField(max_length=10, choices=VERIFICATION_CHOICES, default='pending')
     patients = models.ManyToManyField(Patient, through='DentistPatientLink', related_name='dentists')
 
     # Soft delete support
@@ -73,6 +83,10 @@ class Dentist(models.Model):
             else:
                 raise RuntimeError('Failed to generate a unique dentist_code after 10 attempts.')
         super().save(*args, **kwargs)
+
+    @property
+    def can_take_new_patients(self):
+        return self.verification_status == 'verified'
 
     def __str__(self):
         return f"Dr. {self.dentist.full_name} - {self.location}"
@@ -415,3 +429,108 @@ class AnnotatedScan(models.Model):
 
     def __str__(self):
         return f"AnnotatedScan {self.pk} — scan {self.ct_scan_id}"
+
+
+# FDI numbering: quadrants 1-4 hold 8 adult teeth each, 5-8 hold 5 baby teeth.
+FDI_TEETH = frozenset(
+    [quadrant * 10 + n for quadrant in range(1, 5) for n in range(1, 9)]
+    + [quadrant * 10 + n for quadrant in range(5, 9) for n in range(1, 6)]
+)
+
+
+def validate_fdi_tooth(value):
+    if value not in FDI_TEETH:
+        raise ValidationError('%(value)s is not a tooth number (FDI).', params={'value': value})
+
+
+class TreatmentPlan(models.Model):
+    """A costed plan a dentist proposes to one patient, who accepts it."""
+    dentist_patient_link = models.ForeignKey(
+        DentistPatientLink, on_delete=models.PROTECT, related_name='treatment_plans'
+    )
+    title = models.CharField(max_length=200)
+    insurance_coverage = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def status(self):
+        """Worked out from what has happened, so it can never disagree with it."""
+        if self.cancelled_at:
+            return 'cancelled'
+        if not self.accepted_at:
+            return 'proposed'
+        done = [p.completed_at is not None for p in self.procedures.all()]
+        if all(done):
+            return 'completed'
+        return 'in_progress' if any(done) else 'accepted'
+
+    @property
+    def total_cost(self):
+        return sum(p.estimated_cost for p in self.procedures.all())
+
+    @property
+    def patient_cost(self):
+        return self.total_cost - self.insurance_coverage
+
+    def __str__(self):
+        return f"{self.title} ({self.dentist_patient_link})"
+
+
+class TreatmentProcedure(models.Model):
+    PRIORITY_CHOICES = [
+        ('urgent', 'Urgent'),
+        ('high', 'High'),
+        ('medium', 'Medium'),
+        ('low', 'Low'),
+    ]
+
+    plan = models.ForeignKey(TreatmentPlan, on_delete=models.CASCADE, related_name='procedures')
+    code = models.CharField(max_length=20, blank=True)
+    description = models.CharField(max_length=255)
+    tooth = models.PositiveSmallIntegerField(null=True, blank=True, validators=[validate_fdi_tooth])
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
+    estimated_cost = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return self.description
+
+
+class ToothRecord(models.Model):
+    """What a dentist has charted on one tooth of one patient."""
+    STATUS_CHOICES = [
+        ('', 'Present'),
+        ('missing', 'Missing'),
+        ('implant', 'Implant'),
+    ]
+    # Buccal, mesial, distal, lingual, occlusal.
+    SURFACES = ('B', 'M', 'D', 'L', 'O')
+    SURFACE_STATES = ('finding', 'planned', 'completed', 'existing')
+
+    dentist_patient_link = models.ForeignKey(
+        DentistPatientLink, on_delete=models.PROTECT, related_name='tooth_records'
+    )
+    tooth = models.PositiveSmallIntegerField(validators=[validate_fdi_tooth])
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='', blank=True)
+    surfaces = models.JSONField(default=dict, blank=True)
+    notes = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['tooth']
+        constraints = [
+            models.UniqueConstraint(fields=['dentist_patient_link', 'tooth'], name='one_record_per_tooth'),
+        ]
+
+    def __str__(self):
+        return f"Tooth {self.tooth} ({self.dentist_patient_link})"

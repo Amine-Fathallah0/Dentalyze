@@ -135,7 +135,8 @@
 }
 @media (min-width: 75rem) { .ws-split { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); } }
 .ws-stack { display: grid; gap: var(--space-lg); min-width: 0; }
-.ws-section + .ws-section { margin-top: var(--space-lg); }
+.ws-section + .ws-section,
+.card + .ws-section { margin-top: var(--space-lg); }
 
 /* Quick actions: tiles with a toned icon chip. */
 .ws-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }

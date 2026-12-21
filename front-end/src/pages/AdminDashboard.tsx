@@ -1,13 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { useAuth } from '../context/useAuth';
-import { Icon } from '../components/ui';
+import { ConfirmDialog, Icon } from '../components/ui';
 import {
   fetchAdminStats,
   fetchAdminDentists,
   fetchAdminPatients,
   verifyDentist,
+  rejectDentist,
   suspendDentist,
+  errorDetail,
   type AdminStatsDto,
   type AdminDentistDto,
   type AdminPatientDto,
@@ -17,12 +19,15 @@ const AdminDashboard = () => {
   const { user } = useAuth();
   const [activeView, setActiveView] = useState('admin-dashboard');
   const [searchTerm, setSearchTerm] = useState('');
+  const feedbackTimer = useRef<number | undefined>(undefined);
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const [stats, setStats] = useState<AdminStatsDto | null>(null);
   const [dentists, setDentists] = useState<AdminDentistDto[]>([]);
   const [patients, setPatients] = useState<AdminPatientDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirming, setConfirming] = useState<{ action: 'reject' | 'suspend'; dentist: AdminDentistDto } | null>(null);
+  const [deciding, setDeciding] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -45,32 +50,41 @@ const AdminDashboard = () => {
   useEffect(() => { loadData(); }, [loadData]);
 
   const showFeedback = (type: 'success' | 'error', message: string) => {
+    // Restart the countdown, so an earlier message cannot clear this one early.
+    window.clearTimeout(feedbackTimer.current);
     setActionFeedback({ type, message });
-    setTimeout(() => setActionFeedback(null), 3000);
+    feedbackTimer.current = window.setTimeout(() => setActionFeedback(null), 4000);
   };
 
-  const handleVerifyDentist = async (dentistId: string) => {
+  const handleVerifyDentist = async (dentist: AdminDentistDto) => {
     try {
-      await verifyDentist(dentistId);
-      showFeedback('success', 'Dentist verified successfully.');
+      await verifyDentist(dentist.id);
+      showFeedback('success', `${dentist.full_name} is verified and can take new patients.`);
       await loadData();
-    } catch {
-      showFeedback('error', 'Failed to verify dentist.');
+    } catch (error) {
+      showFeedback('error', errorDetail(error, `Could not verify ${dentist.full_name}. Try again.`));
     }
   };
 
-  const handleSuspendDentist = async (dentistId: string) => {
+  const handleConfirmDecision = async () => {
+    if (!confirming) return;
+    const { action, dentist } = confirming;
+    setDeciding(true);
     try {
-      await suspendDentist(dentistId);
-      showFeedback('success', 'Dentist suspended.');
+      await (action === 'reject' ? rejectDentist : suspendDentist)(dentist.id);
+      showFeedback('success', `${dentist.full_name} is ${action === 'reject' ? 'rejected' : 'suspended'}.`);
       await loadData();
-    } catch {
-      showFeedback('error', 'Failed to suspend dentist.');
+    } catch (error) {
+      showFeedback('error', errorDetail(error, `Could not ${action} ${dentist.full_name}. Try again.`));
+    } finally {
+      setDeciding(false);
+      setConfirming(null);
     }
   };
 
-  const pendingDentists = dentists.filter(d => !d.is_verified);
-  const verifiedDentists = dentists.filter(d => d.is_verified);
+  const pendingDentists = dentists.filter(d => d.verification_status === 'pending');
+  const verifiedDentists = dentists.filter(d => d.verification_status === 'verified');
+  const closedDentists = dentists.filter(d => d.verification_status === 'rejected' || d.verification_status === 'suspended');
 
   const filteredPatients = patients.filter(p =>
     p.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -147,7 +161,7 @@ const AdminDashboard = () => {
                   <p className="ws-banner__title">
                     {pendingDentists.length} {pendingDentists.length === 1 ? 'dentist is' : 'dentists are'} waiting for verification
                   </p>
-                  <p className="ws-banner__copy">Check their details and code, then approve them.</p>
+                  <p className="ws-banner__copy">Until then, patients cannot connect with their code.</p>
                 </div>
                 <button className="btn btn--outline btn--sm" onClick={() => setActiveView('admin-dentists')}>Review</button>
               </div>
@@ -167,7 +181,7 @@ const AdminDashboard = () => {
                           <div className="ws-row__title">{d.full_name}</div>
                           <div className="ws-row__meta">{d.location || 'No location given'} · {d.email}</div>
                         </div>
-                        <button className="btn btn--success btn--sm" onClick={() => void handleVerifyDentist(d.id)}>
+                        <button className="btn btn--success btn--sm" onClick={() => void handleVerifyDentist(d)}>
                           <Icon name="check-circle" size={16} /> Verify
                         </button>
                       </li>
@@ -239,10 +253,10 @@ const AdminDashboard = () => {
                         <div><dt>Code</dt><dd className="adm-code">{dentist.dentist_code}</dd></div>
                       </dl>
                       <div className="adm-pending__actions">
-                        <button className="btn btn--success" onClick={() => void handleVerifyDentist(dentist.id)}>
+                        <button className="btn btn--success" onClick={() => void handleVerifyDentist(dentist)}>
                           <Icon name="check-circle" size={16} /> Verify and approve
                         </button>
-                        <button className="btn btn--danger-outline" onClick={() => void handleSuspendDentist(dentist.id)}>
+                        <button className="btn btn--danger-outline" onClick={() => setConfirming({ action: 'reject', dentist })}>
                           <Icon name="x-circle" size={16} /> Reject
                         </button>
                       </div>
@@ -300,7 +314,7 @@ const AdminDashboard = () => {
                               <a className="btn btn--ghost btn--sm" href={`mailto:${dentist.email}`}>
                                 <Icon name="mail" size={16} /> Email
                               </a>
-                              <button className="btn btn--danger-outline btn--sm" onClick={() => void handleSuspendDentist(dentist.id)}>
+                              <button className="btn btn--danger-outline btn--sm" onClick={() => setConfirming({ action: 'suspend', dentist })}>
                                 <Icon name="ban" size={16} /> Suspend
                               </button>
                             </div>
@@ -316,6 +330,29 @@ const AdminDashboard = () => {
                 </div>
               )}
             </section>
+
+            {closedDentists.length > 0 && (
+              <section className="card ws-section" aria-labelledby="adm-closed-title">
+                <div className="card-header">
+                  <h2 className="card-title" id="adm-closed-title">Rejected and suspended</h2>
+                </div>
+                <ul className="ws-list">
+                  {closedDentists.map(dentist => (
+                    <li className="ws-row" key={dentist.id}>
+                      <span className="ws-avatar" aria-hidden="true">{initials(dentist.full_name)}</span>
+                      <div className="ws-row__body">
+                        <div className="ws-row__title">{dentist.full_name}</div>
+                        <div className="ws-row__meta">{dentist.email}</div>
+                      </div>
+                      <span className="status-badge status--error">{dentist.verification_status === 'rejected' ? 'Rejected' : 'Suspended'}</span>
+                      <button className="btn btn--success btn--sm" onClick={() => void handleVerifyDentist(dentist)}>
+                        <Icon name="check-circle" size={16} /> Verify
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </>
         );
 
@@ -457,6 +494,27 @@ const AdminDashboard = () => {
       onViewChange={setActiveView}
     >
       {renderContent()}
+
+      {confirming && (
+        <ConfirmDialog
+          title={confirming.action === 'reject' ? `Reject ${confirming.dentist.full_name}?` : `Suspend ${confirming.dentist.full_name}?`}
+          confirmLabel={confirming.action === 'reject' ? 'Reject' : 'Suspend'}
+          busy={deciding}
+          onConfirm={() => void handleConfirmDecision()}
+          onCancel={() => setConfirming(null)}
+        >
+          {confirming.action === 'reject' ? (
+            <p>They can still sign in, but patients won't be able to connect with their code.</p>
+          ) : (
+            <p>
+              They won't be able to take new patients.
+              {confirming.dentist.patient_count > 0 &&
+                ` Their ${confirming.dentist.patient_count === 1 ? 'current patient stays' : `${confirming.dentist.patient_count} current patients stay`} connected.`}
+            </p>
+          )}
+          <p>You can verify them again later.</p>
+        </ConfirmDialog>
+      )}
     </DashboardLayout>
   );
 };

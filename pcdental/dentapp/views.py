@@ -250,11 +250,13 @@ class UserDetailView(APIView):
             data['location'] = dentist.location
             data['contact_number'] = dentist.contact_number
             data['dentist_code'] = dentist.dentist_code
+            data['verification_status'] = dentist.verification_status
         else:
             data['is_dentist'] = False
             data['location'] = None
             data['contact_number'] = None
             data['dentist_code'] = None
+            data['verification_status'] = None
         return Response(data)
 
 class LogoutView(APIView):
@@ -670,6 +672,8 @@ class LinkApproveView(APIView):
         dentist_profile, _ = _get_role_profiles(request)
         if not dentist_profile:
             raise PermissionDenied('Only dentists can approve requests.')
+        if not dentist_profile.can_take_new_patients:
+            raise PermissionDenied('Your account must be verified before you can accept new patients.')
         link = generics.get_object_or_404(
             DentistPatientLink, pk=pk, dentist=dentist_profile, is_active=False
         )
@@ -714,6 +718,12 @@ class DentistPatientLinkRequestView(APIView):
         if existing:
             msg = 'You are already connected to this dentist.' if existing.is_active else 'A pending request already exists for this dentist.'
             return Response({'detail': msg}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not dentist.can_take_new_patients:
+            return Response(
+                {'detail': 'This dentist is not accepting new patients yet.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         link = DentistPatientLink.objects.create(
             dentist=dentist,
@@ -1020,8 +1030,8 @@ class AdminStatsView(APIView):
     def get(self, request):
         return Response({
             'total_dentists': Dentist.objects.filter(deleted_at__isnull=True).count(),
-            'verified_dentists': Dentist.objects.filter(deleted_at__isnull=True, is_verified=True).count(),
-            'pending_dentists': Dentist.objects.filter(deleted_at__isnull=True, is_verified=False).count(),
+            'verified_dentists': Dentist.objects.filter(deleted_at__isnull=True, verification_status='verified').count(),
+            'pending_dentists': Dentist.objects.filter(deleted_at__isnull=True, verification_status='pending').count(),
             'total_patients': Patient.objects.filter(deleted_at__isnull=True).count(),
             'total_appointments': Appointment.objects.count(),
             'total_ai_jobs': AIProcessingJob.objects.count(),
@@ -1036,7 +1046,7 @@ class AdminDentistListView(APIView):
             Dentist.objects
             .filter(deleted_at__isnull=True)
             .select_related('dentist')
-            .annotate(patient_count=Count('dentistpatientlink'))
+            .annotate(patient_count=Count('dentistpatientlink', filter=Q(dentistpatientlink__is_active=True)))
         )
         data = [
             {
@@ -1046,7 +1056,7 @@ class AdminDentistListView(APIView):
                 'location': d.location,
                 'contact_number': d.contact_number,
                 'dentist_code': d.dentist_code,
-                'is_verified': d.is_verified,
+                'verification_status': d.verification_status,
                 'patient_count': getattr(d, 'patient_count', 0),
             }
             for d in dentists
@@ -1054,24 +1064,41 @@ class AdminDentistListView(APIView):
         return Response(data)
 
 
-class AdminVerifyDentistView(APIView):
+class _AdminDentistDecisionView(APIView):
+    """Move a dentist to ``new_status`` if their current status allows it."""
     permission_classes = [permissions.IsAuthenticated, IsAdminUser]
+    allowed_from = ()
+    new_status = ''
 
     def post(self, request, dentist_id):
         dentist = generics.get_object_or_404(Dentist, dentist__user_id=dentist_id, deleted_at__isnull=True)
-        dentist.is_verified = True
-        dentist.save(update_fields=['is_verified'])
-        return Response({'status': 'verified'})
+        if dentist.verification_status not in self.allowed_from:
+            return Response(
+                {'detail': f'A {dentist.verification_status} dentist cannot become {self.new_status}.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        dentist.verification_status = self.new_status
+        dentist.save(update_fields=['verification_status'])
+        audit_logger.info(
+            'admin.dentist.%s dentist_id=%s admin_id=%s ip=%s',
+            self.new_status, dentist.pk, request.user.user_id, _client_ip(request),
+        )
+        return Response({'verification_status': dentist.verification_status})
 
 
-class AdminSuspendDentistView(APIView):
-    permission_classes = [permissions.IsAuthenticated, IsAdminUser]
+class AdminVerifyDentistView(_AdminDentistDecisionView):
+    allowed_from = ('pending', 'rejected', 'suspended')
+    new_status = 'verified'
 
-    def post(self, request, dentist_id):
-        dentist = generics.get_object_or_404(Dentist, dentist__user_id=dentist_id, deleted_at__isnull=True)
-        dentist.is_verified = False
-        dentist.save(update_fields=['is_verified'])
-        return Response({'status': 'suspended'})
+
+class AdminRejectDentistView(_AdminDentistDecisionView):
+    allowed_from = ('pending',)
+    new_status = 'rejected'
+
+
+class AdminSuspendDentistView(_AdminDentistDecisionView):
+    allowed_from = ('verified',)
+    new_status = 'suspended'
 
 
 class AdminPatientListView(APIView):
