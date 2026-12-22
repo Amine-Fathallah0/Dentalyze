@@ -1,5 +1,8 @@
 import type { AIJobDto } from './backendApi';
 
+/** How the last load of a piece of data went. */
+export type LoadState = 'loading' | 'ready' | 'failed';
+
 const createdAt = (job: AIJobDto) => Date.parse(job.created_at);
 
 /** The open cases: those waiting for the dentist, longest wait first, and the
