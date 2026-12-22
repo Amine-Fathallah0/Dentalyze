@@ -765,8 +765,9 @@ const DentistDashboard = () => {
     void loadPendingLinks();
   };
 
-  const renderFigure = (label: string, source: DashboardSource, value: number, tone = '') => (
-    <li className={`ws-stat${tone}`}>
+  // Colour is kept for the figures that wait on the dentist, and only while they do.
+  const renderFigure = (label: string, source: DashboardSource, value: number, waitingTone?: 'coral' | 'amber') => (
+    <li className={`ws-stat ws-stat--${waitingTone && loads[source] === 'ready' && value > 0 ? waitingTone : 'plain'}`}>
       <span className="ws-stat__label">{label}</span>
       <span className="ws-stat__value">
         {loads[source] === 'ready' ? value : <><span aria-hidden="true">–</span><span className="visually-hidden">{loads[source] === 'failed' ? 'Not available' : 'Loading'}</span></>}
@@ -929,9 +930,9 @@ const DentistDashboard = () => {
 
             <ul className="ws-stats" aria-label="Practice snapshot">
               {renderFigure('Active patients', 'patients', activePatients.length)}
-              {renderFigure('Needs review', 'cases', toReview.length, ' ws-stat--coral')}
-              {renderFigure('Pending requests', 'requests', pendingRequestsState.length, ' ws-stat--amber')}
-              {renderFigure('Cases this month', 'cases', casesThisMonth, ' ws-stat--cyan')}
+              {renderFigure('Needs review', 'cases', toReview.length, 'coral')}
+              {renderFigure('Pending requests', 'requests', pendingRequestsState.length, 'amber')}
+              {renderFigure('Cases this month', 'cases', casesThisMonth)}
             </ul>
 
             <div className="ws-split">
@@ -945,64 +946,42 @@ const DentistDashboard = () => {
                 {renderOpenCases()}
               </section>
 
-              <div className="ws-stack">
-                <section className="card" aria-labelledby="dentist-today-title">
-                  <div className="card-header">
-                    <h2 className="card-title" id="dentist-today-title">Today</h2>
-                    {loads.appointments === 'ready' && nextVisit && <span className="ws-row__meta">Next at {formatTime(nextVisit.time)}</span>}
+              <section className="card" aria-labelledby="dentist-today-title">
+                <div className="card-header">
+                  <h2 className="card-title" id="dentist-today-title">Today</h2>
+                  {loads.appointments === 'ready' && nextVisit && <span className="ws-row__meta">Next at {formatTime(nextVisit.time)}</span>}
+                </div>
+                {loads.appointments === 'ready' && visitsToCome.length > 0 ? (
+                  <>
+                    <ul className="ws-list">
+                      {visitsToCome.slice(0, 5).map(appointment => (
+                        <li className="ws-row" key={appointment.id}>
+                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                          <div className="ws-row__body">
+                            <div className="ws-row__title">{appointment.patientName}</div>
+                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)}</div>
+                          </div>
+                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {visitsToCome.length > 5 && (
+                      <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('dentist-appointments')}>
+                        {visitsToCome.length - 5} more in Appointments
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="ws-empty ws-empty--inline">
+                    <p className="ws-empty__copy">
+                      {loads.appointments === 'failed' ? "Today's appointments could not be loaded."
+                        : loads.appointments === 'loading' ? 'Loading appointments…'
+                        : todaysAppointments.length > 0 ? 'No more visits today.'
+                        : 'Nothing booked for today.'}
+                    </p>
                   </div>
-                  {loads.appointments === 'ready' && visitsToCome.length > 0 ? (
-                    <>
-                      <ul className="ws-list">
-                        {visitsToCome.slice(0, 5).map(appointment => (
-                          <li className="ws-row" key={appointment.id}>
-                            <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
-                            <div className="ws-row__body">
-                              <div className="ws-row__title">{appointment.patientName}</div>
-                              <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)}</div>
-                            </div>
-                            <span className="ws-row__aside">{formatTime(appointment.time)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      {visitsToCome.length > 5 && (
-                        <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('dentist-appointments')}>
-                          {visitsToCome.length - 5} more in Appointments
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <div className="ws-empty ws-empty--inline">
-                      <p className="ws-empty__copy">
-                        {loads.appointments === 'failed' ? "Today's appointments could not be loaded."
-                          : loads.appointments === 'loading' ? 'Loading appointments…'
-                          : todaysAppointments.length > 0 ? 'No more visits today.'
-                          : 'Nothing booked for today.'}
-                      </p>
-                    </div>
-                  )}
-                </section>
-
-                <section className="card" aria-labelledby="dentist-actions-title">
-                  <div className="card-header">
-                    <h2 className="card-title" id="dentist-actions-title">Quick actions</h2>
-                  </div>
-                  <div className="ws-actions">
-                    <button className="ws-action" onClick={() => setActiveView('dentist-upload')}>
-                      <span className="ws-chip"><Icon name="upload" /></span> New analysis
-                    </button>
-                    <button className="ws-action ws-action--cyan" onClick={() => setActiveView('dentist-patients')}>
-                      <span className="ws-chip"><Icon name="inbox" /></span> Patients hub
-                    </button>
-                    <button className="ws-action ws-action--amber" onClick={() => setActiveView('dentist-appointments')}>
-                      <span className="ws-chip"><Icon name="calendar" /></span> Appointments
-                    </button>
-                    <button className="ws-action ws-action--coral" onClick={() => setActiveView('dentist-messages')}>
-                      <span className="ws-chip"><Icon name="message-circle" /></span> Messages
-                    </button>
-                  </div>
-                </section>
-              </div>
+                )}
+              </section>
             </div>
           </>
         );
