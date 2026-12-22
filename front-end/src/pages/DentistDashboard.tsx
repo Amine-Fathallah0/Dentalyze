@@ -12,7 +12,7 @@ import ClinicalChart from '../components/ClinicalChart';
 import DentistCaseDetailView from '../components/DentistCaseDetailView';
 import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, errorDetail, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
-import { splitOpenCases, type LoadState } from '../lib/dashboard';
+import { splitOpenCases, visitsLeft, type LoadState } from '../lib/dashboard';
 import PatientsHub from './PatientsHub';
 import {
   database,
@@ -558,13 +558,20 @@ const DentistDashboard = () => {
     [appointments, selectedDateStr]
   );
   const { dentistProfile } = database;
+  // Ticks every half minute, so a visit stops being "next" once it starts.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const todaysAppointments = useMemo(() => {
-    const today = formatLocalDate(new Date());
+    const today = formatLocalDate(now);
     return appointments.filter((appointment) =>
       appointment.date === today
       && (appointment.status === 'pending_dentist' || appointment.status === 'pending_patient' || appointment.status === 'confirmed')
     );
-  }, [appointments]);
+  }, [appointments, now]);
+  const { left: visitsToCome, next: nextVisit } = useMemo(() => visitsLeft(todaysAppointments, now), [todaysAppointments, now]);
 
   // Handle file selection
   const handleFileSelect = useCallback((file: File) => {
@@ -880,16 +887,15 @@ const DentistDashboard = () => {
     switch (activeView) {
       // ============== DENTIST DASHBOARD ==============
       case 'dentist-dashboard': {
-        const hour = new Date().getHours();
+        const hour = now.getHours();
         const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
         const firstName = currentDentistName.split(' ')[0];
-        const nextAppointment = todaysAppointments[0];
         const notLoaded = (Object.keys(loads) as DashboardSource[]).filter((source) => loads[source] === 'failed');
         return (
           <>
             <header className="ws-head">
               <div className="ws-head__text">
-                <p className="ws-kicker">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <p className="ws-kicker">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                 <h1 className="ws-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
                 {(loads.cases === 'ready' || loads.appointments === 'ready') && (
                   <p className="ws-lede">
@@ -938,26 +944,34 @@ const DentistDashboard = () => {
                 <section className="card" aria-labelledby="dentist-today-title">
                   <div className="card-header">
                     <h2 className="card-title" id="dentist-today-title">Today</h2>
-                    {loads.appointments === 'ready' && nextAppointment && <span className="ws-row__meta">Next at {formatTime(nextAppointment.time)}</span>}
+                    {loads.appointments === 'ready' && nextVisit && <span className="ws-row__meta">Next at {formatTime(nextVisit.time)}</span>}
                   </div>
-                  {loads.appointments === 'ready' && todaysAppointments.length > 0 ? (
-                    <ul className="ws-list">
-                      {todaysAppointments.slice(0, 4).map(appointment => (
-                        <li className="ws-row" key={appointment.id}>
-                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
-                          <div className="ws-row__body">
-                            <div className="ws-row__title">{appointment.patientName}</div>
-                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)}</div>
-                          </div>
-                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  {loads.appointments === 'ready' && visitsToCome.length > 0 ? (
+                    <>
+                      <ul className="ws-list">
+                        {visitsToCome.slice(0, 5).map(appointment => (
+                          <li className="ws-row" key={appointment.id}>
+                            <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                            <div className="ws-row__body">
+                              <div className="ws-row__title">{appointment.patientName}</div>
+                              <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)}</div>
+                            </div>
+                            <span className="ws-row__aside">{formatTime(appointment.time)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {visitsToCome.length > 5 && (
+                        <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('dentist-appointments')}>
+                          {visitsToCome.length - 5} more in Appointments
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <div className="ws-empty ws-empty--inline">
                       <p className="ws-empty__copy">
                         {loads.appointments === 'failed' ? "Today's appointments could not be loaded."
                           : loads.appointments === 'loading' ? 'Loading appointments…'
+                          : todaysAppointments.length > 0 ? 'No more visits today.'
                           : 'Nothing booked for today.'}
                       </p>
                     </div>
@@ -1071,7 +1085,9 @@ const DentistDashboard = () => {
                     {todaysAppointments.length} {todaysAppointments.length === 1 ? 'appointment' : 'appointments'}
                   </p>
                   <p className="ws-banner__copy">
-                    Next: {getAppointmentTypeLabel(todaysAppointments[0].type)} with {todaysAppointments[0].patientName} at {formatTime(todaysAppointments[0].time)}
+                    {nextVisit
+                      ? <>Next: {getAppointmentTypeLabel(nextVisit.type)} with {nextVisit.patientName} at {formatTime(nextVisit.time)}</>
+                      : 'No more visits to start today.'}
                   </p>
                 </div>
               </div>

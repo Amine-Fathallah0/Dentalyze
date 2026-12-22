@@ -1,4 +1,5 @@
 import type { AIJobDto } from './backendApi';
+import type { Appointment } from '../data/database';
 
 /** How the last load of a piece of data went. */
 export type LoadState = 'loading' | 'ready' | 'failed';
@@ -15,3 +16,15 @@ export const splitOpenCases = (jobs: AIJobDto[]): { toReview: AIJobDto[]; inProg
     .filter((job) => job.status === 'queued' || job.status === 'segmentation_pending' || job.status === 'report_requested')
     .sort((a, b) => createdAt(b) - createdAt(a)),
 });
+
+type Visit = Pick<Appointment, 'date' | 'time' | 'duration'>;
+const startsAt = (visit: Visit) => new Date(`${visit.date}T${visit.time}`).getTime();
+
+/** The visits that are not over yet, earliest first, and the next one to start.
+    A visit under way is still in the list, but it is not the next one. */
+export const visitsLeft = <T extends Visit>(visits: T[], now: Date): { left: T[]; next: T | undefined } => {
+  const left = visits
+    .filter((visit) => startsAt(visit) + visit.duration * 60_000 > now.getTime())
+    .sort((a, b) => startsAt(a) - startsAt(b));
+  return { left, next: left.find((visit) => startsAt(visit) > now.getTime()) };
+};
