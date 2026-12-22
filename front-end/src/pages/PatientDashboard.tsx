@@ -11,6 +11,7 @@ import { Icon } from '../components/ui';
 import { acceptAppointment, cancelAppointment, counterProposeAppointment, createAppointment, declineAppointment, fetchAppointments, fetchJob, fetchJobs, fetchMyLinks, fetchTreatmentPlans, requestDentistLink, uploadCTScan, type AIJobDto, type AppointmentDto, type NotificationDto, type TreatmentPlanDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
 import { getBackendJobStatusLabel, getBackendJobStatusClass } from '../lib/jobUtils';
+import type { LoadState } from '../lib/dashboard';
 import {
   database,
   createCase,
@@ -107,6 +108,7 @@ const PatientDashboard = () => {
   const [showScheduler, setShowScheduler] = useState(false);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [appointmentDtos, setAppointmentDtos] = useState<AppointmentDto[]>([]);
+  const [appointmentsLoad, setAppointmentsLoad] = useState<LoadState>('loading');
   
   // Upload state
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -158,12 +160,14 @@ const PatientDashboard = () => {
         }
         setAppointmentDtos(items);
         setAppointments(items.map(mapAppointmentDtoToUi));
+        setAppointmentsLoad('ready');
       })
       .catch((error) => {
         if (requestId !== appointmentsRequestId.current) {
           return;
         }
         console.error('Unable to load appointments', error);
+        setAppointmentsLoad('failed');
       });
   }, []);
 
@@ -1271,7 +1275,8 @@ const PatientDashboard = () => {
             title="Your appointments"
             appointments={appointments}
             appointmentDtos={appointmentDtos}
-            state="ready"
+            state={appointments.length > 0 ? 'ready' : appointmentsLoad}
+            error={appointmentsLoad === 'failed' ? 'Unable to load appointments.' : null}
             actions={(
               <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
                 <Icon name="calendar" size={16} /> Book a visit
