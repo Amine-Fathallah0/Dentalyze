@@ -2,9 +2,8 @@
 import { useAuth } from '../context/useAuth';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import UiIcon from '../components/ui/Icon';
-import AppointmentList from '../components/appointments/AppointmentList';
+import AppointmentsBoard from '../components/appointments/AppointmentsBoard';
 import AppointmentScheduler from '../components/appointments/AppointmentScheduler';
-import PendingRequestsWidget from '../components/appointments/PendingRequestsWidget';
 import DentistAvailabilityEditor from '../components/availability/DentistAvailabilityEditor';
 import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
@@ -14,6 +13,7 @@ import DentistCaseDetailView from '../components/DentistCaseDetailView';
 import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, errorDetail, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
 import { splitOpenCases, visitsLeft, type LoadState } from '../lib/dashboard';
+import { useNow } from '../hooks';
 import PatientsHub from './PatientsHub';
 import {
   database,
@@ -143,21 +143,8 @@ const DentistDashboard = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [showAvailability]);
-  const [overviewMode, setOverviewMode] = useState<'week' | 'month'>('week');
-  const [calendarMonth, setCalendarMonth] = useState(() => {
-    const d = new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [appointmentDtos, setAppointmentDtos] = useState<AppointmentDto[]>([]);
-  const [appointmentsLoading, setAppointmentsLoading] = useState(false);
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0); // Force re-render for dynamic data
   const [backendJobs, setBackendJobs] = useState<AIJobDto[]>([]);
@@ -251,7 +238,6 @@ const DentistDashboard = () => {
 
   const loadAppointments = useCallback(async () => {
     const requestId = ++appointmentsRequestId.current;
-    setAppointmentsLoading(true);
     setAppointmentsError(null);
     try {
       const items = await fetchAppointments();
@@ -267,10 +253,6 @@ const DentistDashboard = () => {
       }
       setAppointmentsError('Unable to load appointments.');
       settleLoad('appointments', 'failed');
-    } finally {
-      if (requestId === appointmentsRequestId.current) {
-        setAppointmentsLoading(false);
-      }
     }
   }, [settleLoad]);
 
@@ -510,63 +492,8 @@ const DentistDashboard = () => {
     })),
     [activePatients]
   );
-  const calendarLabel = useMemo(
-    () => calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    [calendarMonth]
-  );
-  const weekStart = useMemo(() => {
-    const d = new Date(selectedDate);
-    const weekday = (d.getDay() + 6) % 7; // Monday = 0
-    d.setDate(d.getDate() - weekday);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, [selectedDate]);
-  const weekDays = useMemo(
-    () => Array.from({ length: 7 }, (_, idx) => {
-      const d = new Date(weekStart);
-      d.setDate(weekStart.getDate() + idx);
-      return d;
-    }),
-    [weekStart]
-  );
-  const weekLabel = useMemo(() => {
-    const end = new Date(weekStart);
-    end.setDate(weekStart.getDate() + 6);
-    const startLabel = weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const endLabel = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    return `${startLabel} - ${endLabel}`;
-  }, [weekStart]);
-  const calendarCells = useMemo(() => {
-    const year = calendarMonth.getFullYear();
-    const month = calendarMonth.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const totalDays = new Date(year, month + 1, 0).getDate();
-    const leadingBlanks = (firstDay.getDay() + 6) % 7; // Monday = 0
-    const cells: Array<Date | null> = [];
-    for (let i = 0; i < leadingBlanks; i += 1) {
-      cells.push(null);
-    }
-    for (let day = 1; day <= totalDays; day += 1) {
-      const d = new Date(year, month, day);
-      d.setHours(0, 0, 0, 0);
-      cells.push(d);
-    }
-    return cells;
-  }, [calendarMonth]);
-  const selectedDateStr = useMemo(() => formatLocalDate(selectedDate), [selectedDate]);
-  const selectedAppointments = useMemo(
-    () => appointments
-      .filter((appointment) => appointment.date === selectedDateStr)
-      .sort((a, b) => a.time.localeCompare(b.time)),
-    [appointments, selectedDateStr]
-  );
   const { dentistProfile } = database;
-  // Ticks every half minute, so a visit stops being "next" once it starts.
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useNow();
   const todaysAppointments = useMemo(() => {
     const today = formatLocalDate(now);
     return appointments.filter((appointment) =>
@@ -1009,165 +936,32 @@ const DentistDashboard = () => {
         );
 
       // ============== DENTIST APPOINTMENTS ==============
-      case 'dentist-appointments': {
-        const todayStr = formatLocalDate(new Date());
-        const renderDay = (cell: Date) => {
-          const dateStr = formatLocalDate(cell);
-          const count = appointments.filter((a) => a.date === dateStr).length;
-          const classes = ['cal-day'];
-          if (dateStr === todayStr) classes.push('cal-day--today');
-          if (count > 0) classes.push('cal-day--busy');
-          return (
-            <button
-              key={dateStr}
-              className={classes.join(' ')}
-              aria-pressed={dateStr === selectedDateStr}
-              aria-label={`${cell.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${count} ${count === 1 ? 'appointment' : 'appointments'}`}
-              onClick={() => setSelectedDate(cell)}
-            >
-              <span className="cal-day__n">{cell.getDate()}</span>
-              <span className="cal-day__count">{count > 0 ? `${count} appt` : '·'}</span>
-            </button>
-          );
-        };
-        const shiftMonth = (delta: number) => {
-          const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + delta, 1);
-          setCalendarMonth(next);
-          setSelectedDate(next);
-        };
-        const shiftWeek = (delta: number) => {
-          const next = new Date(weekStart);
-          next.setDate(weekStart.getDate() + delta * 7);
-          setSelectedDate(next);
-          setCalendarMonth(new Date(next.getFullYear(), next.getMonth(), 1));
-        };
-        const shift = overviewMode === 'month' ? shiftMonth : shiftWeek;
-        const unit = overviewMode === 'month' ? 'month' : 'week';
+      case 'dentist-appointments':
         return (
-          <>
-            <header className="ws-head">
-              <div className="ws-head__text">
-                <p className="ws-kicker">Schedule</p>
-                <h1 className="ws-title">Appointments</h1>
-                <p className="ws-lede">
-                  <strong>{todaysAppointments.length}</strong> today · <strong>{appointments.length}</strong> on the books
-                </p>
-              </div>
-              <div className="ws-head__actions">
+          <AppointmentsBoard
+            role="dentist"
+            title="Appointments"
+            appointments={appointments}
+            appointmentDtos={appointmentDtos}
+            state={appointments.length > 0 ? 'ready' : loads.appointments}
+            error={appointmentsError}
+            actions={(
+              <>
                 <button className="btn btn--outline" onClick={() => setShowAvailability(true)}>
                   <Icon name="clock" size={16} /> Availability
                 </button>
                 <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
                   <Icon name="calendar" size={16} /> Schedule new
                 </button>
-              </div>
-            </header>
-
-            {todaysAppointments.length > 0 && (
-              <div className="ws-banner">
-                <div>
-                  <p className="ws-banner__kicker">Today</p>
-                  <p className="ws-banner__title">
-                    {todaysAppointments.length} {todaysAppointments.length === 1 ? 'appointment' : 'appointments'}
-                  </p>
-                  <p className="ws-banner__copy">
-                    {nextVisit
-                      ? <>Next: {getAppointmentTypeLabel(nextVisit.type)} with {nextVisit.patientName} at {formatTime(nextVisit.time)}</>
-                      : 'No more visits to start today.'}
-                  </p>
-                </div>
-              </div>
+              </>
             )}
-
-            {appointmentsError && <p className="ws-alert" role="alert">{appointmentsError}</p>}
-
-            <div className="ws-split">
-              <div className="ws-stack">
-                <section className="card" aria-labelledby="cal-title">
-                  <div className="card-header cal-head">
-                    <h2 className="card-title" id="cal-title">Calendar</h2>
-                    <div className="cal-tools">
-                      <div className="cal-nav">
-                        <button className="btn btn--outline btn--sm" onClick={() => shift(-1)} aria-label={`Previous ${unit}`}>
-                          <Icon name="chevron-left" size={16} />
-                        </button>
-                        <span className="cal-nav__label" aria-live="polite">{overviewMode === 'month' ? calendarLabel : weekLabel}</span>
-                        <button className="btn btn--outline btn--sm" onClick={() => shift(1)} aria-label={`Next ${unit}`}>
-                          <Icon name="chevron-right" size={16} />
-                        </button>
-                      </div>
-                      <div className="ws-seg" role="group" aria-label="Calendar range">
-                        <button className="ws-seg__btn" aria-pressed={overviewMode === 'week'} onClick={() => setOverviewMode('week')}>Week</button>
-                        <button className="ws-seg__btn" aria-pressed={overviewMode === 'month'} onClick={() => setOverviewMode('month')}>Month</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="cal-grid" aria-hidden="true">
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                      <div key={day} className="cal-dow">{day}</div>
-                    ))}
-                  </div>
-                  <div className="cal-grid">
-                    {overviewMode === 'month'
-                      ? calendarCells.map((cell, idx) => (cell ? renderDay(cell) : <div key={`blank-${idx}`} className="cal-blank" />))
-                      : weekDays.map(renderDay)}
-                  </div>
-                </section>
-
-                {appointmentsLoading ? (
-                  <div className="ws-empty" role="status">
-                    <span className="ws-empty__mark"><Icon name="loader" /></span>
-                    <p className="ws-empty__title">Loading appointments</p>
-                  </div>
-                ) : (
-                  <AppointmentList
-                    appointments={appointments}
-                    userRole="dentist"
-                    onRefresh={() => void loadAppointments()}
-                    onUpdateStatus={handleUpdateAppointmentStatus}
-                  />
-                )}
-              </div>
-
-              <div className="ws-stack">
-                <section className="card" aria-labelledby="day-title">
-                  <div className="card-header">
-                    <h2 className="card-title" id="day-title">
-                      {selectedDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
-                    </h2>
-                  </div>
-                  {selectedAppointments.length === 0 ? (
-                    <div className="ws-empty ws-empty--inline">
-                      <p className="ws-empty__copy">Nothing booked on this day.</p>
-                    </div>
-                  ) : (
-                    <ul className="ws-list">
-                      {selectedAppointments.map((appointment) => (
-                        <li className="ws-row" key={appointment.id}>
-                          <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
-                          <div className="ws-row__body">
-                            <div className="ws-row__title">{appointment.patientName}</div>
-                            <div className="ws-row__meta">{getAppointmentTypeLabel(appointment.type)} · {appointment.duration} min</div>
-                          </div>
-                          <span className="ws-row__aside">{formatTime(appointment.time)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-
-                <PendingRequestsWidget
-                  appointments={appointmentDtos}
-                  userRole="dentist"
-                  onAccept={(id) => handleUpdateAppointmentStatus(String(id), 'confirmed')}
-                  onDecline={(id) => handleUpdateAppointmentStatus(String(id), 'cancelled')}
-                  onCounterPropose={handleCounterPropose}
-                />
-              </div>
-            </div>
-          </>
+            scheduleLabel="Schedule new"
+            onSchedule={() => setShowScheduler(true)}
+            onRefresh={() => void loadAppointments()}
+            onSetStatus={handleUpdateAppointmentStatus}
+            onSuggestTime={handleCounterPropose}
+          />
         );
-      }
 
       // ============== DENTIST UPLOAD ==============
       case 'dentist-upload':

@@ -1,9 +1,8 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useAuth } from '../context/useAuth';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import AppointmentList from '../components/appointments/AppointmentList';
+import AppointmentsBoard from '../components/appointments/AppointmentsBoard';
 import AppointmentScheduler from '../components/appointments/AppointmentScheduler';
-import PendingRequestsWidget from '../components/appointments/PendingRequestsWidget';
 import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
 import FullReportModal from '../components/FullReportModal';
@@ -1267,54 +1266,23 @@ const PatientDashboard = () => {
       // ============== PATIENT APPOINTMENTS ==============
       case 'patient-appointments':
         return (
-          <>
-            <header className="ws-head">
-              <div className="ws-head__text">
-                <p className="ws-kicker">Visits</p>
-                <h1 className="ws-title">Your appointments</h1>
-                <p className="ws-lede">
-                  <strong>{upcomingAppointments.length}</strong> upcoming
-                  {appointments.some((a) => a.status === 'pending_patient') && <> · your dentist proposed a time, answer it below</>}
-                </p>
-              </div>
-              <div className="ws-head__actions">
-                <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
-                  <Icon name="calendar" size={16} /> Book a visit
-                </button>
-              </div>
-            </header>
-
-            {upcomingAppointments.length > 0 && (
-              <div className="ws-banner">
-                <div>
-                  <p className="ws-banner__kicker">Next visit</p>
-                  <p className="ws-banner__title">
-                    {getAppointmentTypeLabel(upcomingAppointments[0].type)} with {upcomingAppointments[0].dentistName}
-                  </p>
-                  <p className="ws-banner__copy">
-                    {getRelativeDate(upcomingAppointments[0].date)} at {formatTime(upcomingAppointments[0].time)} · {upcomingAppointments[0].duration} min
-                  </p>
-                </div>
-              </div>
+          <AppointmentsBoard
+            role="patient"
+            title="Your appointments"
+            appointments={appointments}
+            appointmentDtos={appointmentDtos}
+            state="ready"
+            actions={(
+              <button className="btn btn--primary" onClick={() => setShowScheduler(true)}>
+                <Icon name="calendar" size={16} /> Book a visit
+              </button>
             )}
-
-            <div className="ws-section">
-              <PendingRequestsWidget
-                appointments={appointmentDtos}
-                userRole="patient"
-                onAccept={(id) => handleUpdateAppointmentStatus(String(id), 'confirmed')}
-                onDecline={(id) => handleUpdateAppointmentStatus(String(id), 'cancelled')}
-                onCounterPropose={handleCounterPropose}
-              />
-            </div>
-
-            <AppointmentList
-              appointments={appointments}
-              userRole="patient"
-              onRefresh={() => void loadAppointments()}
-              onUpdateStatus={handleUpdateAppointmentStatus}
-            />
-          </>
+            scheduleLabel="Book a visit"
+            onSchedule={() => setShowScheduler(true)}
+            onRefresh={() => void loadAppointments()}
+            onSetStatus={handleUpdateAppointmentStatus}
+            onSuggestTime={handleCounterPropose}
+          />
         );
 
       // ============== PATIENT CASE DETAIL (read-only) ==============
