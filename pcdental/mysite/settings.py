@@ -250,7 +250,10 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# The clinic's time zone. The front end sends and shows visit times as the clock on
+# the clinic's wall, without an offset, and Django reads them in this zone. Changing it
+# moves the shown time of every stored visit, so it needs a migration like 0025.
+TIME_ZONE = 'Africa/Tunis'
 
 USE_I18N = True
 
