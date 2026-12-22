@@ -40,11 +40,12 @@ const growFrom = (card: HTMLElement, sheet: HTMLElement): Animation[] => {
   return [
     plate,
     number.animate(move(smallBox, largeBox, String(smallBox.height / largeBox.height)), timing),
+    // The text waits until the surface is nearly large enough to hold it.
     ...['name', 'close', 'visits'].map((name) => part(name).animate([
       { opacity: 0, transform: 'translateY(8px)' },
-      { opacity: 0, transform: 'translateY(8px)', offset: 0.15 },
+      { opacity: 0, transform: 'translateY(8px)', offset: 0.35, easing: EASE_OUT },
       { opacity: 1, transform: 'none' },
-    ], timing)),
+    ], { duration: GROW_MS, fill: 'both' })),
   ];
 };
 
