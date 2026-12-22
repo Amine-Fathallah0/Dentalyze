@@ -5,8 +5,8 @@ export type Role = 'patient' | 'dentist';
 type Status = Appointment['status'];
 type Visit = Pick<Appointment, 'id' | 'date' | 'time' | 'duration' | 'status'>;
 
-/** A stretch without visits is worth showing from this many minutes. */
-const GAP_MINUTES = 30;
+/** Shorter breaks between visits are ordinary and stay unmarked. */
+const GAP_MINUTES = 60;
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
 export const isoDay = (day: Date): string => `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}`;
