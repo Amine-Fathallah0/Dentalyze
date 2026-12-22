@@ -9,10 +9,11 @@ import DentistAvailabilityEditor from '../components/availability/DentistAvailab
 import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
 import ClinicalChart from '../components/ClinicalChart';
+import PatientSearch from '../components/PatientSearch';
 import DentistCaseDetailView from '../components/DentistCaseDetailView';
 import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, errorDetail, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
-import { getBackendJobStatusLabel, getBackendJobStatusClass } from '../lib/jobUtils';
+import { splitOpenCases, visitsLeft, type LoadState } from '../lib/dashboard';
 import PatientsHub from './PatientsHub';
 import {
   database,
@@ -67,26 +68,6 @@ const Icon = ({ name, size }: { name: string; size?: number }) => {
   return size ? cloneElement(icon, { width: size, height: size }) : icon;
 };
 
-type InboxTab = 'new-uploads' | 'needs-review' | 'finalized';
-
-const mapBackendStatusToInboxTab = (status: AIJobDto['status']): InboxTab => {
-  switch (status) {
-    case 'queued':
-    case 'segmentation_pending':
-    case 'report_requested':
-      return 'new-uploads';
-    case 'draft_ready':
-    case 'failed':
-      return 'needs-review';
-    case 'dentist_reviewed':
-    case 'finalized':
-      return 'finalized';
-    default:
-      return 'new-uploads';
-  }
-};
-
-
 const formatLocalDate = (value: Date): string => {
   const year = value.getFullYear();
   const month = String(value.getMonth() + 1).padStart(2, '0');
@@ -137,13 +118,19 @@ const validateFile = (file: File): { valid: boolean; error?: string } => {
   return { valid: true };
 };
 
+type DashboardSource = 'cases' | 'appointments' | 'patients' | 'requests';
+const sourceNames: Record<DashboardSource, string> = {
+  cases: 'cases', appointments: 'appointments', patients: 'patients', requests: 'patient requests',
+};
+const listNames = (names: string[]) => new Intl.ListFormat('en').format(names);
+
 const DentistDashboard = () => {
   const { user } = useAuth();
   const currentDentistId = user?.id ?? '';
   const currentDentistName = user?.name ?? '';
   const [activeView, setActiveView] = useState('dentist-dashboard');
-  // Nothing switches this tab any more: its only switcher was the unused renderPatientsHub view.
-  const [activeInboxTab] = useState<InboxTab>('new-uploads');
+  // The patient picked in the top bar's search; the patients page opens on them.
+  const [searchedPatient, setSearchedPatient] = useState<{ name: string; pick: number } | null>(null);
   const [reviewingJob, setReviewingJob] = useState<AIJobDto | null>(null);
   const [reviewNotes, setReviewNotes] = useState('');
   const [jobActionLoading, setJobActionLoading] = useState(false);
@@ -176,6 +163,14 @@ const DentistDashboard = () => {
   const [backendJobs, setBackendJobs] = useState<AIJobDto[]>([]);
   const [backendJobsLoading, setBackendJobsLoading] = useState(false);
   const [backendJobsError, setBackendJobsError] = useState<string | null>(null);
+  // How the last load of each source went. The dashboard only shows a figure
+  // once its source is ready, so a failed load never reads as zero.
+  const [loads, setLoads] = useState<Record<DashboardSource, LoadState>>({
+    cases: 'loading', appointments: 'loading', patients: 'loading', requests: 'loading',
+  });
+  const settleLoad = useCallback((source: DashboardSource, state: LoadState) => {
+    setLoads((prev) => (prev[source] === state ? prev : { ...prev, [source]: state }));
+  }, []);
   const appointmentsRequestId = useRef(0);
   const appointmentsRefreshTimer = useRef<number | null>(null);
   
@@ -210,19 +205,21 @@ const DentistDashboard = () => {
     try {
       const links = await fetchPendingLinks();
       setPendingRequestsState(links);
+      settleLoad('requests', 'ready');
     } catch {
-      // non-dentist accounts will get 403 — silently ignore
+      settleLoad('requests', 'failed');
     }
-  }, []);
+  }, [settleLoad]);
 
   const loadActivePatients = useCallback(async () => {
     try {
       const patients = await fetchActivePatients();
       setActivePatients(patients);
+      settleLoad('patients', 'ready');
     } catch {
-      // silently ignore for non-dentist accounts
+      settleLoad('patients', 'failed');
     }
-  }, []);
+  }, [settleLoad]);
 
   useEffect(() => {
     void loadPendingLinks();
@@ -242,13 +239,15 @@ const DentistDashboard = () => {
     try {
       const jobs = await fetchJobs();
       setBackendJobs(jobs);
+      settleLoad('cases', 'ready');
     } catch (error) {
       console.error(error);
-      setBackendJobsError('Unable to load backend job statuses.');
+      setBackendJobsError('Check your connection, then try again.');
+      settleLoad('cases', 'failed');
     } finally {
       setBackendJobsLoading(false);
     }
-  }, [activeView]);
+  }, [activeView, settleLoad]);
 
   const loadAppointments = useCallback(async () => {
     const requestId = ++appointmentsRequestId.current;
@@ -261,17 +260,19 @@ const DentistDashboard = () => {
       }
       setAppointmentDtos(items);
       setAppointments(items.map(mapAppointmentDtoToUi));
+      settleLoad('appointments', 'ready');
     } catch {
       if (requestId !== appointmentsRequestId.current) {
         return;
       }
       setAppointmentsError('Unable to load appointments.');
+      settleLoad('appointments', 'failed');
     } finally {
       if (requestId === appointmentsRequestId.current) {
         setAppointmentsLoading(false);
       }
     }
-  }, []);
+  }, [settleLoad]);
 
   const handleAppointmentNotification = useCallback((notification: NotificationDto) => {
     if (!notification.notification_type.startsWith('appointment_')) return;
@@ -560,13 +561,20 @@ const DentistDashboard = () => {
     [appointments, selectedDateStr]
   );
   const { dentistProfile } = database;
+  // Ticks every half minute, so a visit stops being "next" once it starts.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const todaysAppointments = useMemo(() => {
-    const today = formatLocalDate(new Date());
+    const today = formatLocalDate(now);
     return appointments.filter((appointment) =>
       appointment.date === today
       && (appointment.status === 'pending_dentist' || appointment.status === 'pending_patient' || appointment.status === 'confirmed')
     );
-  }, [appointments]);
+  }, [appointments, now]);
+  const { left: visitsToCome, next: nextVisit } = useMemo(() => visitsLeft(todaysAppointments, now), [todaysAppointments, now]);
 
   // Handle file selection
   const handleFileSelect = useCallback((file: File) => {
@@ -700,28 +708,7 @@ const DentistDashboard = () => {
     }).length;
   }, [backendJobs]);
 
-  // Centralized backend status mapping so counts and tabs always use identical logic.
-  const backendJobsByInboxTab: Record<InboxTab, AIJobDto[]> = {
-    'new-uploads': [],
-    'needs-review': [],
-    finalized: [],
-  };
-  for (const job of backendJobs) {
-    backendJobsByInboxTab[mapBackendStatusToInboxTab(job.status)].push(job);
-  }
-
-  const backendNewUploads = backendJobsByInboxTab['new-uploads'];
-  const backendNeedsReview = backendJobsByInboxTab['needs-review'];
-  const backendFinalized = backendJobsByInboxTab.finalized;
-
-  const getCurrentTabJobs = () => {
-    switch (activeInboxTab) {
-      case 'new-uploads': return backendNewUploads;
-      case 'needs-review': return backendNeedsReview;
-      case 'finalized': return backendFinalized;
-      default: return backendNewUploads;
-    }
-  };
+  const { toReview, inProgress } = useMemo(() => splitOpenCases(backendJobs), [backendJobs]);
 
   const openCase = (job: AIJobDto) => {
     setReviewingJob(job);
@@ -729,98 +716,96 @@ const DentistDashboard = () => {
     setActiveView('case-detail');
   };
 
-  const renderInboxJobs = ({ showRefresh = false, compact = false }: { showRefresh?: boolean; compact?: boolean } = {}) => {
-    const jobs = getCurrentTabJobs();
+  // One line per case. The button carries the patient's name for screen readers.
+  const renderCaseRow = (job: AIJobDto) => {
+    const patient = job.patient_name || 'Unknown patient';
+    const failed = job.status === 'failed';
+    const action = failed ? 'Try again' : job.status === 'draft_ready' ? 'Review' : 'Open';
+    return (
+      <li className="ws-row" key={job.job_id}>
+        <span className="ws-avatar" aria-hidden="true">{patient.split(' ').map((n) => n[0]).join('').slice(0, 2)}</span>
+        <div className="ws-row__body">
+          <div className="ws-row__title">{patient}</div>
+          <div className="ws-row__meta">
+            {failed && <span className="ws-row__problem">Processing failed · </span>}
+            {job.status === 'draft_ready' && 'AI draft ready · '}
+            Scan #{job.ct_scan_id} · {formatDate(job.created_at)}
+          </div>
+        </div>
+        <button
+          className="btn btn--outline btn--sm"
+          aria-label={`${action}: ${patient}, scan #${job.ct_scan_id}`}
+          onClick={() => (failed ? void handleGenerateDraftForJob(job) : openCase(job))}
+          disabled={failed && jobActionLoading}
+        >
+          {action}
+        </button>
+      </li>
+    );
+  };
 
+  const showAllPatients = () => { setSearchedPatient(null); setActiveView('dentist-patients'); };
+
+  const renderCaseGroup = (title: string, jobs: AIJobDto[], limit: number) => jobs.length > 0 && (
+    <div className="ws-group">
+      <h3 className="ws-group__title">{title} <span className="ws-group__count">{jobs.length}</span></h3>
+      <ul className="ws-list">{jobs.slice(0, limit).map(renderCaseRow)}</ul>
+      {jobs.length > limit && (
+        <button className="btn btn--ghost btn--sm" onClick={showAllPatients}>
+          {jobs.length - limit} more in Patients
+        </button>
+      )}
+    </div>
+  );
+
+  const reloadDashboard = () => {
+    void loadJobs();
+    void loadAppointments();
+    void loadActivePatients();
+    void loadPendingLinks();
+  };
+
+  // Colour is kept for the figures that wait on the dentist, and only while they do.
+  const renderFigure = (label: string, source: DashboardSource, value: number, waitingTone?: 'coral' | 'amber') => (
+    <li className={`ws-stat ws-stat--${waitingTone && loads[source] === 'ready' && value > 0 ? waitingTone : 'plain'}`}>
+      <span className="ws-stat__label">{label}</span>
+      <span className="ws-stat__value">
+        {loads[source] === 'ready' ? value : <><span aria-hidden="true">–</span><span className="visually-hidden">{loads[source] === 'failed' ? 'Not available' : 'Loading'}</span></>}
+      </span>
+    </li>
+  );
+
+  // Waiting cases first: they are what the dentist opens this page for.
+  const renderOpenCases = () => {
+    if (backendJobsLoading) {
+      return (
+        <div className="ws-empty" role="status">
+          <span className="ws-empty__mark"><Icon name="loader" /></span>
+          <p className="ws-empty__title">Loading cases</p>
+        </div>
+      );
+    }
+    if (backendJobsError) {
+      return (
+        <div className="ws-empty ws-empty--error">
+          <span className="ws-empty__mark"><Icon name="alert-triangle" /></span>
+          <p className="ws-empty__title">Cases could not be loaded</p>
+        </div>
+      );
+    }
+    if (toReview.length === 0 && inProgress.length === 0) {
+      return (
+        <div className="ws-empty">
+          <span className="ws-empty__mark"><Icon name="check-circle" /></span>
+          <p className="ws-empty__title">All caught up</p>
+          <p className="ws-empty__copy">No case needs your review and no scan is being processed.</p>
+        </div>
+      );
+    }
     return (
       <>
-        {showRefresh && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-md)' }}>
-            <button className="btn btn--outline btn--sm" onClick={() => setRefreshKey(prev => prev + 1)}>
-              <Icon name="refresh" size={16} /> Refresh
-            </button>
-          </div>
-        )}
-
-        {backendJobsLoading ? (
-          <div className="ws-empty" role="status">
-            <span className="ws-empty__mark"><Icon name="loader" /></span>
-            <p className="ws-empty__title">Loading cases</p>
-          </div>
-        ) : backendJobsError ? (
-          <div className="ws-empty ws-empty--error" role="alert">
-            <span className="ws-empty__mark"><Icon name="alert-triangle" /></span>
-            <p className="ws-empty__title">Cases could not be loaded</p>
-            <p className="ws-empty__copy">{backendJobsError}</p>
-            <button className="btn btn--outline btn--sm" onClick={() => setRefreshKey(prev => prev + 1)}>Try again</button>
-          </div>
-        ) : jobs.length > 0 ? (
-          <div className={`ws-cases${compact ? ' ws-cases--compact' : ''}`}>
-            {jobs.map(job => (
-              <article className="ws-case card" key={job.job_id}>
-                <div className="ws-case__head">
-                  <div className="ws-case__who">
-                    <span className={`ws-avatar${compact ? '' : ' ws-avatar--lg'}`} aria-hidden="true">
-                      {job.patient_name ? job.patient_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2) : '?'}
-                    </span>
-                    <div className="ws-row__body">
-                      <div className="ws-row__title">{job.patient_name || 'Unknown patient'}</div>
-                      <div className="ws-row__meta">Scan #{job.ct_scan_id} · {formatDate(job.created_at)}</div>
-                    </div>
-                  </div>
-                  <span className={`status-badge ${getBackendJobStatusClass(job.status)}`}>
-                    {getBackendJobStatusLabel(job.status)}
-                  </span>
-                </div>
-
-                {job.draft_report && !compact && (
-                  <p className="ws-case__excerpt">
-                    {job.draft_report.slice(0, 180)}{job.draft_report.length > 180 ? '…' : ''}
-                  </p>
-                )}
-
-                <div className="ws-case__actions">
-                  {(job.status === 'segmentation_pending' || job.status === 'queued' || job.status === 'report_requested') && (
-                    <button className="btn btn--primary btn--sm" onClick={() => openCase(job)} disabled={jobActionLoading}>
-                      <Icon name="file-text" size={16} /> Open case
-                    </button>
-                  )}
-                  {job.status === 'draft_ready' && (
-                    <button className="btn btn--primary btn--sm" onClick={() => openCase(job)}>
-                      <Icon name="eye" size={16} /> Review report
-                    </button>
-                  )}
-                  {job.status === 'dentist_reviewed' && (
-                    <>
-                      <button className="btn btn--outline btn--sm" onClick={() => openCase(job)}>
-                        <Icon name="eye" size={16} /> View
-                      </button>
-                      <button className="btn btn--primary btn--sm" onClick={() => openCase(job)}>
-                        <Icon name="check-circle" size={16} /> Finalize
-                      </button>
-                    </>
-                  )}
-                  {job.status === 'finalized' && (
-                    <button className="btn btn--outline btn--sm" onClick={() => openCase(job)}>
-                      <Icon name="file-text" size={16} /> View report
-                    </button>
-                  )}
-                  {job.status === 'failed' && (
-                    <button className="btn btn--outline btn--sm" onClick={() => void handleGenerateDraftForJob(job)} disabled={jobActionLoading}>
-                      <Icon name="refresh" size={16} /> Retry
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="ws-empty">
-            <span className="ws-empty__mark"><Icon name="check-circle" /></span>
-            <p className="ws-empty__title">All caught up</p>
-            <p className="ws-empty__copy">No cases are waiting here. New uploads appear as soon as they arrive.</p>
-          </div>
-        )}
+        {renderCaseGroup('Needs your review', toReview, 5)}
+        {renderCaseGroup('Being processed', inProgress, 3)}
       </>
     );
   };
@@ -908,21 +893,23 @@ const DentistDashboard = () => {
     switch (activeView) {
       // ============== DENTIST DASHBOARD ==============
       case 'dentist-dashboard': {
-        const hour = new Date().getHours();
+        const hour = now.getHours();
         const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
         const firstName = currentDentistName.split(' ')[0];
-        const nextAppointment = todaysAppointments[0];
+        const notLoaded = (Object.keys(loads) as DashboardSource[]).filter((source) => loads[source] === 'failed');
         return (
           <>
             <header className="ws-head">
               <div className="ws-head__text">
-                <p className="ws-kicker">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <p className="ws-kicker">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                 <h1 className="ws-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
-                <p className="ws-lede">
-                  <strong>{backendNeedsReview.length}</strong> {backendNeedsReview.length === 1 ? 'case needs' : 'cases need'} your review
-                  {' · '}
-                  <strong>{todaysAppointments.length}</strong> {todaysAppointments.length === 1 ? 'appointment' : 'appointments'} today
-                </p>
+                {(loads.cases === 'ready' || loads.appointments === 'ready') && (
+                  <p className="ws-lede">
+                    {loads.cases === 'ready' && <><strong>{toReview.length}</strong> {toReview.length === 1 ? 'case needs' : 'cases need'} your review</>}
+                    {loads.cases === 'ready' && loads.appointments === 'ready' && ' · '}
+                    {loads.appointments === 'ready' && <><strong>{todaysAppointments.length}</strong> {todaysAppointments.length === 1 ? 'appointment' : 'appointments'} today</>}
+                  </p>
+                )}
               </div>
               <div className="ws-head__actions">
                 <button className="btn btn--outline" onClick={() => setActiveView('dentist-appointments')}>
@@ -934,45 +921,40 @@ const DentistDashboard = () => {
               </div>
             </header>
 
+            {notLoaded.length > 0 && (
+              <div className="ws-alert ws-alert--action" role="alert">
+                <span>Could not load your {listNames(notLoaded.map((source) => sourceNames[source]))}. Check your connection, then try again.</span>
+                <button className="btn btn--outline btn--sm" onClick={reloadDashboard}>Try again</button>
+              </div>
+            )}
+
             <ul className="ws-stats" aria-label="Practice snapshot">
-              <li className="ws-stat">
-                <span className="ws-stat__label">Active patients</span>
-                <span className="ws-stat__value">{activePatients.length}</span>
-              </li>
-              <li className="ws-stat ws-stat--coral">
-                <span className="ws-stat__label">Needs review</span>
-                <span className="ws-stat__value">{backendNeedsReview.length}</span>
-              </li>
-              <li className="ws-stat ws-stat--amber">
-                <span className="ws-stat__label">Pending requests</span>
-                <span className="ws-stat__value">{pendingRequestsState.length}</span>
-              </li>
-              <li className="ws-stat ws-stat--cyan">
-                <span className="ws-stat__label">Cases this month</span>
-                <span className="ws-stat__value">{casesThisMonth}</span>
-              </li>
+              {renderFigure('Active patients', 'patients', activePatients.length)}
+              {renderFigure('Needs review', 'cases', toReview.length, 'coral')}
+              {renderFigure('Pending requests', 'requests', pendingRequestsState.length, 'amber')}
+              {renderFigure('Cases this month', 'cases', casesThisMonth)}
             </ul>
 
             <div className="ws-split">
-              <section className="card" aria-labelledby="dentist-recent-title">
+              <section className="card" aria-labelledby="dentist-cases-title">
                 <div className="card-header">
-                  <h2 className="card-title" id="dentist-recent-title">Recent cases</h2>
-                  <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-patients')}>
+                  <h2 className="card-title" id="dentist-cases-title">Cases</h2>
+                  <button className="btn btn--outline btn--sm" onClick={showAllPatients}>
                     View all
                   </button>
                 </div>
-                {renderInboxJobs({ compact: true })}
+                {renderOpenCases()}
               </section>
 
-              <div className="ws-stack">
-                <section className="card" aria-labelledby="dentist-today-title">
-                  <div className="card-header">
-                    <h2 className="card-title" id="dentist-today-title">Today</h2>
-                    {nextAppointment && <span className="ws-row__meta">Next at {formatTime(nextAppointment.time)}</span>}
-                  </div>
-                  {todaysAppointments.length > 0 ? (
+              <section className="card" aria-labelledby="dentist-today-title">
+                <div className="card-header">
+                  <h2 className="card-title" id="dentist-today-title">Today</h2>
+                  {loads.appointments === 'ready' && nextVisit && <span className="ws-row__meta">Next at {formatTime(nextVisit.time)}</span>}
+                </div>
+                {loads.appointments === 'ready' && visitsToCome.length > 0 ? (
+                  <>
                     <ul className="ws-list">
-                      {todaysAppointments.slice(0, 4).map(appointment => (
+                      {visitsToCome.slice(0, 5).map(appointment => (
                         <li className="ws-row" key={appointment.id}>
                           <span className="ws-avatar" aria-hidden="true">{appointment.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
                           <div className="ws-row__body">
@@ -983,33 +965,23 @@ const DentistDashboard = () => {
                         </li>
                       ))}
                     </ul>
-                  ) : (
-                    <div className="ws-empty ws-empty--inline">
-                      <p className="ws-empty__copy">Nothing booked for today.</p>
-                    </div>
-                  )}
-                </section>
-
-                <section className="card" aria-labelledby="dentist-actions-title">
-                  <div className="card-header">
-                    <h2 className="card-title" id="dentist-actions-title">Quick actions</h2>
+                    {visitsToCome.length > 5 && (
+                      <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('dentist-appointments')}>
+                        {visitsToCome.length - 5} more in Appointments
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="ws-empty ws-empty--inline">
+                    <p className="ws-empty__copy">
+                      {loads.appointments === 'failed' ? "Today's appointments could not be loaded."
+                        : loads.appointments === 'loading' ? 'Loading appointments…'
+                        : todaysAppointments.length > 0 ? 'No more visits today.'
+                        : 'Nothing booked for today.'}
+                    </p>
                   </div>
-                  <div className="ws-actions">
-                    <button className="ws-action" onClick={() => setActiveView('dentist-upload')}>
-                      <span className="ws-chip"><Icon name="upload" /></span> New analysis
-                    </button>
-                    <button className="ws-action ws-action--cyan" onClick={() => setActiveView('dentist-patients')}>
-                      <span className="ws-chip"><Icon name="inbox" /></span> Patients hub
-                    </button>
-                    <button className="ws-action ws-action--amber" onClick={() => setActiveView('dentist-appointments')}>
-                      <span className="ws-chip"><Icon name="calendar" /></span> Appointments
-                    </button>
-                    <button className="ws-action ws-action--coral" onClick={() => setActiveView('dentist-messages')}>
-                      <span className="ws-chip"><Icon name="message-circle" /></span> Messages
-                    </button>
-                  </div>
-                </section>
-              </div>
+                )}
+              </section>
             </div>
           </>
         );
@@ -1019,6 +991,8 @@ const DentistDashboard = () => {
       case 'dentist-patients':
         return (
           <PatientsHub
+            key={searchedPatient?.pick ?? 'all'}
+            openOn={searchedPatient?.name}
             backendJobs={backendJobs}
             activePatients={activePatients}
             pendingLinks={pendingRequestsState}
@@ -1097,7 +1071,9 @@ const DentistDashboard = () => {
                     {todaysAppointments.length} {todaysAppointments.length === 1 ? 'appointment' : 'appointments'}
                   </p>
                   <p className="ws-banner__copy">
-                    Next: {getAppointmentTypeLabel(todaysAppointments[0].type)} with {todaysAppointments[0].patientName} at {formatTime(todaysAppointments[0].time)}
+                    {nextVisit
+                      ? <>Next: {getAppointmentTypeLabel(nextVisit.type)} with {nextVisit.patientName} at {formatTime(nextVisit.time)}</>
+                      : 'No more visits to start today.'}
                   </p>
                 </div>
               </div>
@@ -1449,7 +1425,14 @@ const DentistDashboard = () => {
       userName={currentDentistName}
       userId={currentDentistId}
       activeView={activeView}
-      onViewChange={setActiveView}
+      onViewChange={(view) => { setSearchedPatient(null); setActiveView(view); }}
+      search={(
+        <PatientSearch
+          patients={activePatients}
+          state={loads.patients}
+          onOpen={(patient) => { setSearchedPatient((prev) => ({ name: patient.patient_name, pick: (prev?.pick ?? 0) + 1 })); setActiveView('dentist-patients'); }}
+        />
+      )}
       onProfileClick={() => setActiveView('dentist-profile')}
       onNotification={handleAppointmentNotification}
       badges={{

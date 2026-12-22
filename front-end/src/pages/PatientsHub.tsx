@@ -53,6 +53,8 @@ export interface PatientsHubProps {
   activePatients: ActivePatientDto[];
   pendingLinks: PendingLinkDto[];
   loading: boolean;
+  /** A patient's name to open the page on, with their most pressing cases. */
+  openOn?: string | null;
   onOpenCase: (job: AIJobDto) => void;
   onAcceptPatient: (id: string) => Promise<void>;
   onRejectPatient: (id: string) => Promise<void>;
@@ -67,12 +69,18 @@ export default function PatientsHub({
   activePatients,
   pendingLinks,
   loading,
+  openOn = null,
   onOpenCase,
   onAcceptPatient,
   onRejectPatient,
   onRefresh,
 }: PatientsHubProps) {
-  const [sel, setSel] = useState<{ name: string; bucket: StatusBucket } | null>(null);
+  // The one patient on show, and which of their stages is open, if any.
+  const [sel, setSel] = useState<{ name: string; bucket: StatusBucket | null } | null>(() => {
+    if (!openOn) return null;
+    const stages = backendJobs.filter(j => j.patient_name === openOn).map(j => getJobBucket(j.status));
+    return { name: openOn, bucket: (['needs-review', 'new-uploads', 'finalized'] as const).find(b => stages.includes(b)) ?? null };
+  });
   const [actionId, setActionId] = useState<{ id: string; act: 'accept' | 'reject' } | null>(null);
 
   const rows = useMemo((): PatientRow[] => {
@@ -214,7 +222,7 @@ export default function PatientsHub({
 
           {/* Detail panel slides in below the selected row */}
           <AnimatePresence>
-            {sel && (
+            {sel?.bucket && (
               <motion.div
                 key={`${sel.name}::${sel.bucket}`}
                 className="ph-detail"

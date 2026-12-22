@@ -217,6 +217,25 @@
 }
 .dashboard-topbar__search-input:focus-visible { outline-color: var(--color-focus); border-color: var(--color-ink-2); }
 
+.patient-search__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2xs));
+  right: 0;
+  left: 0;
+  z-index: var(--z-dropdown);
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-pop);
+}
+.patient-search__list { margin: 0; padding: var(--space-2xs); list-style: none; }
+.patient-search__option { display: grid; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input); cursor: pointer; }
+.patient-search__option[aria-selected="true"] { background: var(--color-accent-wash); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 45%, transparent); }
+.patient-search__name { overflow: hidden; color: var(--color-ink); font: 500 var(--text-sm) / 1.35 var(--font-body); text-overflow: ellipsis; white-space: nowrap; }
+.patient-search__email { overflow: hidden; color: var(--color-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.patient-search__message { margin: 0; padding: var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
+
 .dashboard-topbar__right { display: flex; flex: none; align-items: center; gap: var(--space-xs); margin-left: auto; }
 .topbar-alerts { display: flex; align-items: center; gap: var(--space-2xs); }
 
