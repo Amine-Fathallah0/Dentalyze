@@ -534,6 +534,8 @@ python manage.py migrate
 python manage.py createsuperuser   # staff account: used for /admin/ and the admin dashboard
 ```
 
+Visit times are the clinic's clock (`TIME_ZONE = 'Africa/Tunis'` in `settings.py`). When you upgrade a database from before migration `0025`, back it up, stop the server, run `migrate`, then start the new code. The migration keeps the clock time of every stored visit. Visits show an hour off if the old code runs on a migrated database, or the new code on one that isn't. Docker Compose migrates by itself when the backend starts.
+
 ### 6. Install frontend dependencies
 
 ```bash
