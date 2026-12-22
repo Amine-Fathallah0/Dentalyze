@@ -28,6 +28,8 @@
 
 /* Requests: the heading and its two lists on the left, the requests beside it. */
 .pr { display: grid; gap: var(--space-md); margin-bottom: var(--space-lg); }
+.pr:focus { outline: 0; }
+.pr:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .pr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .pr-none { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 .pr-list { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -50,7 +52,8 @@
 .va { display: grid; gap: var(--space-xs); margin-top: var(--space-sm); }
 .va__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .va__ask { margin-right: var(--space-2xs); color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; }
-.va__form { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-input); background: var(--well); }
+.va__form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-input); background: var(--well); }
+.va__form .form-input { width: 100%; min-width: 0; }
 .va__note { grid-column: 1 / -1; }
 .va__error { margin: 0; color: var(--color-danger); font-size: var(--text-sm); }
 
@@ -177,6 +180,13 @@
 .wk-mini--pending_dentist .wk-mini__state, .wk-mini--pending_patient .wk-mini__state,
 .vd--pending_dentist .vd__state, .vd--pending_patient .vd__state { color: var(--color-caution); font-weight: 500; }
 
+/* On phones the time sits above its visit, which leaves the buttons one full line. */
+@media (max-width: 40rem) {
+  .wk-rail { --rail: 0px; }
+  .wk-rail__visit { grid-template-columns: minmax(0, 1fr); }
+  .vd, .wk-rail__gap { padding-left: 0; border-left: 0; }
+}
+
 @media (min-width: 68rem) {
   .wk-stage { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-sm); }
   .wk-slot { position: static; }
@@ -229,7 +239,7 @@
 }
 
 /* All visits: a plain table, one line each. It steps back with the week. */
-.vl { display: grid; gap: var(--space-md); justify-items: start; transition: opacity var(--dur-long) var(--ease-out); }
+.vl { position: relative; display: grid; gap: var(--space-md); justify-items: start; transition: opacity var(--dur-long) var(--ease-out); }
 .wk:has(.wk-stage[data-zoomed]) + .vl:not(:hover, :focus-within) { opacity: 0.62; }
 .vl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); width: 100%; }
 .vl-none { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
