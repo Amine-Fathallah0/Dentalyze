@@ -183,7 +183,7 @@ class Appointment(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.patient.patient.full_name} with Dr. {self.dentist.dentist.full_name} on {self.appointment_date.strftime('%Y-%m-%d %H:%M')}"
+        return f"{self.patient.patient.full_name} with Dr. {self.dentist.dentist.full_name} on {timezone.localtime(self.appointment_date).strftime('%Y-%m-%d %H:%M')}"
 
 
 class DentistSchedule(models.Model):

@@ -530,7 +530,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             cancelled_by_name = appt.cancelled_by.full_name
         return {
             'id': appt.id,
-            'appointment_date': appt.appointment_date.isoformat(),
+            'appointment_date': timezone.localtime(appt.appointment_date).isoformat(),
             'duration': appt.duration,
             'appointment_type': appt.appointment_type,
             'status': appt.status,
