@@ -9,6 +9,7 @@ import DentistAvailabilityEditor from '../components/availability/DentistAvailab
 import MessagingSystem from '../components/MessagingSystem';
 import TreatmentPlanning from '../components/TreatmentPlanning';
 import ClinicalChart from '../components/ClinicalChart';
+import PatientSearch from '../components/PatientSearch';
 import DentistCaseDetailView from '../components/DentistCaseDetailView';
 import { acceptAppointment, approveLink, cancelAppointment, completeAppointment, counterProposeAppointment, createAppointment, declineAppointment, errorDetail, fetchActivePatients, fetchAppointments, fetchJobs, fetchMe, fetchPendingLinks, generateDraft, markAppointmentNoShow, rejectLink, reviewJob, uploadCTScan, type ActivePatientDto, type AIJobDto, type AppointmentDto, type MeDto, type PendingLinkDto, type NotificationDto } from '../lib/backendApi';
 import { parseBackendDateTime } from '../lib/dateTime';
@@ -128,6 +129,8 @@ const DentistDashboard = () => {
   const currentDentistId = user?.id ?? '';
   const currentDentistName = user?.name ?? '';
   const [activeView, setActiveView] = useState('dentist-dashboard');
+  // The patient picked in the top bar's search; the patients page opens on them.
+  const [searchedPatient, setSearchedPatient] = useState<{ name: string; pick: number } | null>(null);
   const [reviewingJob, setReviewingJob] = useState<AIJobDto | null>(null);
   const [reviewNotes, setReviewNotes] = useState('');
   const [jobActionLoading, setJobActionLoading] = useState(false);
@@ -741,12 +744,14 @@ const DentistDashboard = () => {
     );
   };
 
+  const showAllPatients = () => { setSearchedPatient(null); setActiveView('dentist-patients'); };
+
   const renderCaseGroup = (title: string, jobs: AIJobDto[], limit: number) => jobs.length > 0 && (
     <div className="ws-group">
       <h3 className="ws-group__title">{title} <span className="ws-group__count">{jobs.length}</span></h3>
       <ul className="ws-list">{jobs.slice(0, limit).map(renderCaseRow)}</ul>
       {jobs.length > limit && (
-        <button className="btn btn--ghost btn--sm" onClick={() => setActiveView('dentist-patients')}>
+        <button className="btn btn--ghost btn--sm" onClick={showAllPatients}>
           {jobs.length - limit} more in Patients
         </button>
       )}
@@ -933,7 +938,7 @@ const DentistDashboard = () => {
               <section className="card" aria-labelledby="dentist-cases-title">
                 <div className="card-header">
                   <h2 className="card-title" id="dentist-cases-title">Cases</h2>
-                  <button className="btn btn--outline btn--sm" onClick={() => setActiveView('dentist-patients')}>
+                  <button className="btn btn--outline btn--sm" onClick={showAllPatients}>
                     View all
                   </button>
                 </div>
@@ -1007,6 +1012,8 @@ const DentistDashboard = () => {
       case 'dentist-patients':
         return (
           <PatientsHub
+            key={searchedPatient?.pick ?? 'all'}
+            openOn={searchedPatient?.name}
             backendJobs={backendJobs}
             activePatients={activePatients}
             pendingLinks={pendingRequestsState}
@@ -1439,7 +1446,14 @@ const DentistDashboard = () => {
       userName={currentDentistName}
       userId={currentDentistId}
       activeView={activeView}
-      onViewChange={setActiveView}
+      onViewChange={(view) => { setSearchedPatient(null); setActiveView(view); }}
+      search={(
+        <PatientSearch
+          patients={activePatients}
+          state={loads.patients}
+          onOpen={(patient) => { setSearchedPatient((prev) => ({ name: patient.patient_name, pick: (prev?.pick ?? 0) + 1 })); setActiveView('dentist-patients'); }}
+        />
+      )}
       onProfileClick={() => setActiveView('dentist-profile')}
       onNotification={handleAppointmentNotification}
       badges={{

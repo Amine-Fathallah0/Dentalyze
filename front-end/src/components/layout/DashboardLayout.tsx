@@ -17,6 +17,8 @@ interface DashboardLayoutProps {
   onViewChange: (view: string) => void;
   reminderItems?: ReminderEntry[];
   badges?: Record<string, number>;
+  /** What the top bar offers to search, if anything. */
+  search?: ReactNode;
   onProfileClick?: () => void;
   onNotification?: (notification: NotificationDto) => void;
 }
@@ -36,6 +38,7 @@ const DashboardLayout = ({
   onViewChange,
   reminderItems = [],
   badges = {},
+  search,
   onProfileClick,
   onNotification,
 }: DashboardLayoutProps) => {
@@ -283,18 +286,7 @@ const DashboardLayout = ({
             </svg>
           </button>
 
-          <div className="dashboard-topbar__search" role="search">
-            <svg className="dashboard-topbar__search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <circle cx="11" cy="11" r="8"/>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input
-              className="dashboard-topbar__search-input"
-              type="search"
-              placeholder="Search records, appointments…"
-              aria-label="Search"
-            />
-          </div>
+          {search}
 
           <div className="dashboard-topbar__right">
             {userId && (
