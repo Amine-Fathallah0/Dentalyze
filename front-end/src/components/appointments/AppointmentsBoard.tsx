@@ -59,11 +59,13 @@ const AppointmentsBoard = ({
   };
   const shift = (step: number) => {
     setFront(null);
-    if (range === 'week') setMonday(addDays(monday, step * 7));
+    if (range === 'week') setMonday((current) => addDays(current, step * 7));
     else {
-      const next = dayDate(month);
-      next.setMonth(next.getMonth() + step);
-      setMonth(isoDay(next));
+      setMonth((current) => {
+        const next = dayDate(current);
+        next.setMonth(next.getMonth() + step);
+        return isoDay(next);
+      });
     }
   };
   const isCurrent = range === 'week' ? monday === mondayOf(today) : month === firstOfMonth(today);
@@ -87,7 +89,7 @@ const AppointmentsBoard = ({
     <button type="button" className="wk-link" onClick={() => openDay(next.date)}>
       {role === 'dentist'
         ? `Next: ${getAppointmentTypeLabel(next.type)} with ${next.patientName} at ${formatTime(next.time)}`
-        : `Next visit: ${getAppointmentTypeLabel(next.type)} with ${next.dentistName}, ${dayName(next.date, now)} at ${formatTime(next.time)}`}
+        : `Next visit: ${getAppointmentTypeLabel(next.type)} with ${next.dentistName}, ${dayName(next.date, now).replace(/^To(day|morrow)$/, 'to$1')} at ${formatTime(next.time)}`}
     </button>
   );
 
@@ -145,9 +147,12 @@ const AppointmentsBoard = ({
 
       <section className="wk" aria-labelledby="wk-title">
         <div className="wk-bar">
-          <h2 className="wk-bar__title" id="wk-title" aria-live="polite">
-            {range === 'week' ? weekLabel(monday) : dayDate(month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          </h2>
+          <div className="wk-bar__name" aria-live="polite">
+            <h2 className="wk-bar__title" id="wk-title">
+              {range === 'week' ? weekLabel(monday) : dayDate(month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            </h2>
+            {range === 'week' && state === 'ready' && isWeekEmpty && <p className="wk-none">No visits this week.</p>}
+          </div>
           <div className="wk-bar__nav">
             {!isCurrent && <button type="button" className="btn btn--ghost btn--sm" onClick={showCurrent}>This {range}</button>}
             <button type="button" className="btn btn--outline btn--sm btn--icon" onClick={() => shift(-1)} aria-label={`Previous ${range}`}><Icon name="chevron-left" size={16} /></button>
@@ -158,7 +163,6 @@ const AppointmentsBoard = ({
             </div>
           </div>
         </div>
-        {range === 'week' && state === 'ready' && isWeekEmpty && <p className="wk-none">No visits this week.</p>}
 
         {range === 'week' ? (
           <WeekStage
