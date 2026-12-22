@@ -79,6 +79,11 @@ const DaySheet = ({ day, visits, now, leaving, onLeft, onClose, renderVisit, emp
     sheet.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }, [leaving]);
 
+  // An action can remove the button that was pressed. The day keeps the keyboard's place.
+  useEffect(() => {
+    if (!leaving && document.activeElement === document.body) sheet.current?.focus({ preventScroll: true });
+  }, [visits, leaving]);
+
   const date = dayDate(day);
   const count = `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}`;
   return (

@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { errorDetail, type CounterProposePayload } from '../../lib/backendApi';
 import type { VisitAction } from '../../lib/week';
 import type { Appointment } from '../../data/database';
@@ -29,11 +30,13 @@ const VisitActions = ({ visit, label, actions, onSetStatus, onSuggestTime }: Vis
   const [step, setStep] = useState<'choose' | 'refuse' | 'suggest'>('choose');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const group = useRef<HTMLDivElement>(null);
 
   if (actions.length === 0) return null;
   const isRequest = actions.includes('answer');
 
   const run = async (work: () => Promise<void>, fallback: string) => {
+    const pressed = document.activeElement;
     setBusy(true);
     setError(null);
     try {
@@ -42,12 +45,17 @@ const VisitActions = ({ visit, label, actions, onSetStatus, onSuggestTime }: Vis
     } catch (reason) {
       setError(errorDetail(reason, fallback));
     } finally {
-      setBusy(false);
+      // A button drops focus while it is disabled, so a refused action hands it back.
+      flushSync(() => setBusy(false));
+      if (document.activeElement === document.body && pressed instanceof HTMLElement) pressed.focus();
     }
   };
   const setStatus = (status: Appointment['status'], fallback: string) =>
     void run(() => onSetStatus(visit.id, status), fallback);
-  const goTo = (next: typeof step) => { setError(null); setStep(next); };
+  const goTo = (next: typeof step) => {
+    flushSync(() => { setError(null); setStep(next); });
+    if (next === 'choose') group.current?.querySelector('button')?.focus();
+  };
 
   const suggest = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,7 +73,7 @@ const VisitActions = ({ visit, label, actions, onSetStatus, onSuggestTime }: Vis
   };
 
   return (
-    <div className="va" role="group" aria-label={label}>
+    <div className="va" role="group" aria-label={label} ref={group}>
       {step === 'choose' && (
         <div className="va__row">
           {isRequest && (

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppointmentDto, CounterProposePayload } from '../../lib/backendApi';
 import { parseBackendDateTime, toLocalDateInputValue, toLocalTimeInputValue } from '../../lib/dateTime';
 import { formatTime, getAppointmentTypeLabel, type Appointment } from '../../data/database';
@@ -39,12 +39,20 @@ const PendingRequestsWidget = ({ appointments, userRole, now, onOpenDay, onSetSt
     if (needsResponse.length > prevNeedsResponseCount) setActiveTab('needs-response');
   }
 
+  // Answering a request removes its buttons. The panel keeps the keyboard's place for the next one.
+  const panel = useRef<HTMLElement>(null);
+  const answerable = useRef(needsResponse.length);
+  useEffect(() => {
+    if (needsResponse.length < answerable.current && document.activeElement === document.body) panel.current?.focus({ preventScroll: true });
+    answerable.current = needsResponse.length;
+  }, [needsResponse.length]);
+
   if (needsResponse.length + waiting.length === 0) return null;
   const list = activeTab === 'needs-response' ? needsResponse : waiting;
   const shown = showAll ? list : list.slice(0, SHOWN);
 
   return (
-    <section className="card pr" aria-labelledby="pending-requests-title">
+    <section className="card pr" ref={panel} tabIndex={-1} aria-labelledby="pending-requests-title">
       <div className="pr-head">
         <h2 className="card-title" id="pending-requests-title">Pending requests</h2>
         <div className="ws-seg" role="group" aria-label="Which requests">
