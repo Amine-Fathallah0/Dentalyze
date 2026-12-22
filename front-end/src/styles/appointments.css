@@ -129,6 +129,9 @@
 .wk-slot[data-out] > .wk-day { opacity: 0; transition: none; }
 .wk-stage[data-zoomed] .wk-slot:not([data-out]) > .wk-day { transform: scale(0.96); opacity: 0.62; }
 .wk-stage[data-zoomed] .wk-slot:not([data-out]) > .wk-day:focus-within { opacity: 1; }
+/* Full ink under the fade keeps the days behind readable. */
+.wk-stage[data-zoomed] .wk-slot:not([data-out]) > .wk-day *,
+.wk:has(.wk-stage[data-zoomed]) + .vl * { color: var(--color-ink); }
 @media (hover: hover) { .wk-stage[data-zoomed] .wk-slot:not([data-out]) > .wk-day:hover { opacity: 1; } }
 
 .wk-sheet {
