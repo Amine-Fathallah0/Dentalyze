@@ -74,10 +74,10 @@ const AppointmentsBoard = ({
   };
 
   const { upcoming } = useMemo(() => splitVisits(appointments, now), [appointments, now]);
-  const todays = appointments.filter((visit) => visit.date === today && isOpen(visit));
+  const todays = visitsOn(appointments, today);
   const onTheBooks = visitsLeft(appointments.filter(isOpen), now).left;
   // The dentist reads about today; a patient's next visit can be months away.
-  const next = role === 'dentist' ? visitsLeft(todays, now).next : visitsLeft(upcoming, now).next;
+  const next = role === 'dentist' ? visitsLeft(todays.filter(isOpen), now).next : visitsLeft(upcoming, now).next;
   const proposalNotes = useMemo(
     () => new Map(appointmentDtos.map((appt) => [String(appt.id), appt.proposal_note])),
     [appointmentDtos],
