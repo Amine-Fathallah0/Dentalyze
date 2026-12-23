@@ -4,6 +4,7 @@ Tests for the unified dental analysis workflow.
 Run with:  python manage.py test dentapp.tests.test_analysis_workflow
 """
 import io
+from datetime import datetime, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -13,6 +14,7 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from dentapp.models import AnnotatedScan, CTScan, DentalReport, Dentist, DentistPatientLink, Patient
+from dentapp.tasks.analysis import _build_patient_info
 from dentapp.tasks.analysis import analyze_ct_scan_and_generate_report as _analysis_task
 
 User = get_user_model()
@@ -346,3 +348,15 @@ class DentistPermissionTest(_NoSignalBase):
         client = APIClient()
         resp = client.get('/dental-reports/')
         self.assertEqual(resp.status_code, 401)
+
+
+class ExaminationDateTest(TestCase):
+    """The report is dated by the clinic's calendar, not the UTC one."""
+
+    def test_a_scan_uploaded_after_midnight_gets_the_new_day(self):
+        link = _create_link(_create_dentist(), _create_patient())
+        link = DentistPatientLink.objects.get(pk=link.pk)
+        # 23:30 UTC on the 21st is 00:30 on the 22nd in Tunis.
+        scan = CTScan(dentist_patient_link=link, uploaded_at=datetime(2026, 12, 21, 23, 30, tzinfo=dt_timezone.utc))
+
+        self.assertEqual(_build_patient_info(scan)['exam_date'], '2026-12-22')

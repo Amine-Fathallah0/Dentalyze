@@ -36,7 +36,7 @@ def _build_patient_info(ct_scan: CTScan) -> dict:
     return {
         "name": name,
         "dob": dob,
-        "exam_date": ct_scan.uploaded_at.date().isoformat(),
+        "exam_date": timezone.localdate(ct_scan.uploaded_at).isoformat(),
         "dentist": dentist_name,
     }
 
