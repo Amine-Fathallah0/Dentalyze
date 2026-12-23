@@ -5730,46 +5730,6 @@ html.theme-transitioning *::after {
 
 /* ============================================ */
 
-.action-toast {
-    position: fixed;
-    top: 80px;
-    right: 24px;
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    padding: var(--space-12) var(--space-20);
-    border-radius: var(--radius-md);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    z-index: 1100;
-    animation: toast-slide-in 0.3s ease;
-}
-
-@keyframes toast-slide-in {
-    from {
-        opacity: 0;
-        transform: translateX(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-.action-toast.success {
-    background: #10B981;
-    color: white;
-}
-
-.action-toast.error {
-    background: #EF4444;
-    color: white;
-}
-
-.action-toast.info {
-    background: #3B82F6;
-    color: white;
-}
-
 /* ============================================ */
 
 /* BUTTON VARIANTS                              */

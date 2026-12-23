@@ -15,6 +15,8 @@
   --glass-edge: color-mix(in oklab, var(--color-ink) 12%, transparent);
   --glass-shine: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 7%, transparent);
   --well: color-mix(in oklab, var(--color-paper-3) 70%, transparent);
+  --raised: var(--color-paper-3);
+  --raised-shadow: 0 0 0 1px var(--glass-edge), 0 24px 48px -16px oklch(6% 0.01 215 / 0.75);
 }
 :root.light .main-app {
   --tone-cyan: oklch(52% 0.11 220);
@@ -25,6 +27,8 @@
   --glass-edge: color-mix(in oklab, var(--color-ink) 10%, transparent);
   --glass-shine: inset 0 1px 0 white;
   --well: color-mix(in oklab, var(--color-paper-2) 80%, transparent);
+  --raised: color-mix(in oklab, white 88%, var(--color-paper));
+  --raised-shadow: 0 0 0 1px var(--glass-edge), 0 24px 48px -16px oklch(20% 0.02 215 / 0.28);
 }
 
 /* Panels are frosted glass over the shell's glow. */
